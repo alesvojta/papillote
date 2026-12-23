@@ -1,12 +1,21 @@
 import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import './style.css'
+import { SoloBreak } from './game/break'
 import { nextRecord, type Save } from './game/save'
+import { t } from './i18n/cs'
 import { music } from './music/player'
-import { storeSlot, type Slot } from './slots'
+import { Inviter, Joiner, newCode } from './net/pairing'
+import type { Person } from './net/protocol'
+import { joinInvite, joinRoom } from './net/relay'
+import { Session } from './net/session'
+import { secret, type Shared } from './net/shared'
+import { freeSlot, shared as sharedShelf, slotOf, solo, type Slot } from './slots'
 import { grainArt } from './ui/art'
 import { BreakView } from './ui/breakView'
+import { tell } from './ui/dialog'
 import { el, img } from './ui/dom'
+import { PairView } from './ui/pairView'
 import { ShiftView } from './ui/shiftView'
 import { TitleView } from './ui/titleView'
 
@@ -31,20 +40,93 @@ function show(view: NonNullable<typeof current>) {
   screen.append(view.root)
 }
 
+/** The shared restaurant being played. */
+let session: Session | null = null
+/** Ends whatever connection the current screen holds. */
+let disconnect = () => {}
+
 function showTitle() {
+  disconnect()
+  disconnect = () => {}
+  session = null
   music.stop()
-  show(new TitleView(showBreak))
+  show(new TitleView({ play: showBreak, playShared, invite, join }))
 }
+
+// ---- Alone
+
 function showBreak(slot: Slot, save: Save) {
   music.play(save.playing, 'break')
-  show(new BreakView(save, () => storeSlot(slot, save), () => showShift(slot, save), showTitle))
+  show(new BreakView(new SoloBreak(save, () => solo.store(slot, save)), () => showShift(slot, save), showTitle))
 }
 function showShift(slot: Slot, save: Save) {
   music.play(nextRecord(save), 'shift')
-  storeSlot(slot, save)
+  solo.store(slot, save)
   // Saved again only after the shift, so a reload simply returns to the break before it.
-  show(new ShiftView(save, () => { storeSlot(slot, save); showBreak(slot, save) }))
+  show(new ShiftView(save, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
+
+// ---- Two players
+
+function playShared(slot: Slot, game: Shared) {
+  disconnect()
+  const link = joinRoom(game, m => here.receive(m))
+  const toBreak = () => {
+    music.play(game.save.playing, 'break')
+    show(new BreakView(here.rest, () => {}, showTitle, here.rest, () => invite(slot, game)))
+  }
+  const here: Session = new Session(game, link, {
+    store: () => sharedShelf.store(slot, game),
+    refresh: () => { if (current instanceof BreakView) current.refresh() },
+    toBreak,
+    toShift(shift) {
+      music.play(shift.save.playing, 'shift')
+      show(new ShiftView(shift.save, toBreak, shift, showTitle))
+    },
+  })
+  here.hide(game.seat, document.hidden)
+  session = here
+  disconnect = () => { here.leave(); link.close() }
+  toBreak()
+}
+
+function invite(slot: Slot, game: Shared) {
+  disconnect()
+  session = null
+  music.stop()
+  const key = secret()
+  const open = () => {
+    const code = newCode()
+    const inviter = new Inviter(game, m => link.send(m), done => {
+      sharedShelf.store(slot, done)
+      playShared(slot, done)
+    })
+    const link = joinInvite(code, 'host', key, m => inviter.receive(m))
+    disconnect = () => link.close()
+    // When someone else happens to be using this very code, another one is tried.
+    show(new PairView(code, true, link, showTitle, () => { link.close(); open() }))
+  }
+  open()
+}
+
+function join(code: string, me: Person) {
+  disconnect()
+  const refuse = (title: string, text: string) => { showTitle(); void tell(title, text) }
+  const joiner = new Joiner(me, {
+    find: (id, seat) => { const slot = slotOf(id, seat); return slot ? sharedShelf.load(slot) : null },
+    hasSpace: () => !!freeSlot(),
+  }, m => link.send(m), game => {
+    const slot = slotOf(game.id, game.seat) ?? freeSlot()!
+    sharedShelf.store(slot, game)
+    playShared(slot, game)
+  }, () => refuse(t.pair.full, t.pair.fullText))
+  const link = joinInvite(code, 'guest', secret(), m => joiner.receive(m))
+  disconnect = () => link.close()
+  show(new PairView(code, false, link, showTitle, () => refuse(t.pair.taken, t.pair.takenText)))
+}
+
+document.addEventListener('visibilitychange', () => session?.hide(session.shared.seat, document.hidden))
+
 showTitle()
 
 let last = performance.now()
@@ -54,4 +136,5 @@ requestAnimationFrame(function loop(now) {
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   current?.frame?.(dt)
+  session?.tick()
 })

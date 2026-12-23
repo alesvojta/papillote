@@ -3,8 +3,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "send_metrics": false,
-  // The trial page only; the game itself is not uploaded.
+  // The whole game, for playing before it moves to GitHub Pages.
   "assets": { "directory": "site" },
+  // Where else the game may be played from, for example "someone.github.io".
+  "vars": { "GAME_HOSTS": "" },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   // The free plan only offers rooms with SQLite storage; the relay does not use it.
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]

@@ -1,6 +1,0 @@
-.duo-start { display: grid; place-items: center; padding: 0; }
-.duo-start .card { width: 760px; }
-.duo-start .ways { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; }
-.duo-start .big { white-space: nowrap; }
-.duo-start .code { width: 120px; text-align: center; text-transform: uppercase; }
-.duo-start p { font-size: 26px; margin-top: 12px; user-select: text; -webkit-user-select: text; }

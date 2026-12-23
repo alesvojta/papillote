@@ -12,6 +12,8 @@ const RELAY_SILENCE = 5000
 const PEER_SILENCE = 3000
 const RETRY = [300, 700, 1500, 3000]
 const REPLACED = 4000
+/** Someone else already sits at this invitation. */
+const TAKEN = 4001
 /** Texts end up in the page, so nothing from the network may bring markup along. */
 const plain = (_: string, value: unknown) => typeof value === 'string' ? value.replace(/[<>&"'`]/g, '') : value
 
@@ -20,6 +22,8 @@ export class Link {
   online = false
   /** Another tab or device took this player's place; reconnecting would fight over it. */
   replaced = false
+  /** The place belongs to someone else, so there is no point in trying again. */
+  taken = false
   /** Recent round trips to the other player, in milliseconds. */
   trips: number[] = []
   drops = 0
@@ -75,6 +79,7 @@ export class Link {
     ws.onclose = e => {
       if (ws !== this.ws) return
       if (e.code === REPLACED) this.replaced = true
+      if (e.code === TAKEN) this.taken = true
       this.lost()
     }
   }
@@ -83,8 +88,8 @@ export class Link {
     if (this.wasOnline) this.drops++
     this.ws = null
     this.online = this.wasOnline = this.peerOn = false
-    if (this.replaced) return
-    setTimeout(() => this.connect(), RETRY[Math.min(this.tries++, RETRY.length - 1)])
+    if (this.replaced || this.taken) return
+    setTimeout(() => { if (!this.replaced) this.connect() }, RETRY[Math.min(this.tries++, RETRY.length - 1)])
   }
 
   private beat() {

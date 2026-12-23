@@ -12,6 +12,10 @@ _Avoid_: Multiplayer, souboj, online režim
 Uložený postup jedné dvojice, oddělený od pozic obou hráčů. Hraje se v ní jen ve dvou a patří oběma stejně. Hráč jich může mít víc, každou s někým jiným.
 _Avoid_: Společná pozice, návštěva, hostování
 
+**Pozvánka** (Invitation):
+Krátký kód nebo odkaz, kterým se druhý hráč poprvé připojí ke společné restauraci. Potom už není potřeba.
+_Avoid_: Přihlášení, heslo
+
 **Směna** (Shift):
 Časově omezený úsek, během kterého přicházejí objednávky a vaří se. Končí vyúčtováním.
 _Avoid_: Kolo, level, den

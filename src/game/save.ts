@@ -52,6 +52,13 @@ export function newSave(): Save {
   }
 }
 
+/** A restaurant for two gets more customers, so it starts with twice the stock. */
+export function newSharedSave(): Save {
+  const s = newSave()
+  for (const i of STOCK_IDS) s.stock[i] *= 2
+  return s
+}
+
 // ---- Derived numbers
 
 export const menuOf = (s: Save) => RECIPE_IDS.filter(r => s.recipes[r].owned && s.recipes[r].onMenu)

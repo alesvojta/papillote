@@ -49,12 +49,12 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .dialog .danger { background: var(--red); color: var(--paper); }
 
 /* Title */
-.title { background: #55796f; text-align: center; padding-top: 34px; color: var(--paper); }
-.title > h1 { font-size: 92px; line-height: 1; }
+.title { background: #55796f; text-align: center; padding-top: 14px; color: var(--paper); }
+.title > h1 { font-size: 80px; line-height: 1; }
 .title > p { font-size: 28px; color: #ffe9b8; }
 .title .plain { font-size: 24px; }
 .title .hero { position: absolute; right: 26px; bottom: 4px; width: 170px; transform: rotate(8deg); }
-.slots { display: flex; justify-content: center; gap: 26px; margin: 24px 0 12px; }
+.slots { display: flex; justify-content: center; gap: 26px; margin: 12px 0 4px; }
 .slot { width: 320px; height: 424px; background: var(--paper); color: var(--ink); border-radius: 10px; box-shadow: var(--lift); padding: 14px; display: flex; flex-direction: column; align-items: center; }
 .slot h2 { font-size: 36px; color: var(--brown); }
 .slot > img { width: 178px; }
@@ -84,6 +84,24 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .choice .word { width: auto; padding: 0 13px; border-radius: 10px; }
 .choice .chosen { outline: 4px solid var(--red); outline-offset: 2px; }
 .editor .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+
+/* Two players on the title screen */
+.kinds { display: inline-flex; gap: 6px; padding: 5px; margin-top: 10px; border-radius: 16px; background: #41605a; }
+.kinds button { min-width: 210px; min-height: 46px; font-size: 26px; border-radius: 12px; }
+.kinds [aria-pressed='true'] { background: var(--paper); color: var(--ink); box-shadow: var(--lift); }
+.slot h2 { white-space: nowrap; line-height: 42px; }
+.slot h2.long { font-size: 24px; }
+.slot .couple { display: flex; height: 178px; align-items: flex-end; }
+.slot .couple img { width: 160px; margin: 0 -10px; }
+.slot .join { min-height: 54px; width: 100%; margin-top: 10px; font-size: 26px; background: var(--cream); border-radius: 10px; box-shadow: var(--lift); }
+.code-input { font: inherit; font-size: 58px; line-height: 1; letter-spacing: 8px; text-align: center; text-transform: uppercase; color: var(--ink); width: 100%; padding: 8px; margin: 12px 0; border: 2px solid #d9c49a; border-radius: 9px; background: #fffaf0; user-select: text; -webkit-user-select: text; }
+.code-input::placeholder { letter-spacing: 0; text-transform: none; opacity: .4; }
+.pairing { display: grid; place-items: center; padding: 0; }
+.pairing .card { width: 720px; font-size: 25px; }
+.pairing .code { font-size: 130px; line-height: 1.15; letter-spacing: 18px; margin-right: -18px; color: var(--red); }
+.pairing .address { margin: 6px 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.pairing .status { margin-top: 14px; color: #5d8543; }
+.pairing .actions { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: 18px; }
 
 /* Kitchen */
 .shift .backdrop { position: absolute; }
@@ -323,6 +341,17 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .pick b { font-size: 22px; line-height: 1; }
 .pick em { position: absolute; left: -7px; top: -4px; width: 23px; height: 23px; line-height: 23px; font-size: 18px; border-radius: 50%; text-align: center; font-style: normal; background: #2f4a52; color: var(--paper); }
 .have { font-size: 21px; }
+
+/* A break for two */
+.partner { display: flex; align-items: center; gap: 10px; font-size: 24px; line-height: 1; white-space: nowrap; }
+.partner small { display: block; margin-top: 3px; }
+.partner .me { position: relative; }
+.partner.ready .me { box-shadow: 0 0 0 5px var(--gold), var(--lift); }
+.partner.ready small { color: #ffe9b8; opacity: 1; }
+.break .agreed { background: var(--green); }
+.wait .card { width: 620px; color: var(--ink); }
+.wait .card h1 { font-size: 48px; line-height: 1.05; }
+.wait .card p { font-size: 25px; margin-top: 12px; }
 
 /* Gramophone */
 .gramophone { position: relative; width: 1000px; padding: 22px 34px 28px; color: var(--ink); }

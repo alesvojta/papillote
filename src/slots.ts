@@ -1,21 +1,31 @@
-/** Three independent saves in this browser, plus moving one between devices as a file. */
+/** Three games for one and three shared restaurants in this browser, plus moving them between devices as files. */
 import { parseSave, type Save } from './game/save'
+import { parseShared, type Seat, type Shared } from './net/shared'
 
 export const SLOTS = [1, 2, 3] as const
 export type Slot = (typeof SLOTS)[number]
 
-const key = (slot: Slot) => `undercooked.save.${slot}`
-export const loadSlot = (slot: Slot) => parseSave(localStorage.getItem(key(slot)))
-export const storeSlot = (slot: Slot, save: Save) => localStorage.setItem(key(slot), JSON.stringify(save))
-export const deleteSlot = (slot: Slot) => localStorage.removeItem(key(slot))
+function shelf<T>(prefix: string, parse: (json: string | null) => T | null) {
+  const key = (slot: Slot) => `undercooked.${prefix}.${slot}`
+  return {
+    load: (slot: Slot) => parse(localStorage.getItem(key(slot))),
+    store: (slot: Slot, game: T) => localStorage.setItem(key(slot), JSON.stringify(game)),
+    remove: (slot: Slot) => localStorage.removeItem(key(slot)),
+    parse,
+  }
+}
+export const solo = shelf<Save>('save', parseSave)
+export const shared = shelf<Shared>('shared', parseShared)
 
-export function exportSave(save: Save) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' }))
+/** Where this device keeps the given seat of a restaurant. */
+export const slotOf = (id: string, seat: Seat) => SLOTS.find(s => { const g = shared.load(s); return g?.id === id && g.seat === seat })
+export const freeSlot = () => SLOTS.find(s => !shared.load(s))
+
+export function exportGame(game: Save | Shared, name: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(game)], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'undercooked.json'
+  link.download = `${name}.json`
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-/** Resolves to null when the file is not a usable save. */
-export const importSave = async (file: File): Promise<Save | null> => parseSave(await file.text())
