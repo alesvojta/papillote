@@ -112,6 +112,15 @@ export const COOKS = {
   gap: [1, 0.7, 0.55],
 }
 
+/** A hired waiter, only in the game for one and only next to a cook. Paid once, like the cooks. */
+export const WAITER = {
+  price: 4000,
+  /** Slower than the player, and carries one plate at a time. */
+  walkSpeed: 130,
+  /** Customers come this much sooner while the waiter works. */
+  gap: 0.8,
+}
+
 /** Gramophone records. They only change the music, never the rules. */
 export type RecordId = 'tiptoe' | 'bossa' | 'swing'
 export const RECORDS: Record<RecordId, { price: number }> = {

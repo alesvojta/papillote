@@ -13,6 +13,8 @@ export interface Stands {
   pass: Point
   bin: Point
   crate: Point
+  /** The hired waiter's own spots, beside the player's. */
+  waiter?: { home: Point; plate(slot: number): Point }
 }
 export const SOLO: Stands = {
   start: [{ x: 420, y: 350 }],
@@ -21,6 +23,7 @@ export const SOLO: Stands = {
   pass: { x: 500, y: 272 },
   bin: { x: 196, y: 250 },
   crate: { x: 620, y: 370 },
+  waiter: { home: { x: 600, y: 272 }, plate: slot => ({ x: 474 + slot * 66, y: 390 }) },
 }
 /** Two tables above each other on the left, plates below, an open floor in the middle. */
 export const DUO: Stands = {

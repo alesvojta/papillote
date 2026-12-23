@@ -49,12 +49,13 @@ export const cs: Dictionary = {
     title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
     sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',
   },
-  cooks: {
-    title: 'Kuchaři', names: ['Vendy', 'Saša'], hire: 'Najmout', hired: (name: string) => `${name} nastupuje do kuchyně.`,
-    about: 'Vaří sami, když si jejich jídlo někdo objedná. Talíř odneseš ty.',
-    rules: ['S každým kuchařem chodí <b>víc hostů</b>.', 'Vaří pomaleji než ty a <b>za základní cenu</b>.', 'Berou <b>suroviny z tvých zásob</b>.'],
+  staff: {
+    title: 'Personál', names: ['Vendy', 'Saša'], hire: 'Najmout', hired: (name: string) => `${name} nastupuje do kuchyně.`,
+    about: 'Pomáhají ti v kuchyni a s každým chodí <b>víc hostů</b>.',
+    rules: ['Kuchaři vaří pomaleji než ty, <b>za základní cenu</b> a <b>z tvých zásob</b>.', 'René nosí <b>po jednom talíři</b>. Ten, na který klikneš, nechá tobě.'],
     price: 'Platí se jen jednou.', dayOff: 'Volno', resting: 'má volno', cooking: (dish: string) => `vaří: ${dish}`, later: (name: string) => `Nejdřív najmi: ${name}`,
     busy: (name: string) => `Tohle vaří ${name}`, share: 'Uvařili kuchaři',
+    waiter: { name: 'René', job: 'nosí talíře k výdeji', waits: 'přijde, až bude vařit aspoň jeden kuchař', work: 'V práci', share: 'Roznesl číšník' },
   },
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {

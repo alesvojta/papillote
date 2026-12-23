@@ -1,7 +1,7 @@
 /** Plays the game with a simulated person, to catch balance changes that break the pacing. */
 import { expect, it } from 'vitest'
-import { COOKS, MENU_SIZE, RECIPE_IDS, portionOf, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type Tier } from '../src/game/content'
-import { buyPortions, buyRecipe, buyUpgrade, hireCook, menuOf, newSave, newSharedSave, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
+import { COOKS, WAITER, MENU_SIZE, PACE, RECIPE_IDS, portionOf, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type Tier } from '../src/game/content'
+import { buyPortions, buyRecipe, buyUpgrade, hireCook, hireWaiter, menuOf, newSave, newSharedSave, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
 import { DUO } from '../src/game/movement'
 import { Shift } from '../src/game/shift'
 import { seeded } from './seeded'
@@ -33,6 +33,13 @@ function decide(s: Shift, who: number, rng: () => number) {
     return
   }
   if (me.queue.length) return
+  if (s.waiter && !me.carrying.length) {
+    // Cooks first and helps with the plates only when they pile up.
+    const made = [...s.plates, ...(s.waiter.carrying ? [s.waiter.carrying] : [])].map(p => p.recipe)
+    const o = [...s.orders].sort((a, b) => a.patience - b.patience).find(o => portions(s.save, o.recipe) > 0 && !made.includes(o.recipe) && !s.cooks.some(c => c.dish?.order === o.id))
+    if (o && s.plates.length + s.cooks.filter(c => c.dish).length < PACE.counterSlots) { s.send({ kind: 'table', recipe: o.recipe, order: o.id }); return }
+    if (s.plates.length < 2) return
+  }
   const wanted = s.plates.find(p => s.orders.some(o => o.recipe === p.recipe) && !others.some(x => x.queue.some(q => q.kind === 'plate' && q.id === p.id)))
   if (me.carrying.length) s.send(s.orders.some(o => o.recipe === me.carrying[0].recipe) ? { kind: 'pass' } : { kind: 'bin' }, who)
   else if (wanted) { s.send({ kind: 'plate', id: wanted.id }, who); s.send({ kind: 'pass' }, who) }
@@ -45,7 +52,7 @@ function decide(s: Shift, who: number, rng: () => number) {
 
 function restock(save: Save, players: number) {
   rescue(save)
-  const menu = menuOf(save), target = Math.ceil(14 * players / COOKS.gap[save.cooks.length] / menu.length) + 1
+  const menu = menuOf(save), target = Math.ceil(14 * players / COOKS.gap[save.cooks.length] / (save.waiter ? WAITER.gap : 1) / menu.length) + 1
   for (const r of menu) while (portions(save, r) < target && buyPortions(save, r, 1));
 }
 
@@ -72,16 +79,17 @@ it.each([
     for (const r of RECIPE_IDS) save.recipes[r].onMenu = best.includes(r)
     if (!allRecipesAt && RECIPE_IDS.every(r => save.recipes[r].owned)) allRecipesAt = n
     if (players === 1 && allRecipesAt && hireCook(save)) hired.push(n)
+    if (players === 1 && save.cooks.length === COOKS.prices.length && hireWaiter(save)) hired.push(n)
     for (const u of UPGRADE_IDS) { const p = upgradePrice(save, u); if (p && save.coins - p > reserve) buyUpgrade(save, u) }
   }
-  console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'cooks hired after', hired.join(), JSON.stringify(save.upgrades))
+  console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'staff hired after', hired.join(), JSON.stringify(save.upgrades))
   expect(first.served).toBeGreaterThanOrEqual(6)
   expect(allRecipesAt).toBeGreaterThanOrEqual(7)
   expect(allRecipesAt).toBeLessThanOrEqual(18)
 })
 
 /** Coins left after paying for ingredients, on average, with everything learnt and bought. */
-function lateShift(cooks: RecipeId[], delay: number, tier: Tier) {
+function lateShift(cooks: RecipeId[], delay: number, tier: Tier, waiter: Save['waiter'] = null) {
   const shifts = 40, menu: RecipeId[] = ['farmburger', 'mushroomburger', 'fishburger', 'milkshake']
   let sum = 0
   for (let n = 1; n <= shifts; n++) {
@@ -90,6 +98,7 @@ function lateShift(cooks: RecipeId[], delay: number, tier: Tier) {
     for (const r of RECIPE_IDS) Object.assign(save.recipes[r], { owned: true, onMenu: menu.includes(r), tier, unlocked: 4 })
     for (const u of UPGRADE_IDS) save.upgrades[u] = UPGRADES[u].length
     save.cooks = cooks
+    save.waiter = waiter
     for (const r of menu) for (const i of portionOf(r)) save.stock[i] = 200
     const before = { ...save.stock }
     sum += playShift(save, delay, n * 97, 1).earned
@@ -103,5 +112,12 @@ it('makes cooks worth hiring for a beginner as well as for a practised player', 
     console.log(`${name}, tier ${tier}: alone ${none}, one cook ${one}, two cooks ${two}`)
     expect(one).toBeGreaterThan(none * 0.97)
     expect(two).toBeGreaterThan(none)
+  }
+})
+it('makes the waiter worth hiring, next to one cook or two', () => {
+  for (const [name, delay] of [['beginner', 1.4], ['practised player', 0.8]] as const) for (const tier of TIERS) for (const cooks of [['farmburger'], ['farmburger', 'mushroomburger']] as RecipeId[][]) {
+    const without = lateShift(cooks, delay, tier), withOne = lateShift(cooks, delay, tier, 'working')
+    console.log(`${name}, tier ${tier}, ${cooks.length} cooks: without a waiter ${without}, with one ${withOne}`)
+    expect(withOne).toBeGreaterThan(without)
   }
 })

@@ -1,5 +1,5 @@
 import {
-  COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  COOKS, WAITER, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 
@@ -35,6 +35,8 @@ export interface Save {
   playing: RecordId
   /** Hired cooks, each with the recipe they cook, or null for a day off. Always empty in a shared restaurant. */
   cooks: (RecipeId | null)[]
+  /** The hired waiter, working or on a day off; null before hiring. Always null in a shared restaurant. */
+  waiter: 'working' | 'off' | null
 }
 
 export function newSave(): Save {
@@ -51,7 +53,7 @@ export function newSave(): Save {
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
     records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
-    cooks: [],
+    cooks: [], waiter: null,
   }
 }
 
@@ -69,6 +71,8 @@ export const menuFull = (s: Save) => menuOf(s).length >= MENU_SIZE
 export const portions = (s: Save, r: RecipeId) => Math.min(...portionOf(r).map(i => s.stock[i]))
 /** Whether this cook has something to do; a recipe taken off the menu means a day off. */
 export const isWorking = (s: Save, cook: number) => { const r = s.cooks[cook]; return !!r && s.recipes[r].onMenu }
+/** The waiter comes only when a cook works too; carrying just the player's dishes would be no help. */
+export const waiterWorks = (s: Save) => s.waiter === 'working' && s.cooks.some((_, i) => isWorking(s, i))
 /** What the next cook costs, or null when there is nobody left to hire. */
 export const cookPrice = (s: Save): number | null => COOKS.prices[s.cooks.length] ?? null
 /** Stars earned across all known recipes. */
@@ -124,6 +128,17 @@ export function hireCook(s: Save): boolean {
 export function assignCook(s: Save, cook: number, r: RecipeId | null): boolean {
   if (!(cook in s.cooks) || (r && (!s.recipes[r].onMenu || s.cooks.some((x, i) => x === r && i !== cook)))) return false
   s.cooks[cook] = r
+  return true
+}
+/** Needs a hired cook, who makes the dishes to carry. */
+export function hireWaiter(s: Save): boolean {
+  if (s.waiter || !s.cooks.length || !pay(s, WAITER.price)) return false
+  s.waiter = 'working'
+  return true
+}
+export function setWaiter(s: Save, waiter: 'working' | 'off'): boolean {
+  if (!s.waiter) return false
+  s.waiter = waiter
   return true
 }
 /** Takes a kind to the next shift or leaves it home. A new one replaces the oldest choice. */
@@ -224,6 +239,7 @@ export function parseSave(json: string | null): Save | null {
     if (Array.isArray(raw.cooks)) {
       for (const r of raw.cooks.slice(0, COOKS.prices.length)) s.cooks.push(RECIPE_IDS.includes(r) && s.recipes[r as RecipeId].owned && !s.cooks.includes(r) ? r : null)
     }
+    if (raw.waiter === 'working' || raw.waiter === 'off') s.waiter = raw.waiter
     if (menuOf(s).length === 0) s.recipes.burger.onMenu = true
     return s
   } catch {

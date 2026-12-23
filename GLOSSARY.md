@@ -53,8 +53,16 @@ Místo v kuchyni, kde postavička předá talíř a splní tím objednávku.
 _Avoid_: Okénko, pult
 
 **Kuchař** (Cook):
-Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Talíře nosí hráč, který sám kuchařem není.
+Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Hotová jídla nechává na pultu; hráč sám kuchařem není.
 _Avoid_: Zaměstnanec, automatizace, bot
+
+**Číšník** (Waiter):
+Najatý pomocník, který ve hře pro jednoho nosí objednané talíře k výdeji, po jednom, a přivádí víc zákazníků. Pracuje jen ve směně, kde vaří aspoň jeden kuchař. Talíř, pro který jde hráč, nechá hráči.
+_Avoid_: Obsluha, servírka, nosič
+
+**Personál** (Staff):
+Kuchaři a číšník dohromady. Ve společné restauraci žádný není.
+_Avoid_: Zaměstnanci, tým
 
 **Menu** (Menu):
 Nejvýš čtyři recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.

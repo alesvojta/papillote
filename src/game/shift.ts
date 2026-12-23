@@ -6,11 +6,11 @@
  * player's number last; alone it is always 0.
  */
 import {
-  COOKS, LOOKALIKE, PACE, PLAIN_DECOYS, portionOf, POWER, RECIPES, TIER,
+  COOKS, WAITER, LOOKALIKE, PACE, PLAIN_DECOYS, portionOf, POWER, RECIPES, TIER,
   type ItemId, type PowerupId, type RecipeId, type StockId, type Tier,
 } from './content'
 import { SOLO, walk, type Point, type Stands } from './movement'
-import { addMastery, emergencyPrice, isWorking, menuOf, portions, type Save } from './save'
+import { addMastery, emergencyPrice, isWorking, menuOf, portions, waiterWorks, type Save } from './save'
 
 export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
@@ -71,6 +71,9 @@ export interface CookAtWork {
   cooked: number
 }
 
+/** The hired waiter during a shift. */
+export interface WaiterAtWork { at: Point; carrying: Plate | null; walking: boolean; served: number }
+
 /** Everything a screen needs from a shift, whether it is computed here or in the other player's browser. */
 export interface ShiftSource {
   readonly save: Save
@@ -82,6 +85,7 @@ export interface ShiftSource {
   readonly plates: Plate[]
   readonly players: Player[]
   readonly cooks: CookAtWork[]
+  readonly waiter: WaiterAtWork | null
   readonly espresso: number
   readonly bell: number
   readonly stats: Stats
@@ -137,6 +141,7 @@ export class Shift implements ShiftSource {
   plates: Plate[] = []
   readonly players: Player[]
   readonly cooks: CookAtWork[]
+  readonly waiter: WaiterAtWork | null
   over = false
   /** Seconds of espresso left. */
   espresso = 0
@@ -156,6 +161,7 @@ export class Shift implements ShiftSource {
     this.menu = menuOf(save)
     this.cooks = save.cooks.flatMap((recipe, who) => recipe && isWorking(save, who) ? [{ who, recipe, dish: null, cooked: 0 }] : [])
     this.stands = stands
+    this.waiter = waiterWorks(save) && stands.waiter ? { at: { ...stands.waiter.home }, carrying: null, walking: false, served: 0 } : null
     this.tiers = tiers
     this.players = stands.start.map((at, spot) => ({
       at: { ...at }, queue: [], carrying: [], table: null, choosing: false, spot, cooked: 0, served: 0,
@@ -304,6 +310,7 @@ export class Shift implements ShiftSource {
       this.tickPlayer(p, who, dt)
     })
     for (const c of this.cooks) this.tickCook(c, dt)
+    if (this.waiter) this.tickWaiter(this.waiter, dt)
     if (this.closing && this.orders.length === 0) this.finish()
   }
 
@@ -340,7 +347,7 @@ export class Shift implements ShiftSource {
   /** Word gets around: more shifts and a longer menu bring customers faster. */
   private orderGap() {
     const alone = Math.max(7.5, 15 - 0.4 * Math.min(this.save.shifts, 10) - 0.7 * this.menu.length)
-    return alone * COOKS.gap[this.cooks.length] * (this.players.length > 1 ? PACE.duoGap : 1)
+    return alone * COOKS.gap[this.cooks.length] * (this.waiter ? WAITER.gap : 1) * (this.players.length > 1 ? PACE.duoGap : 1)
   }
 
   private tickTable(me: Player, who: number, dt: number) {
@@ -379,13 +386,53 @@ export class Shift implements ShiftSource {
     me.dish = { order: order.id, left: COOKS.seconds }
   }
   private orderFor(recipe: RecipeId): Order | undefined {
-    const ready = [...this.plates, ...this.players.flatMap(p => p.carrying)].filter(p => p.recipe === recipe).length
+    const ready = [...this.plates, ...this.carried].filter(p => p.recipe === recipe).length
     // Dishes under way whose customer has left will do for another one.
     const spare = [...this.players.map(p => p.table), ...this.cooks.map(c => c.dish && { recipe: c.recipe, order: c.dish.order })]
       .filter(d => d?.recipe === recipe && !this.orders.some(o => o.id === d.order)).length
     const planned = this.players.flatMap(p => p.queue).flatMap(q => q.kind === 'table' ? [q.order] : [])
     // Finished dishes go to the most urgent customers.
     return this.open(recipe).slice(ready + spare).find(o => !planned.includes(o.id) && o.patience > COOKS.seconds)
+  }
+
+  /** Plates in anybody's hands. */
+  private get carried(): Plate[] {
+    return [...this.players.flatMap(p => p.carrying), ...(this.waiter?.carrying ? [this.waiter.carrying] : [])]
+  }
+  /** Carries plates somebody waits for, one at a time, and leaves the player those they are going for. */
+  private tickWaiter(me: WaiterAtWork, dt: number) {
+    const { home, plate: standAt } = this.stands.waiter!
+    const move = (to: Point) => {
+      const there = walk(me.at, to, WAITER.walkSpeed * dt)
+      me.walking = !there
+      return there
+    }
+    if (me.carrying && this.orders.some(o => o.recipe === me.carrying!.recipe)) {
+      if (!move(home)) return
+      this.serve(me.carrying)
+      me.carrying = null
+      me.served++
+      return
+    }
+    const next = this.plateForWaiter()
+    if (!next) { move(home); return }
+    if (!move(standAt(next.slot))) return
+    // A dish whose customer has left is put down in place of the one taken.
+    this.plates = this.plates.filter(p => p !== next)
+    if (me.carrying) this.plates.push({ ...me.carrying, slot: next.slot })
+    me.carrying = next
+  }
+  /** The plate for the most urgent customer who is not getting one from the player. */
+  private plateForWaiter(): Plate | undefined {
+    const coming = this.players.flatMap(p => p.carrying.map(c => c.recipe))
+    const asked = this.players.flatMap(p => p.queue).flatMap(q => q.kind === 'plate' ? [q.id] : [])
+    for (const p of this.plates) if (asked.includes(p.id)) coming.push(p.recipe)
+    for (const o of [...this.orders].sort((a, b) => a.patience - b.patience)) {
+      const i = coming.indexOf(o.recipe)
+      if (i >= 0) { coming.splice(i, 1); continue }
+      const plate = this.plates.find(p => p.recipe === o.recipe && !asked.includes(p.id))
+      if (plate) return plate
+    }
   }
 
   private tickPlayer(me: Player, who: number, dt: number) {
@@ -453,21 +500,26 @@ export class Shift implements ShiftSource {
     if (!me.carrying.length) { this.refuse('emptyHands', who); return }
     const kept: Plate[] = []
     for (const plate of me.carrying) {
-      const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
-      if (!order) { kept.push(plate); continue }
-      const bonus = order.bonusLeft > 0 ? Math.round(plate.pay * PACE.bonusShare) : 0
-      const earned = (plate.pay + bonus) * (this.bell > 0 ? POWER.bellFactor : 1)
-      this.bell = Math.max(0, this.bell - 1)
-      this.orders = this.orders.filter(o => o !== order)
-      this.save.coins += earned
-      this.stats.served++
-      me.served++
-      this.stats.earned += earned
-      this.stats.bonus += bonus
-      this.events.push({ type: 'served', order, plate, earned, bonus })
+      if (this.serve(plate)) me.served++
+      else kept.push(plate)
     }
     if (kept.length === me.carrying.length) this.refuse('notOrdered', who)
     me.carrying = kept
+  }
+  /** Hands a plate to the most urgent customer who ordered it, if there is one. */
+  private serve(plate: Plate): boolean {
+    const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
+    if (!order) return false
+    const bonus = order.bonusLeft > 0 ? Math.round(plate.pay * PACE.bonusShare) : 0
+    const earned = (plate.pay + bonus) * (this.bell > 0 ? POWER.bellFactor : 1)
+    this.bell = Math.max(0, this.bell - 1)
+    this.orders = this.orders.filter(o => o !== order)
+    this.save.coins += earned
+    this.stats.served++
+    this.stats.earned += earned
+    this.stats.bonus += bonus
+    this.events.push({ type: 'served', order, plate, earned, bonus })
+    return true
   }
 
   private finishDish(me: Player) {

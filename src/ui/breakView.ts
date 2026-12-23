@@ -1,17 +1,17 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
-import { COOKS, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
-import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
+import { COOKS, WAITER, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
+import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice, waiterWorks } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoBreak, News } from '../net/duoBreak'
 import { mate } from '../net/shared'
-import { audioIcon, cookArt, dishArt, gramophoneArt, itemArt, playerArt, powerupArt, recordArt } from './art'
+import { audioIcon, cookArt, dishArt, gramophoneArt, itemArt, playerArt, powerupArt, recordArt, waiterArt } from './art'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
 import { nameOf } from './names'
 import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
-const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire']
+const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire', 'hireWaiter']
 
 type Panel = 'gramophone' | 'cooks'
 
@@ -178,7 +178,8 @@ export class BreakView {
     }
     this.notice = ''
     if (d.do === 'recipe' && ok) this.notice = (s.recipes[r].onMenu ? t.break.learned : t.break.learnedFull)(t.recipe[r])
-    if (d.do === 'hire' && ok) this.notice = t.cooks.hired(t.cooks.names[s.cooks.length - 1])
+    if (d.do === 'hire' && ok) this.notice = t.staff.hired(t.staff.names[s.cooks.length - 1])
+    if (d.do === 'hireWaiter' && ok) this.notice = t.staff.hired(t.staff.waiter.name)
     if (d.do === 'menu' && !ok) this.notice = s.recipes[r].onMenu ? t.break.lastOne : t.break.menuFull(MENU_SIZE)
     this.render()
   }
@@ -223,27 +224,35 @@ export class BreakView {
   }
 
   private cooksButton(): string {
-    const price = cookPrice(this.save), tempting = price !== null && this.save.coins >= price
-    return `<button class="me staff" data-do="cooks" title="${t.cooks.title}" aria-label="${t.cooks.title}">${img(cookArt(0))}${tempting ? '<i></i>' : ''}</button>`
+    const { save } = this, price = cookPrice(save)
+    const tempting = (price !== null && save.coins >= price) || (!save.waiter && save.cooks.length > 0 && save.coins >= WAITER.price)
+    return `<button class="me staff" data-do="cooks" title="${t.staff.title}" aria-label="${t.staff.title}">${img(cookArt(0))}${tempting ? '<i></i>' : ''}</button>`
+  }
+  private waiterCard(poor: (n: number) => string): string {
+    const { waiter, cooks } = this.save, w = t.staff.waiter
+    const choice = (to: 'working' | 'off', label: string) => `<button data-do="waiter" data-waiter="${to}" aria-pressed="${waiter === to}">${label}</button>`
+    return `<div class="cook-card ${waiter ? '' : 'new'}">${img(waiterArt())}<div><b>${w.name}</b>${waiter
+      ? `<small>${waiter === 'off' ? t.staff.resting : waiterWorks(this.save) ? w.job : w.waits}</small><div class="choices">${choice('working', w.work)}${choice('off', t.staff.dayOff)}</div>`
+      : `<small>${cooks.length ? `${w.job}. ${t.staff.price}` : t.staff.later(t.staff.names[0])}</small><button class="buy" data-do="hireWaiter" ${cooks.length ? poor(WAITER.price) : 'disabled'}>${t.staff.hire} ${money(WAITER.price)}</button>`}</div></div>`
   }
   private kitchenStaff(poor: (n: number) => string): string {
     const s = this.save, menu = menuOf(s)
     const card = (price: number, i: number) => {
-      const name = t.cooks.names[i], hired = i < s.cooks.length, recipe = isWorking(s, i) ? s.cooks[i] : null
+      const name = t.staff.names[i], hired = i < s.cooks.length, recipe = isWorking(s, i) ? s.cooks[i] : null
       const choice = (r: RecipeId | null) => {
-        const other = r ? s.cooks.findIndex((x, k) => x === r && k !== i) : -1, label = r ? t.recipe[r] : t.cooks.dayOff
+        const other = r ? s.cooks.findIndex((x, k) => x === r && k !== i) : -1, label = r ? t.recipe[r] : t.staff.dayOff
         return `<button data-do="assign" data-cook="${i}" data-recipe="${r ?? 'off'}" aria-pressed="${r === recipe}" aria-label="${label}"
-          title="${other >= 0 ? t.cooks.busy(t.cooks.names[other]) : label}" ${other >= 0 ? 'disabled' : ''}>${r ? img(dishArt(r)) : label}</button>`
+          title="${other >= 0 ? t.staff.busy(t.staff.names[other]) : label}" ${other >= 0 ? 'disabled' : ''}>${r ? img(dishArt(r)) : label}</button>`
       }
       return `<div class="cook-card ${hired ? '' : 'new'}">${img(cookArt(i))}<div><b>${name}</b>${hired
-        ? `<small>${recipe ? t.cooks.cooking(t.recipe[recipe]) : t.cooks.resting}</small><div class="choices">${[...menu, null].map(choice).join('')}</div>`
-        : `<small>${i > s.cooks.length ? t.cooks.later(t.cooks.names[i - 1]) : t.cooks.price}</small>
-          <button class="buy" data-do="hire" ${i > s.cooks.length ? 'disabled' : poor(price)}>${t.cooks.hire} ${money(price)}</button>`}</div></div>`
+        ? `<small>${recipe ? t.staff.cooking(t.recipe[recipe]) : t.staff.resting}</small><div class="choices">${[...menu, null].map(choice).join('')}</div>`
+        : `<small>${i > s.cooks.length ? t.staff.later(t.staff.names[i - 1]) : t.staff.price}</small>
+          <button class="buy" data-do="hire" ${i > s.cooks.length ? 'disabled' : poor(price)}>${t.staff.hire} ${money(price)}</button>`}</div></div>`
     }
     return `<div class="overlay" data-do="cooks"><div class="card cooks-panel">
-      <h2>${t.cooks.title}</h2><div class="coins">${money(s.coins)}</div><p>${t.cooks.about}</p>
-      ${COOKS.prices.map(card).join('')}
-      <ul>${t.cooks.rules.map(x => `<li>${x}</li>`).join('')}</ul>
+      <h2>${t.staff.title}</h2><div class="coins">${money(s.coins)}</div><p>${t.staff.about}</p>
+      ${COOKS.prices.map(card).join('')}${this.waiterCard(poor)}
+      <ul>${t.staff.rules.map(x => `<li>${x}</li>`).join('')}</ul>
       <button class="big" data-do="cooks">${t.gramophone.close}</button></div></div>`
   }
 
@@ -300,7 +309,7 @@ export class BreakView {
     const left = TIER[p.unlocked].toNext - p.progress
     const cost = portionCost(r) * PACK
     return `<div class="recipe">
-      <div class="dish">${img(dishArt(r))}${s.cooks.indexOf(r) < 0 ? '' : `<u title="${t.cooks.busy(t.cooks.names[s.cooks.indexOf(r)])}">${img(cookArt(s.cooks.indexOf(r)))}</u>`}</div>
+      <div class="dish">${img(dishArt(r))}${s.cooks.indexOf(r) < 0 ? '' : `<u title="${t.staff.busy(t.staff.names[s.cooks.indexOf(r)])}">${img(cookArt(s.cooks.indexOf(r)))}</u>`}</div>
       <div>
         <div class="line">${name}<span class="price">${money(Math.round(RECIPES[r].price * TIER[tier].pay))}</span>
           <button data-do="menu" data-recipe="${r}">${t.break.takeOff}</button></div>

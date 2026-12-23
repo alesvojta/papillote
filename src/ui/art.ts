@@ -139,6 +139,15 @@ function cook([skin, hair, scarf]: (typeof COOK_FACES)[number]): Layer[] {
   ]
 }
 
+/** The hired waiter, in a black waistcoat with a bow tie. */
+const WAITER_ART: Layer[] = [
+  [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#2f2730'],
+  ['M-28 44Q-32 8 0 8Q32 8 28 44Z', '#fffaf0'], ['M-21 13L0 36L21 13Q26 24 25 45H-25Q-26 24-21 13Z', '#3b3f52'], [e(0, 41, 2), '#dfb04e', 1],
+  [e(0, -6, 24, 22), '#f3c6a0'], ['M-26-2Q-32-36-4-37Q30-40 26-2Q22-14 10-20Q-4-16-16-20Q-24-14-26-2Z', '#2b2026'],
+  ['M0 18L-13 11V25ZM0 18L13 11V25Z', '#c9604b'], [e(0, 18, 3.5), '#c9604b'],
+  [e(-8, -2, 3, 4) + e(8, -2, 3, 4), '#33202a', 1], [e(-15, 6, 4, 3) + e(15, 6, 4, 3), '#f08a78', 1],
+]
+
 const SHADOW = `<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>`
 
 /** Pulls colours toward warm paper. */
@@ -169,6 +178,7 @@ export const audioIcon = (channel: 'music' | 'effects') => `<svg viewBox="0 0 24
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 export const cookArt = (who: number) => sprite(`cook${who}`, cook(COOK_FACES[who]))
+export const waiterArt = () => sprite('waiter', WAITER_ART)
 
 /** Room positions shared by the painted background and the clickable areas. */
 const CRATES = [

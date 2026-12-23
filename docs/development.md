@@ -10,7 +10,7 @@
 - `src/net`: the two-player game. One player's browser computes the shift (`hostShift.ts`); the other one follows it and sends commands (`guestShift.ts`). The first meeting is in `pairing.ts`, the shared break in `duoBreak.ts`, and the alternation of shifts and breaks in `session.ts`.
 - `src/i18n`: the texts. English (`en.ts`) is the source of truth, and the build fails when another language lacks a text. The browser's language decides at first; the player can switch on the title screen.
 - `relay`: the relay on Cloudflare that passes messages between the two players.
-- `test/balance.test.ts`: a simulated player plays 25 shifts and guards the pace of progress, and that hiring cooks pays off.
+- `test/balance.test.ts`: a simulated player plays 25 shifts and guards the pace of progress, and that hiring cooks and the waiter pays off.
 
 ## The relay for two players
 

@@ -23,6 +23,7 @@ export class GuestShift implements DuoShift {
   orders: Order[] = []
   plates: Plate[] = []
   readonly cooks = []
+  readonly waiter = null
   players: Player[] = DUO.start.map((at, spot) => ({ at: { ...at }, queue: [], carrying: [], table: null, choosing: false, spot, cooked: 0, served: 0 }))
   espresso = 0
   bell = 0
