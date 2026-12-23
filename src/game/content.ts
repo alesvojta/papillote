@@ -92,6 +92,15 @@ export const POWER = {
   bellFactor: 2,
 }
 
+/** Gramophone records. They only change the music, never the rules. */
+export type RecordId = 'tiptoe' | 'bossa' | 'swing'
+export const RECORDS: Record<RecordId, { price: number }> = {
+  tiptoe: { price: 0 },
+  swing: { price: 100 },
+  bossa: { price: 200 },
+}
+export const RECORD_IDS = Object.keys(RECORDS) as RecordId[]
+
 export const PACE = {
   shiftLength: 150,
   /** No new customers this close to closing time. */

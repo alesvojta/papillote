@@ -1,22 +1,32 @@
 /** Small synthesised sounds: wooden knocks, paper rustles and bells. No audio files needed. */
 type Wave = OscillatorType
-const KEY = 'undercooked.muted'
+export type Channel = 'music' | 'effects'
+/** Effects keep the key from when one switch covered everything. */
+const KEY: Record<Channel, string> = { effects: 'undercooked.muted', music: 'undercooked.muted.music' }
 let ctx: AudioContext | null = null
-let muted = localStorage.getItem(KEY) === '1'
-
-export const isMuted = () => muted
-export function toggleMute() {
-  muted = !muted
-  localStorage.setItem(KEY, muted ? '1' : '0')
+const stored = (c: Channel) => localStorage.getItem(KEY[c])
+const muted: Record<Channel, boolean> = {
+  effects: stored('effects') === '1',
+  // Whoever had turned everything off gets no music either.
+  music: (stored('music') ?? stored('effects')) === '1',
 }
+
+export const isMuted = (c: Channel) => muted[c]
+export function toggleMute(c: Channel) {
+  muted[c] = !muted[c]
+  // Both are stored, so music stops following the old shared switch.
+  for (const k of ['music', 'effects'] as const) localStorage.setItem(KEY[k], muted[k] ? '1' : '0')
+}
+/** The shared audio context; null until the first gesture. */
+export const audio = () => ctx
 /** Browsers allow sound only after a gesture, so call this from one. */
 export function unlock() {
   ctx ??= new AudioContext()
-  if (ctx.state === 'suspended') void ctx.resume()
+  if (ctx.state !== 'running') void ctx.resume()
 }
 
 function tone(freq: number, at: number, length: number, volume = 0.12, wave: Wave = 'triangle', slideTo = freq) {
-  if (!ctx || muted) return
+  if (!ctx || muted.effects) return
   const t = ctx.currentTime + at
   const osc = ctx.createOscillator(), gain = ctx.createGain()
   osc.type = wave
@@ -30,7 +40,7 @@ function tone(freq: number, at: number, length: number, volume = 0.12, wave: Wav
   osc.stop(t + length + 0.02)
 }
 function rustle(length: number, volume = 0.08, freq = 2400) {
-  if (!ctx || muted) return
+  if (!ctx || muted.effects) return
   const n = Math.floor(ctx.sampleRate * length)
   const buffer = ctx.createBuffer(1, n, ctx.sampleRate)
   const data = buffer.getChannelData(0)

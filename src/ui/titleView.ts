@@ -2,6 +2,7 @@ import { newSave, starCount, type Look, type Save } from '../game/save'
 import { t } from '../i18n/cs'
 import { deleteSlot, exportSave, importSave, loadSlot, SLOTS, storeSlot, type Slot } from '../slots'
 import { dishArt, LOOKS, playerArt } from './art'
+import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
 import { sound, unlock } from './sound'
@@ -11,7 +12,6 @@ export class TitleView {
   readonly root = el('title')
   private editing: { slot: Slot; save: Save; isNew: boolean } | null = null
   private showHow = false
-  private notice = ''
 
   constructor(private onPlay: (slot: Slot, save: Save) => void) {
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
@@ -30,12 +30,11 @@ export class TitleView {
     unlock()
     const slot = Number(node.dataset.slot) as Slot
     const save = slot ? loadSlot(slot) : null
-    this.notice = ''
     switch (node.dataset.do) {
       case 'play': if (save) { sound.page(); this.onPlay(slot, save) } return
       case 'new': this.editing = { slot, save: newSave(), isNew: true }; break
       case 'edit': if (save) this.editing = { slot, save, isNew: false }; break
-      case 'delete': if (confirm(t.title.confirmDelete)) deleteSlot(slot); break
+      case 'delete': if (save) void this.remove(slot, save); return
       case 'export': if (save) exportSave(save); return
       case 'cancel': this.editing = null; break
       case 'done': this.saveCharacter(); return
@@ -50,6 +49,13 @@ export class TitleView {
     this.render()
   }
 
+  private async remove(slot: Slot, save: Save) {
+    sound.tap()
+    const title = t.title.deleteTitle(save.name || t.title.slot(slot))
+    if (!await ask({ title, text: t.title.deleteText, yes: t.title.delete, danger: true })) return
+    deleteSlot(slot)
+    this.render()
+  }
   private keepName() {
     if (this.editing) this.editing.save.name = this.root.querySelector<HTMLInputElement>('.name-input')!.value.trim()
   }
@@ -67,13 +73,13 @@ export class TitleView {
     if (!file) return
     const save = await importSave(file)
     if (save) storeSlot(Number(input.dataset.slot) as Slot, save)
-    this.notice = save ? '' : t.title.badFile
     this.render()
+    if (!save) await tell(t.title.badFile, t.title.badFileText)
   }
 
   private render() {
     this.root.innerHTML = this.editing ? this.editor() : `
-      <h1>Undercooked</h1><p>${this.notice || t.title.tagline}</p>
+      <h1>Undercooked</h1><p>${t.title.tagline}</p>
       <div class="slots">${SLOTS.map(s => this.slot(s)).join('')}</div>
       <button class="plain" data-do="how">${t.title.howTitle}</button>
       ${img(dishArt('cheeseburger'), 'hero')}

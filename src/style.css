@@ -38,6 +38,16 @@ h1, h2, b { font-weight: 400; }
 coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em; vertical-align: -.06em; border-radius: 50%; background: #f0b92e; border: .09em solid #a87412; box-shadow: inset 0 0 0 .1em #ffdf80; }
 .break button, .break small { white-space: nowrap; }
 
+/* Messages and questions */
+.dialog { z-index: 60; }
+.dialog .card { width: 560px; padding: 30px 40px; animation: open .22s cubic-bezier(.3, 1.4, .5, 1); }
+.dialog h2 { font-size: 38px; line-height: 1.1; color: var(--brown); }
+.dialog p { font-size: 25px; margin-top: 12px; }
+.dialog .card > div { display: flex; justify-content: center; gap: 16px; margin-top: 24px; }
+.dialog button { min-width: 150px; min-height: 54px; padding: 6px 24px; font-size: 27px; border-radius: 12px; background: var(--cream); box-shadow: var(--lift); }
+.dialog .yes { background: var(--green); }
+.dialog .danger { background: var(--red); color: var(--paper); }
+
 /* Title */
 .title { background: #55796f; text-align: center; padding-top: 34px; color: var(--paper); }
 .title > h1 { font-size: 92px; line-height: 1; }
@@ -119,7 +129,9 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .clock { position: absolute; left: 1020px; top: 14px; font-size: 44px; color: var(--paper); }
 .clock.low { color: #ffd9a0; animation: beat 1s infinite; }
 @keyframes beat { 50% { opacity: .55; } }
-.mute { left: 1166px; top: 16px; }
+.clock.closed { font-size: 30px; top: 22px; animation: none; }
+.mute { left: 1112px; top: 16px; display: grid; place-items: center; }
+.mute[data-channel='effects'] { left: 1166px; }
 .pause { left: 1220px; top: 16px; }
 .slip { position: absolute; left: 1046px; width: 188px; height: 126px; background: var(--paper); border-radius: 3px; box-shadow: var(--lift); transform: rotate(var(--tilt)); animation: pin .3s ease-out; }
 .slip::before { content: ''; position: absolute; left: 86px; top: -5px; width: 16px; height: 16px; border-radius: 50%; background: var(--red); box-shadow: var(--lift); }
@@ -203,6 +215,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .break header .coins { color: var(--ink); }
 .me { width: 62px; height: 62px; border-radius: 50%; background: #d9b98f; overflow: hidden; box-shadow: var(--lift); flex: none; }
 .me img { width: 88px; margin: -4px 0 0 -13px; }
+.me[data-do='gramophone'] img { width: 58px; margin: 1px auto; }
 .break .day { font-size: 26px; opacity: .8; }
 .break section { background: var(--paper); border-radius: 8px; padding: 6px 14px; box-shadow: var(--lift); }
 .break h2 { font-size: 32px; line-height: 38px; color: var(--brown); }
@@ -254,6 +267,30 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .pick b { font-size: 22px; line-height: 1; }
 .pick em { position: absolute; left: -7px; top: -4px; width: 23px; height: 23px; line-height: 23px; font-size: 18px; border-radius: 50%; text-align: center; font-style: normal; background: #2f4a52; color: var(--paper); }
 .have { font-size: 21px; }
+
+/* Gramophone */
+.gramophone { position: relative; width: 1000px; padding: 22px 34px 28px; color: var(--ink); }
+.gramophone h2 { display: flex; align-items: center; gap: 10px; font-size: 44px; line-height: 1; }
+.gramophone h2 img { width: 72px; }
+.gramophone > .coins { position: absolute; right: 34px; top: 32px; }
+.records { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 16px 0 22px; }
+.record { display: flex; flex-direction: column; align-items: center; padding: 14px 14px 18px; background: #f3e4c6; border-radius: 10px; }
+.record.chosen { background: #cfe0b8; }
+.record img { width: 190px; }
+.record.new img { opacity: .75; }
+.record img.spin { opacity: 1; animation: spin 3.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.record b { font-size: 30px; color: var(--brown); }
+.break .record small { font-size: 20px; min-height: 48px; margin: 2px 0 10px; white-space: normal; text-wrap: balance; }
+.record > div, .switches { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.record button, .switches button:not(.big) { min-height: 48px; padding: 4px 16px; background: var(--paper); border-radius: 10px; box-shadow: var(--lift); }
+.record .buy { background: var(--gold); }
+.record button:disabled, .switches button:disabled { opacity: .5; box-shadow: none; }
+.record button[aria-pressed='true'], .switches [aria-pressed='true'] { background: var(--green) !important; }
+.switches button { display: flex; align-items: center; gap: 8px; background: var(--cream) !important; }
+.switches .off { opacity: .6; }
+.switches .big { margin: 0 0 0 auto !important; background: var(--red) !important; }
+@media (prefers-reduced-motion: reduce) { .record img.spin { animation: none; } }
 
 /* Powerups in the kitchen */
 .powers { position: absolute; left: 832px; top: 42px; display: flex; gap: 12px; }

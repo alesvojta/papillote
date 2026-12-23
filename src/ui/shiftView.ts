@@ -1,13 +1,15 @@
-import { portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
+import { PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
 import { emergencyPrice, type Save } from '../game/save'
 import { Shift, type GameEvent, type Order, type Plate, type Target } from '../game/shift'
 import { t } from '../i18n/cs'
-import { awningArt, CRATE, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
+import { music } from '../music/player'
+import { audioIcon, awningArt, CRATE, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, img, Keyed, place } from './dom'
 import { money } from './money'
-import { isMuted, sound, toggleMute, unlock } from './sound'
+import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
+const CHANNELS: Channel[] = ['music', 'effects']
 const slipY = (seat: number) => 78 + seat * 136
 const plateX = (slot: number) => 456 + slot * 66
 
@@ -51,7 +53,7 @@ export class ShiftView {
       <div class="note"></div>
       <div class="book-slot"></div>
       <div class="clock"></div>
-      <button class="round small mute" data-do="mute"></button>
+      ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
       <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
       <div class="powers">${save.loadout.map((p, i) => `
         <button class="power" data-do="power" data-power="${p}" aria-label="${t.powerup[p][0]}" title="${t.powerup[p].join(': ')}">
@@ -122,6 +124,7 @@ export class ShiftView {
   frame(dt: number) {
     if (this.paused || this.ended) return
     this.shift.tick(dt)
+    music.progress(1 - this.shift.timeLeft / PACE.shiftLength)
     for (const event of this.shift.drain()) this.react(event)
     this.render()
   }
@@ -177,7 +180,7 @@ export class ShiftView {
       case 'peek': s.peek(); sound.page(); break
       case 'leave': s.leaveTable(); sound.page(); break
       case 'close': s.close(); break
-      case 'mute': toggleMute(); this.showMute(); break
+      case 'mute': toggleMute(d.channel as Channel); this.showMute(); break
       case 'pause': this.setPaused(true); break
       case 'resume': this.setPaused(false); break
       case 'done': this.onDone(); break
@@ -186,13 +189,18 @@ export class ShiftView {
 
   private setPaused(on: boolean) {
     this.paused = on
+    music.pause(on)
     const o = this.q('.overlay')
     o.hidden = !on
     if (on) o.innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button></div>`
   }
   private showMute() {
-    this.q('.mute').textContent = '♪'
-    this.q('.mute').classList.toggle('off', isMuted())
+    this.root.querySelectorAll<HTMLElement>('.mute').forEach(node => {
+      const c = node.dataset.channel as Channel
+      node.classList.toggle('off', isMuted(c))
+      node.title = t.audio[c][isMuted(c) ? 'off' : 'on']
+      node.setAttribute('aria-label', node.title)
+    })
   }
 
   // ---- Output
@@ -243,6 +251,7 @@ export class ShiftView {
       this.lastSecond = sec
       this.clock.textContent = s.closing ? t.shift.closed : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
       this.clock.classList.toggle('low', sec <= 10)
+      this.clock.classList.toggle('closed', s.closing)
       if (sec > 0 && sec <= 10) sound.tick()
     }
     if (this.shownCoins !== this.save.coins) {
@@ -305,7 +314,8 @@ export class ShiftView {
 
   private finish() {
     this.ended = true
-    sound.end()
+    // The tune closes with its own cadence; the plain signal is for when music is off.
+    if (!music.finish()) sound.end()
     const { stats } = this.shift
     const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
     const o = this.q('.overlay')

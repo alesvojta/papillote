@@ -17,8 +17,9 @@ npm run build    # statické soubory do dist/
 
 - `src/game`: pravidla bez vykreslování. Ceny, recepty a tempo jsou v `content.ts`, pohyb postavičky v `movement.ts`.
 - `src/ui`: obrazovky, kresby a zvuky.
+- `src/music`: hudba počítaná přímo v prohlížeči. Noty a nástup nástrojů jsou v `tunes.ts`, nástroje v `band.ts`.
 - `src/i18n`: texty.
 - `test/balance.test.ts`: simulovaný hráč odehraje 15 směn a hlídá tempo postupu.
 - `GLOSSARY.md`: pojmy, které v projektu používáme.
 
-Vizuální prototypy jsou ve větvi `prototype/visual-styles`.
+Vizuální prototypy jsou ve větvi `prototype/visual-styles`. Ukázky, ze kterých se vybírala hudba, jsou ve větvi `prototype/music`.

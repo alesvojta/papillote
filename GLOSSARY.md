@@ -64,6 +64,14 @@ _Avoid_: Expresní nákup
 Jednorázový pomocník koupený o přestávce, který hráč použije během směny. Do směny se berou nejvýš dva druhy.
 _Avoid_: Bonus (to je příplatek za rychlost), schopnost
 
+**Gramofon** (Gramophone):
+Místo, kde hráč o přestávce vybírá hudbu: jednu desku, nebo každou směnu jinou.
+_Avoid_: Přehrávač, jukebox, rádio
+
+**Deska** (Record):
+Skladba koupená pro gramofon. Mění jen hudbu, nikdy pravidla hry.
+_Avoid_: Skladba, soundtrack, vylepšení
+
 **Podnik** (Venue):
 Samostatná restaurace s vlastní kuchyní, recepty a surovinami, kterou hráč na své cestě otevírá.
 _Avoid_: Level, svět, restaurace

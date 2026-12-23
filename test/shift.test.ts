@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PACE, POWER, RECIPES, portionOf, type RecipeId } from '../src/game/content'
-import { buyRecipe, menuOf, newSave, parseSave, rescue, toggleMenu, type Save } from '../src/game/save'
+import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, rescue, toggleMenu, type Save } from '../src/game/save'
 import { Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
 
@@ -212,5 +212,36 @@ describe('save', () => {
     expect(parseSave(JSON.stringify(save))).toEqual(save)
     expect(parseSave('{oops')).toBeNull()
     expect(parseSave(null)).toBeNull()
+  })
+})
+
+describe('gramophone', () => {
+  it('sells a record once and puts it on', () => {
+    const save = { ...newSave(), coins: 150 }
+    expect(buyRecord(save, 'bossa')).toBe(false)
+    expect(buyRecord(save, 'swing')).toBe(true)
+    expect(buyRecord(save, 'swing')).toBe(false)
+    expect(save).toMatchObject({ coins: 50, records: ['tiptoe', 'swing'], gramophone: 'swing', playing: 'swing' })
+  })
+  it('plays the chosen record, or never the same one twice in a row', () => {
+    const save = { ...newSave(), coins: 300 }
+    expect(chooseRecord(save, 'mix')).toBe(false)
+    expect(nextRecord(save)).toBe('tiptoe')
+    buyRecord(save, 'swing')
+    buyRecord(save, 'bossa')
+    expect(chooseRecord(save, 'mix')).toBe(true)
+    const random = seeded(3), heard = new Set<string>()
+    for (let i = 0, last = save.playing; i < 40; i++) {
+      const now = nextRecord(save, random)
+      expect(now).not.toBe(last)
+      heard.add(last = now)
+    }
+    expect(heard.size).toBe(3)
+  })
+  it('gives older saves the first record and ignores records that are not owned', () => {
+    const { records: _r, gramophone: _g, playing: _p, ...old } = newSave()
+    expect(parseSave(JSON.stringify(old))).toEqual(newSave())
+    const forged = { ...newSave(), records: ['swing', 'x'], gramophone: 'bossa', playing: 'bossa' }
+    expect(parseSave(JSON.stringify(forged))).toMatchObject({ records: ['tiptoe', 'swing'], gramophone: 'tiptoe', playing: 'tiptoe' })
   })
 })

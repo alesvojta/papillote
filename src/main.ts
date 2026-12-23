@@ -1,7 +1,8 @@
 import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import './style.css'
-import type { Save } from './game/save'
+import { nextRecord, type Save } from './game/save'
+import { music } from './music/player'
 import { storeSlot, type Slot } from './slots'
 import { grainArt } from './ui/art'
 import { BreakView } from './ui/breakView'
@@ -31,12 +32,15 @@ function show(view: NonNullable<typeof current>) {
 }
 
 function showTitle() {
+  music.stop()
   show(new TitleView(showBreak))
 }
 function showBreak(slot: Slot, save: Save) {
+  music.play(save.playing, 'break')
   show(new BreakView(save, () => storeSlot(slot, save), () => showShift(slot, save), showTitle))
 }
 function showShift(slot: Slot, save: Save) {
+  music.play(nextRecord(save), 'shift')
   storeSlot(slot, save)
   // Saved again only after the shift, so a reload simply returns to the break before it.
   show(new ShiftView(save, () => { storeSlot(slot, save); showBreak(slot, save) }))

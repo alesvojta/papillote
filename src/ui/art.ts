@@ -1,5 +1,5 @@
 /** Paper cut-out artwork. Every sprite becomes one cached SVG image, so moving it is cheap on tablets. */
-import type { ItemId, PowerupId, RecipeId, StockId } from '../game/content'
+import type { ItemId, PowerupId, RecipeId, RecordId, StockId } from '../game/content'
 import type { Look } from '../game/save'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
@@ -24,6 +24,12 @@ const shaker = (band: string, mark: string): Layer[] => [
   ['M-21-20H21L27 38Q27 44 21 44H-21Q-27 44-27 38Z', '#f7f3ea'],
   ['M-23-18C-23-50 23-50 23-18Z', '#8d99a6'], ['M-24 4H24L26 26H-26Z', band, 1],
   [e(-9, -30, 3) + e(0, -36, 3) + e(9, -30, 3), '#4d5661', 1], [mark, '#ffffff', 1],
+]
+
+const record = (label: string, mark: string): Layer[] => [
+  [e(0, 0, 50), '#332b30'], [e(0, 0, 43), '#4a4046', 1], [e(0, 0, 41), '#332b30', 1], [e(0, 0, 34), '#4a4046', 1], [e(0, 0, 32), '#332b30', 1],
+  ['M0 0L20-41A46 46 0 0 1 36-28ZM0 0L-20 41A46 46 0 0 1-36 28Z', '#6a5e64', 1],
+  [e(0, 0, 24), label], [mark, '#fff4dc', 1],
 ]
 
 const ART = {
@@ -54,6 +60,15 @@ const ART = {
   power_pretzels: [[`M0 40Q-48 22-46-10Q-42-40-14-36Q-3-32 0-22Q3-32 14-36Q42-40 46-10Q48 22 0 40Z${e(-22, -10, 13)}${e(22, -10, 13)}${e(0, 16, 11)}`, '#b8692e'], [e(-38, 4, 3) + e(-28, -30, 3) + e(28, -30, 3) + e(38, 4, 3) + e(-20, 16, 3) + e(20, 16, 3) + e(0, -9, 3) + e(0, 33, 3), '#fff6e0', 1]],
   power_broom: [['M22-50L29-46L4 2L-4-2Z', '#a8703c'], ['M-14-10L18 6L10 20L-24 2Z', '#c9604b'], ['M-24 0L12 18L4 46Q-26 48-46 26Q-32 18-24 0Z', '#e9bd54'], ['M-18 8L-32 28L-29 30L-13 11ZM-6 14L-14 38L-11 39L-1 17Z', '#b98a2c', 1]],
   power_bell: [['M-44 24H44V36H-44Z', '#7a5230'], ['M-38 24C-38-32 38-32 38 24Z', '#f0b92e'], [e(0, -22, 7), '#c98f1c'], ['M-26 14Q-24-10-8-14L-6-9Q-19-4-20 14Z', '#ffe9a6', 1]],
+
+  record_tiptoe: record('#c9604b', 'M-12 8Q-16-2-9-9Q-2-14 1-6Q3 3-3 9Q-9 13-12 8ZM5-2Q4-9 9-11Q14-10 13-3Q10 2 5-2Z'),
+  record_swing: record('#dfb04e', 'M-5-13L11-17V6A5.5 4.5 0 1 1 7 2V-9L-1-7V10A5.5 4.5 0 1 1-5 6Z'),
+  record_bossa: record('#6fa35a', 'M-14 11Q-16-14 14-13Q14 14-8 10L4-3L-11 13Z'),
+  gramophone: [
+    ['M-40 24H34V46H-40Z', '#99523a'], ['M-46 42H40V50H-46Z', '#6b3a22'], [e(-3, 24, 34, 7), '#3a2f33'], [e(-3, 23, 11, 2.5), '#c9604b', 1],
+    ['M22 24Q34 4 16-6L10 0Q22 8 14 22Z', '#c98f1c'], ['M18 2Q-2 2-16 14Q-42-6-34-44Q2-46 26-10Z', '#f0b92e'],
+    ['M-16 14Q-42-6-34-44Q-22-28-16 14Z', '#c98f1c'], ['M12-4Q-8-24-30-40L-28-42Q-2-28 16-7Z', '#ffe9a6', 1],
+  ],
 
   dish_burger: [...plate, base, ['M-37 3H37V14H-37Z', '#7a3d29'], leaf(-4), ...domeTop(-5)],
   dish_cheeseburger: [...plate, base, ['M-37 5H37V15H-37Z', '#7a3d29'], ['M-38 1H38L20 13L6 3L-12 10L-22 2Z', '#ffd34d'], ['M-35-6H35V1H-35Z', '#ea463d'], leaf(-12), ...domeTop(-13)],
@@ -118,6 +133,11 @@ function sprite(key: string, layers: Layer[]): string {
 export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
 export const dishArt = (id: RecipeId) => sprite(`dish_${id}`, ART[`dish_${id}`])
 export const powerupArt = (id: PowerupId) => sprite(`power_${id}`, ART[`power_${id}`])
+export const recordArt = (id: RecordId) => sprite(`record_${id}`, ART[`record_${id}`])
+export const gramophoneArt = () => sprite('gramophone', ART.gramophone)
+/** Symbols on the sound switches, in the colour of their button. */
+export const audioIcon = (channel: 'music' | 'effects') => `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="${channel === 'music'
+  ? 'M9 4L20 2V16A3.5 3 0 1 1 18 13.4V7L11 8.3V18.5A3.5 3 0 1 1 9 15.9Z' : 'M3 9H7L13 4V20L7 15H3ZM15.5 8.5Q18 12 15.5 15.5L17 16.7Q20.5 12 17 7.3Z'}"/></svg>`
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 

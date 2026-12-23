@@ -1,4 +1,4 @@
-import type { ItemId, PowerupId, RecipeId, StockId, UpgradeId } from '../game/content'
+import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 
 const item: Record<ItemId, string> = {
@@ -24,13 +24,27 @@ const powerup: Record<PowerupId, [name: string, effect: string]> = {
   broom: ['Čistý stůl', 'zmizí, co nepatří do jídla'],
   bell: ['Zlatý zvonek', '3 jídla za dvojnásobek'],
 }
+const record: Record<RecordId, [name: string, effect: string]> = {
+  tiptoe: ['Po špičkách', 'rozverná polka, před koncem poskočí výš'],
+  swing: ['Swing v kuchyni', 'kavárenský swing s kráčejícím kontrabasem'],
+  bossa: ['Papírová bossa', 'měkká a houpavá, ze všech nejklidnější'],
+}
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
   notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
 
 export const t = {
-  item, stock, recipe, upgrade, powerup, refused,
+  item, stock, recipe, upgrade, powerup, record, refused,
+  audio: {
+    music: { on: 'Hudba hraje', off: 'Hudba je vypnutá' },
+    effects: { on: 'Zvuky jsou zapnuté', off: 'Zvuky jsou vypnuté' },
+  },
+  dialog: { cancel: 'Zpět', ok: 'Rozumím' },
+  gramophone: {
+    title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
+    sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',
+  },
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {
     1: 's receptem, pořadí je jedno',
@@ -50,8 +64,8 @@ export const t = {
     ],
     howTitle: 'Jak se hraje', gotIt: 'Rozumím', newGame: 'Nová hra', play: 'Hrát', start: 'Začít vařit',
     slot: (n: number) => `Pozice ${n}`, edit: 'Upravit', export: 'Do souboru', delete: 'Smazat',
-    fromFile: 'nahrát ze souboru', badFile: 'V tomhle souboru není uložená hra.',
-    confirmDelete: 'Opravdu smazat celý postup v této pozici?',
+    fromFile: 'nahrát ze souboru', badFile: 'V tomhle souboru není uložená hra', badFileText: 'Vyber soubor, který vznikl tlačítkem Do souboru.',
+    deleteTitle: (name: string) => `Smazat hru „${name}“?`, deleteText: 'Přijdeš o všechny mince, recepty, vylepšení i desky. Nejde to vrátit.',
     who: 'Kdo bude vařit?', name: 'Jméno', skin: 'Pleť', hair: 'Vlasy', cut: 'Účes', scarf: 'Šátek', shirt: 'Tričko',
     cuts: ['krátké', 'dlouhé', 'drdoly'], cancel: 'Zpět', done: 'Hotovo',
   },

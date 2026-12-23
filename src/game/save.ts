@@ -1,6 +1,6 @@
 import {
-  PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
-  type PowerupId, type RecipeId, type StockId, type Tier, type UpgradeId,
+  PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 
 export interface RecipeProgress {
@@ -27,6 +27,12 @@ export interface Save {
   powerups: Record<PowerupId, number>
   /** Kinds taken to the next shift; the position is the key that uses it. */
   loadout: PowerupId[]
+  /** Records owned. */
+  records: RecordId[]
+  /** What the gramophone should play each shift: one record, or a different one every time. */
+  gramophone: RecordId | 'mix'
+  /** The record on the gramophone now, from the latest shift. */
+  playing: RecordId
 }
 
 export function newSave(): Save {
@@ -42,6 +48,7 @@ export function newSave(): Save {
     // One of each to try out.
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
+    records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
   }
 }
 
@@ -95,6 +102,26 @@ export function toggleLoadout(s: Save, p: PowerupId): boolean {
   if (s.loadout.includes(p)) s.loadout = s.loadout.filter(x => x !== p)
   else s.loadout = [...s.loadout, p].slice(-POWER.kinds)
   return true
+}
+/** Plays the new record right away, unless the records take turns. */
+export function buyRecord(s: Save, r: RecordId): boolean {
+  if (s.records.includes(r) || !pay(s, RECORDS[r].price)) return false
+  s.records = RECORD_IDS.filter(x => x === r || s.records.includes(x))
+  if (s.gramophone !== 'mix') chooseRecord(s, r)
+  return true
+}
+export function chooseRecord(s: Save, choice: RecordId | 'mix'): boolean {
+  if (choice === 'mix' ? s.records.length < 2 : !s.records.includes(choice)) return false
+  s.gramophone = choice
+  if (choice !== 'mix') s.playing = choice
+  return true
+}
+/** Puts on the record for the next shift. Taking turns never repeats the previous one. */
+export function nextRecord(s: Save, random = Math.random): RecordId {
+  const others = s.records.filter(r => r !== s.playing)
+  if (s.gramophone !== 'mix') s.playing = s.gramophone
+  else if (others.length) s.playing = others[Math.floor(random() * others.length)]
+  return s.playing
 }
 export function toggleMenu(s: Save, r: RecipeId): boolean {
   const p = s.recipes[r]
@@ -152,6 +179,9 @@ export function parseSave(json: string | null): Save | null {
     for (const u of UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, UPGRADES[u].length)
     for (const p of POWERUP_IDS) s.powerups[p] = int(raw.powerups?.[p], s.powerups[p], POWER.pieces)
     if (Array.isArray(raw.loadout)) s.loadout = POWERUP_IDS.filter(p => raw.loadout.includes(p)).sort((a, b) => raw.loadout.indexOf(a) - raw.loadout.indexOf(b)).slice(0, POWER.kinds)
+    if (Array.isArray(raw.records)) s.records = RECORD_IDS.filter(r => s.records.includes(r) || raw.records.includes(r))
+    chooseRecord(s, raw.gramophone)
+    if (s.records.includes(raw.playing)) s.playing = raw.playing
     for (const r of RECIPE_IDS) {
       const p = s.recipes[r], q = raw.recipes?.[r]
       if (!q) continue
