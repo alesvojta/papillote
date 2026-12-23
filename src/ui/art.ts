@@ -202,20 +202,23 @@ export function kitchenArt(forTwo = false): string {
 type Rect = (x: number, y: number, w: number, h: number, f: string, rx?: number, s?: boolean) => string
 const binArt = (r: Rect, x: number, y: number) =>
   `<path d="M${x + 6} ${y + 18}H${x + 62}L${x + 55} ${y + 78}H${x + 13}Z" fill="#7d8a86" filter="url(#s)"/>` + r(x, y + 8, 68, 13, '#94a19c', 6) + r(x + 24, y, 20, 9, '#94a19c', 4)
+/** A chopping board with a knife along its top edge, the handle on the right. */
+const boardArt = (r: Rect, x: number, y: number, w: number, h: number) => {
+  const k = w / 106
+  return r(x, y, w, h, '#c08c5a', 12) + r(x + 7, y + 7, w - 14, h - 14, '#cc9c69', 8, false)
+    + `<g transform="translate(${x} ${y}) scale(${k})"><path d="M14 10Q28 22 70 21V10Z" fill="#dfe5e4" filter="url(#s)"/>${r(68, 9, 32, 11, '#6b3a22', 5)}</g>`
+}
 
 function soloFurniture(r: Rect): string {
-  // Worktop: a sink with its tap on the left, and a chopping board with a knife for each hired cook
+  // Worktop: a sink with its tap on the left, and a chopping board for each hired cook, the knife pointing away from them
   let b = r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
   b += r(36, 252, 106, 108, '#c3cbc9', 14) + r(58, 264, 74, 84, '#8fa3a3', 12, false) + r(62, 272, 66, 72, '#a9cfd3', 10, false)
     + `<circle cx="100" cy="306" r="7" fill="#6f8686"/><path d="M76 330q8-7 16 0t16 0" fill="none" stroke="#e3f1f1" stroke-width="3" stroke-linecap="round"/>`
     + r(41, 301, 40, 10, '#8d9897', 5) + r(41, 280, 12, 12, '#c9604b', 6) + r(41, 320, 12, 12, '#5b8fc0', 6)
-  for (const y of [430, 555]) {
-    b += r(36, y - 46, 106, 92, '#c08c5a', 12) + r(43, y - 39, 92, 78, '#cc9c69', 8, false)
-      + `<path d="M121 ${y - 36}Q133 ${y - 22} 132 ${y + 6}H121Z" fill="#dfe5e4" filter="url(#s)"/>` + r(120, y + 5, 11, 32, '#6b3a22', 5)
-  }
+  for (const y of [384, 509]) b += boardArt(r, 36, y, 106, 92)
   b += binArt(r, 170, 274)
   // Counter with chopping board
-  b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
+  b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + boardArt(r, 246, 486, 162, 124)
   for (let i = 0; i < 3; i++) b += `<ellipse cx="${456 + i * 66}" cy="545" rx="31" ry="31" fill="#dcc398"/>`
   return b
 }
