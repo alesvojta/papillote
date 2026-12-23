@@ -1,0 +1,29 @@
+/**
+ * Where the player character stands to use each part of the kitchen, and how it gets there.
+ * All stands share one open aisle, so straight lines never cross furniture.
+ * Coordinates are in the 1280×720 stage.
+ */
+export interface Point { x: number; y: number }
+
+export const STAND = {
+  start: { x: 420, y: 350 },
+  table: { x: 325, y: 405 },
+  plate: (slot: number): Point => ({ x: 456 + slot * 66, y: 405 }),
+  pass: { x: 500, y: 272 },
+  bin: { x: 285, y: 325 },
+  crate: { x: 620, y: 370 },
+}
+
+/** Moves `from` toward `to` by at most `step`. Returns true on arrival. */
+export function walk(from: Point, to: Point, step: number): boolean {
+  const dx = to.x - from.x, dy = to.y - from.y
+  const dist = Math.hypot(dx, dy)
+  if (dist <= step) {
+    from.x = to.x
+    from.y = to.y
+    return true
+  }
+  from.x += dx / dist * step
+  from.y += dy / dist * step
+  return false
+}

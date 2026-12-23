@@ -1,0 +1,24 @@
+# Undercooked
+
+Inkrementální hra o vaření na čas pro prohlížeč (počítač a tablet). Na směnách plníš objednávky, o přestávkách rozvíjíš burgrárnu.
+
+*An incremental time-management cooking game for the browser. Currently in Czech; English is planned.*
+
+## Spuštění
+
+```sh
+npm install
+npm run dev      # hra běží na http://localhost:5173, vypíše i adresu pro tablet ve stejné síti
+npm test         # pravidla hry a simulace balancu
+npm run build    # statické soubory do dist/
+```
+
+## Struktura
+
+- `src/game`: pravidla bez vykreslování. Ceny, recepty a tempo jsou v `content.ts`, pohyb postavičky v `movement.ts`.
+- `src/ui`: obrazovky, kresby a zvuky.
+- `src/i18n`: texty.
+- `test/balance.test.ts`: simulovaný hráč odehraje 15 směn a hlídá tempo postupu.
+- `GLOSSARY.md`: pojmy, které v projektu používáme.
+
+Vizuální prototypy jsou ve větvi `prototype/visual-styles`.

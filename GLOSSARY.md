@@ -29,11 +29,11 @@ Minihra, ve které hráč na čas vybírá z rozložených surovin ty, které pa
 _Avoid_: Modal, okno, minihra
 
 **Talíř** (Plate):
-Hotové jídlo čekající v kuchyni na přenesení k výdeji.
+Hotové jídlo čekající v kuchyni na to, až ho postavička odnese k výdeji.
 _Avoid_: Produkt, výsledek
 
 **Výdej** (Pass):
-Místo v kuchyni, kam hráč přetáhne talíř, aby splnil objednávku.
+Místo v kuchyni, kde postavička předá talíř a splní tím objednávku.
 _Avoid_: Okénko, pult
 
 **Kuchař** (Cook):
@@ -63,3 +63,11 @@ _Avoid_: Falešná surovina, past
 **Pozice** (Save slot):
 Uložený postup jednoho hráče, oddělený od ostatních.
 _Avoid_: Profil, účet
+
+**Postavička** (Player character):
+Figurka v kuchyni, kterou hráč kliknutím posílá ke stolu, k talířům a k výdeji.
+_Avoid_: Kuchař (to je najatý pomocník), avatar
+
+**Obtížnost receptu** (Tier):
+Jeden ze čtyř způsobů, jak recept vařit: Učeň, Podle postupu, Zpaměti, Mistr. Odemykají se vařením a hráč si je volí před směnou.
+_Avoid_: Level, úroveň

@@ -1,0 +1,67 @@
+import type { ItemId, RecipeId, StockId, UpgradeId } from '../game/content'
+import type { Refusal } from '../game/shift'
+
+const item: Record<ItemId, string> = {
+  bunBottom: 'spodní houska', bunTop: 'vrchní houska', patty: 'maso', lettuce: 'salát', cheese: 'sýr',
+  tomato: 'rajče', fish: 'ryba', onion: 'cibule', sauce: 'tatarka', potato: 'brambora', oil: 'olej', salt: 'sůl',
+  mushroom: 'houba', carrot: 'mrkev', egg: 'vejce', garlic: 'česnek', cabbage: 'zelí', apple: 'jablko',
+  butter: 'máslo', vinegar: 'ocet', sugar: 'cukr',
+}
+const stock: Record<StockId, string> = { ...item, bun: 'houska' }
+const recipe: Record<RecipeId, string> = {
+  burger: 'Burger', fries: 'Hranolky', cheeseburger: 'Cheeseburger', fishburger: 'Rybí burger',
+}
+const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
+  boots: ['Rychlé boty', 'chodíš o 20 % rychleji'],
+  clock: ['Klidná ruka', 'o 15 % víc času na vaření'],
+  stools: ['Pohodlné židle', 'hosté vydrží o 15 % déle'],
+  tray: ['Tác', 'uneseš dva talíře'],
+  seat: ['Čtvrté místo', 'o jednoho hosta víc naráz'],
+}
+const refused: Record<Refusal, string> = {
+  counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
+  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost peněz', missing: 'Chybí',
+}
+
+export const t = {
+  money: (n: number) => `${n} Kč`,
+  item, stock, recipe, upgrade, refused,
+  tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
+  tierInfo: {
+    1: 's receptem, pořadí je jedno',
+    2: 's receptem, ale ve správném pořadí',
+    3: 'bez receptu, pořadí je jedno, suroviny se prohazují',
+    4: 'bez receptu, ve správném pořadí, suroviny se prohazují',
+  },
+  title: {
+    tagline: 'burgrárna, kde se nestíhá',
+    how: [
+      '<b>Klikni na lístek</b> s objednávkou. Dojdeš ke stolu a otevře se kuchařka.',
+      '<b>Naklikej suroviny</b> podle receptu, než vyprší čas.',
+      '<b>Klikni na hotový talíř</b> a potom <b>na výdej</b>. Kliknutí se řadí za sebe.',
+      'Po směně nakup suroviny, recepty a vylepšení.',
+    ],
+    start: 'Začít vařit', resume: 'Pokračovat', reset: 'Nová hra',
+    confirmReset: 'Opravdu smazat dosavadní postup a začít znovu?',
+  },
+  break: {
+    title: 'Přestávka', open: 'Otevřít burgrárnu', menu: 'Menu', stock: 'Zásoby', upgrades: 'Vylepšení',
+    onMenu: 'v nabídce', offMenu: 'mimo nabídku', portions: (n: number) => `zásoby na ${n}×`,
+    addPortions: (n: number, price: string) => `+${n} porcí za ${price}`, learn: 'Naučit se za',
+    maxed: 'hotovo', shift: (n: number) => `${n}. směna`,
+    toNext: (n: number) => `★ za ${n}×`,
+    rescue: (sum: string) => `Soused ti půjčil ${sum} na suroviny. Vracet nemusíš.`,
+    empty: 'Nejdřív nakup suroviny aspoň na jednu porci z menu.',
+  },
+  shift: {
+    pass: 'výdej', cook: 'vařit', bin: 'koš', closed: 'zavřeno', close: 'Zavřít podnik', what: 'Co uvaříme?',
+    anyOrder: 'pořadí je jedno', inOrder: 'pozor na pořadí!', peek: 'Nakouknout', peekCost: 'bez bonusu',
+    paused: 'Pauza', resume: 'Pokračovat', lastGuests: 'Dveře jsou zavřené, obsluž poslední hosty',
+    tierUp: (r: string, tier: string) => `${r}: odemčeno „${tier}“`, ruined: 'Čas vypršel, suroviny jsou pryč',
+    buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
+  },
+  summary: {
+    title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla',
+    earned: 'Tržba', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',
+  },
+}

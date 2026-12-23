@@ -1,0 +1,142 @@
+/** Paper cut-out artwork. Every sprite becomes one cached SVG image, so moving it is cheap on tablets. */
+import type { ItemId, RecipeId, StockId } from '../game/content'
+
+/** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
+type Layer = [d: string, colour: string, flat?: 1]
+
+const e = (x: number, y: number, a: number, b = a) =>
+  `M${x - a} ${y}A${a} ${b} 0 1 0 ${x + a} ${y}A${a} ${b} 0 1 0 ${x - a} ${y}Z`
+
+const plate: Layer[] = [[e(0, 28, 52, 17), '#fffaf0'], [e(0, 26, 38, 10), '#e9dfcf', 1]]
+const domeTop = (y: number): Layer[] => [
+  [`M-36 ${y}C-36 ${y - 40} 36 ${y - 40} 36 ${y}Z`, '#f0a94f'],
+  [e(-13, y - 16, 3, 2) + e(4, y - 22, 3, 2) + e(16, y - 13, 3, 2), '#fff0c9', 1],
+]
+const base: Layer = ['M-34 14H34Q34 28 20 28H-20Q-34 28-34 14Z', '#d98a3a']
+const leaf = (y: number): Layer =>
+  [`M-39 ${y}Q-30 ${y + 10}-20 ${y + 3}Q-10 ${y + 12} 0 ${y + 3}Q10 ${y + 12} 20 ${y + 3}Q30 ${y + 10} 39 ${y}Z`, '#6fbf44']
+const bottle = (body: string, label: string, mark: string): Layer[] => [
+  ['M-8-34H8V-26Q22-18 22-4V36Q22 44 14 44H-14Q-22 44-22 36V-4Q-22-18-8-26Z', body],
+  ['M-10-48H10V-32H-10Z', '#7a5230'], ['M-22 4H22V30H-22Z', '#fff4dc', 1], [label, mark, 1],
+]
+const shaker = (band: string, mark: string): Layer[] => [
+  ['M-21-20H21L27 38Q27 44 21 44H-21Q-27 44-27 38Z', '#f7f3ea'],
+  ['M-23-18C-23-50 23-50 23-18Z', '#8d99a6'], ['M-24 4H24L26 26H-26Z', band, 1],
+  [e(-9, -30, 3) + e(0, -36, 3) + e(9, -30, 3), '#4d5661', 1], [mark, '#ffffff', 1],
+]
+
+const ART = {
+  bunBottom: [['M-44-10H44C44 16 32 22 20 22H-20C-32 22-44 16-44-10Z', '#d98a3a'], [e(0, -10, 44, 10), '#f8dca6']],
+  bunTop: [['M-44 20C-44-36 44-36 44 20Q0 28-44 20Z', '#f0a94f'], [e(-16, -4, 4, 3) + e(4, -12, 4, 3) + e(20, 0, 4, 3) + e(0, 5, 4, 3), '#fff0c9', 1]],
+  bun: [['M-42 14H42C42 36 30 38 20 38H-20C-30 38-42 36-42 14Z', '#d98a3a'], ['M-44 10C-44-42 44-42 44 10Z', '#f0a94f'], [e(-16, -12, 4, 3) + e(4, -19, 4, 3) + e(20, -8, 4, 3) + e(0, -4, 4, 3), '#fff0c9', 1]],
+  patty: [[e(0, 9, 43, 24), '#5b2c20'], [e(0, -1, 43, 24), '#99523a'], ['M-26-8L-8-16L-4-12L-22-4ZM-8 4L18-10L22-6L-4 8ZM14 10L30 2L33 6L18 14Z', '#5b2c20', 1]],
+  cheese: [['M-44 8L42 4V32L-44 36Z', '#f5b52c'], ['M-44 8L22-32Q42-20 42 4Z', '#ffe06a'], [e(-18, 22, 7) + e(16, 18, 8) + e(16, -8, 8, 5), '#d9921c', 1]],
+  tomato: [[e(0, 5, 41, 37), '#ea463d'], ['M0-22L-24-32L-12-18L-24-6L-4-14L4 0L8-14L26-8L14-20L24-34L4-26L2-42L-5-40Z', '#4fa045'], [e(-21, 4, 6, 10), '#ff9a86', 1]],
+  lettuce: [['M-40 12Q-50-8-34-16Q-32-36-14-32Q0-46 14-33Q34-36 34-16Q50-6 40 12Q42 32 22 30Q10 44-4 34Q-24 42-28 28Q-44 28-40 12Z', '#5cb045'], ['M-24 10Q-28-10-10-14Q0-28 12-14Q28-10 24 8Q20 22 4 20Q-16 26-24 10Z', '#aee06f'], ['M-2 26L-3-14H3L2 26ZM0 8L14-4L16 0L0 14ZM0 8L-14-4L-16 0L0 14Z', '#e4f7b8', 1]],
+  fish: [['M18 0L46-24V24Z', '#3f86b8'], ['M-46 0Q-18-36 26 0Q-18 36-46 0Z', '#69b5dd'], ['M-14 2Q0 10 6 0Q0-8-14 2Z', '#3f86b8', 1], [e(-28, -5, 5), '#23262e', 1]],
+  onion: [['M-4-44L-10-22H10L6-44L0-34Z', '#8cae4a'], ['M0-30Q44-14 40 12Q34 38 0 38Q-34 38-40 12Q-44-14 0-30Z', '#b0569c'], ['M-3-22Q-24 6-8 34L-14 34Q-34 6-3-22ZM3-22Q24 6 8 34L14 34Q34 6 3-22Z', '#e09ccf', 1]],
+  sauce: [['M-26-24H26Q34-20 34-8V34Q34 44 24 44H-24Q-34 44-34 34V-8Q-34-20-26-24Z', '#fbf7e6'], ['M-30-42H30V-24H-30Z', '#6fa35a'], [e(0, 12, 24, 16), '#cfe3b4', 1], [e(-8, 8, 4) + e(6, 14, 4) + e(9, 5, 3), '#6fa35a', 1]],
+  potato: [['M-42 8Q-46-20-18-28Q8-40 32-22Q50-4 38 18Q22 38-8 34Q-36 32-42 8Z', '#c99a5b'], [e(-18, -8, 4, 3) + e(8, -16, 4, 3) + e(20, 8, 4, 3) + e(-8, 16, 4, 3), '#94683a', 1]],
+  oil: bottle('#f5c534', 'M0 7Q10 18 0 27Q-10 18 0 7Z', '#e0a01c'),
+  vinegar: bottle('#b4503a', e(-5, 20, 5) + e(5, 20, 5) + e(0, 12, 5), '#8d3f6b'),
+  salt: shaker('#5b8fc0', 'M-8 11H8V15H-8ZM-8 18H8V22H-8Z'),
+  sugar: shaker('#d9799a', e(-6, 15, 5) + e(6, 15, 5)),
+  mushroom: [['M-14 0H14L18 34Q0 44-18 34Z', '#f5e6cc'], ['M-44 6C-44-46 44-46 44 6Q0 20-44 6Z', '#c9684a'], [e(-18, -10, 8, 7) + e(10, -19, 8, 6) + e(24, -3, 6, 5), '#ffe9cf', 1]],
+  carrot: [['M16-20Q10-44 24-46Q26-36 26-32Q36-46 46-36Q42-28 34-26Q46-24 46-14Q32-6 20-14Z', '#5cb045'], ['M-42 42Q-28-8 6-24Q26-22 26-4Q8 30-42 42Z', '#f58a2c'], ['M-12-2L0 8L-3 12L-16 3ZM4-14L14-4L10 0L0-10Z', '#c9631a', 1]],
+  egg: [['M-38 8Q-50-20-20-26Q2-46 20-26Q48-22 40 4Q46 32 14 30Q-8 44-20 28Q-36 28-38 8Z', '#fffdf5'], [e(2, 0, 18), '#ffbe2e'], [e(-4, -6, 5, 4), '#fff0b0', 1]],
+  garlic: [['M-5-44H5L8-22H-8Z', '#d8c9a8'], ['M0-30Q44-10 40 14Q34 38 0 38Q-34 38-40 14Q-44-10 0-30Z', '#f6ecec'], ['M-3-22Q-24 6-8 34L-12 34Q-32 6-3-22ZM3-22Q24 6 8 34L12 34Q32 6 3-22Z', '#cdaec4', 1]],
+  cabbage: [[e(0, 2, 42, 38), '#6fae97'], ['M-34 8Q-30-26 2-24Q34-20 32 10Q22 34-4 32Q-28 28-34 8Z', '#a6d9c0'], ['M-2 32L-3-20H3L2 32ZM0 10L24-8L26-4L0 17ZM0 10L-24-8L-26-4L0 17Z', '#e3f5ea', 1]],
+  apple: [['M0-20Q30-38 40-8Q44 30 14 42Q0 36-14 42Q-44 30-40-8Q-30-38 0-20Z', '#d8322f'], ['M-3-18Q-2-36 6-46L11-43Q4-32 3-18Z', '#6b4226'], ['M6-30Q18-48 34-38Q24-24 6-30Z', '#6fa35a'], [e(-22, 0, 6, 11), '#f58d7c', 1]],
+  butter: [['M-44 6H24V36H-44Z', '#f3d36c'], ['M-44 6L-22-18H44L24 6Z', '#fdeeb0'], ['M24 6L44-18V12L24 36Z', '#dfb94c'], ['M-24 6V36H-21V6Z', '#dfb94c', 1]],
+
+  dish_burger: [...plate, base, ['M-37 3H37V14H-37Z', '#7a3d29'], leaf(-4), ...domeTop(-5)],
+  dish_cheeseburger: [...plate, base, ['M-37 5H37V15H-37Z', '#7a3d29'], ['M-38 1H38L20 13L6 3L-12 10L-22 2Z', '#ffd34d'], ['M-35-6H35V1H-35Z', '#ea463d'], leaf(-12), ...domeTop(-13)],
+  dish_fishburger: [...plate, base, leaf(8), ['M-37-3H37V9H-37Z', '#dfa24c'], ['M-34-7H34Q30 4 22-2Q14 6 4-2Q-8 7-16-2Q-28 5-34-7Z', '#fffdf2'], ['M-32-11H32V-7H-32Z', '#b0569c'], ...domeTop(-11)],
+  dish_fries: [...plate, ['M-24 0L-30-34L-21-36L-14 0ZM-14 0L-16-44H-7L-4 0ZM-4 0L0-40L9-39L6 0ZM6 0L14-46L23-43L16 0ZM14 0L26-32L34-28L24 0Z', '#ffd257'], ['M-30-8Q0 4 30-8L23 32H-23Z', '#d9483d'], [e(0, 14, 9), '#ffd257', 1]],
+} satisfies Record<string, Layer[]>
+
+const FACES: [body: string, skin: string, hair: string, long: boolean][] = [
+  ['#4c8fd0', '#f3bf95', '#6b3a26', false], ['#d9594c', '#a86b47', '#2b2026', false],
+  ['#7a5bb0', '#f7cfae', '#e0a03c', true], ['#e0a03c', '#8a5638', '#2b2026', true],
+  ['#5c9c6c', '#f3bf95', '#b9b2ac', false], ['#c4688c', '#eab48c', '#a34a2a', true],
+]
+function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
+  return [
+    ...(long ? [['M-29-8Q-34-40 0-38Q34-40 29-8L31 18H-31Z', hair] as Layer] : []),
+    ['M-28 46Q-32 8 0 8Q32 8 28 46Z', body], [e(0, -6, 24, 22), skin],
+    ['M-25-6Q-30-36 0-34Q30-36 25-6Q14-20 0-18Q-14-20-25-6Z', hair],
+    [e(-8, -3, 3, 4) + e(8, -3, 3, 4), '#33202a', 1], [e(-15, 5, 4, 3) + e(15, 5, 4, 3), '#f08a78', 1],
+  ]
+}
+const PLAYER: Layer[] = [
+  [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'],
+  ['M-28 44Q-32 8 0 8Q32 8 28 44Z', '#3f7f8a'], ['M-15 14H15L20 44H-20Z', '#fffaf0'],
+  [e(0, -6, 24, 22), '#f3bf95'], ['M-25-5Q-28-22 0-20Q28-22 25-5Q14-14 0-13Q-14-14-25-5Z', '#6b3a26'],
+  ['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', '#c9604b'], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1],
+  [e(-8, -2, 3, 4) + e(8, -2, 3, 4), '#33202a', 1], [e(-15, 6, 4, 3) + e(15, 6, 4, 3), '#f08a78', 1],
+]
+
+const SHADOW = `<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>`
+
+/** Pulls colours toward warm paper. */
+function paper(hex: string): string {
+  const tint = [236, 217, 186]
+  return `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78 + tint[n] * 0.22)).join()})`
+}
+const uri = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
+const cache = new Map<string, string>()
+function sprite(key: string, layers: Layer[]): string {
+  let url = cache.get(key)
+  if (!url) {
+    const body = layers.map(([d, c, flat]) => `<path d="${d}" fill="${paper(c)}"${flat ? '' : ' filter="url(#s)"'}/>`).join('')
+    url = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="240" height="240">${SHADOW}${body}</svg>`)
+    cache.set(key, url)
+  }
+  return url
+}
+
+export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
+export const dishArt = (id: RecipeId) => sprite(`dish_${id}`, ART[`dish_${id}`])
+export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
+export const playerArt = () => sprite('player', PLAYER)
+
+/** Room positions shared by the painted background and the clickable areas. */
+export const CRATE = { x: 676, y: 282, w: 86, h: 74, gapX: 94, gapY: 82, columns: 3 }
+export const SEAT_X = [290, 430, 570, 710]
+
+/** The static kitchen, painted once. */
+export function kitchenArt(): string {
+  const r = (x: number, y: number, w: number, h: number, f: string, rx = 0, s = true) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"${s ? ' filter="url(#s)"' : ''}/>`
+  let b = r(0, 0, 1280, 720, '#d9b98f', 0, false)
+  for (let i = 0; i < 9; i++) {
+    b += r(0, 180 + i * 62, 1000, 2, '#b9966b', 0, false) + r((i * 230) % 900, 180 + i * 62, 2, 62, '#b9966b', 0, false)
+  }
+  // Wall and pass
+  b += r(-10, -10, 1020, 190, '#55796f') + r(200, 40, 600, 130, '#f0dfbf', 10) + r(215, 55, 570, 115, '#2f4a52', 6)
+  // Stove and fridge
+  b += r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
+  for (const [y, c] of [[295, '#c9604b'], [395, '#dfa050']] as const) {
+    b += r(46, y - 40, 86, 80, '#4f4a50', 8) + `<circle cx="89" cy="${y}" r="27" fill="#7b747a"/><circle cx="89" cy="${y}" r="17" fill="${c}"/>`
+  }
+  b += r(42, 465, 94, 130, '#a9c8c6', 10) + r(54, 478, 70, 104, '#7ba6a8', 8)
+  // Bin
+  b += `<path d="M176 292H232L225 352H183Z" fill="#7d8a86" filter="url(#s)"/>` + r(170, 282, 68, 13, '#94a19c', 6) + r(194, 274, 20, 9, '#94a19c', 4)
+  // Counter with chopping board
+  b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
+  for (let i = 0; i < 3; i++) b += `<ellipse cx="${456 + i * 66}" cy="545" rx="31" ry="31" fill="#dcc398"/>`
+  // Pantry shelf
+  b += r(670, 280, 290, 350, '#8a5a3c', 12) + r(664, 270, 290, 344, '#efdcb8', 12)
+  // Notice board
+  b += r(1000, -10, 300, 740, '#a9744f')
+  return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${SHADOW}${b}</svg>`)
+}
+export function awningArt(): string {
+  let d = 'M10 6H630V38'
+  for (let i = 0; i < 10; i++) d += 'q-31 30-62 0'
+  return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 70" width="640" height="70">${SHADOW}<path d="${d}Z" fill="#c9604b" filter="url(#s)"/></svg>`)
+}
+/** Fine paper grain laid over everything. */
+export function grainArt(): string {
+  return uri(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  .5 0 0 0 -.17"/></filter><rect width="1280" height="720" filter="url(#g)"/></svg>`)
+}
