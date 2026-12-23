@@ -1,0 +1,65 @@
+# Undercooked
+
+Inkrementální hra o vaření na čas pro jednoho hráče. Hráč na směnách plní objednávky a mezi směnami rozvíjí svou restauraci.
+
+## Language
+
+**Směna** (Shift):
+Časově omezený úsek, během kterého přicházejí objednávky a vaří se. Končí vyúčtováním.
+_Avoid_: Kolo, level, den
+
+**Přestávka** (Break):
+Klidový čas mezi směnami bez časového tlaku, kdy hráč nakupuje a plánuje.
+_Avoid_: Obchod, menu, pauza
+
+**Objednávka** (Order):
+Požadavek jednoho zákazníka na jedno jídlo s omezenou trpělivostí.
+_Avoid_: Úkol, zakázka
+
+**Recept** (Recipe):
+Kombinace surovin, ze které vznikne konkrétní jídlo. Na pořadí surovin zpravidla nezáleží.
+_Avoid_: Kombinace, návod
+
+**Surovina** (Ingredient):
+Jednotlivá složka receptu, kterou hráč nakupuje a při vaření spotřebuje.
+_Avoid_: Ingredience, položka
+
+**Stůl** (Table):
+Minihra, ve které hráč na čas vybírá z rozložených surovin ty, které patří do receptu.
+_Avoid_: Modal, okno, minihra
+
+**Talíř** (Plate):
+Hotové jídlo čekající v kuchyni na přenesení k výdeji.
+_Avoid_: Produkt, výsledek
+
+**Výdej** (Pass):
+Místo v kuchyni, kam hráč přetáhne talíř, aby splnil objednávku.
+_Avoid_: Okénko, pult
+
+**Kuchař** (Cook):
+Najatý pomocník, který vaří recepty bez účasti hráče. Hráč sám kuchařem není.
+_Avoid_: Zaměstnanec, automatizace, bot
+
+**Menu** (Menu):
+Recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.
+_Avoid_: Jídelníček, nabídka
+
+**Zásoby** (Stock):
+Suroviny nakoupené předem, ze kterých se při vaření ubírá.
+_Avoid_: Sklad, inventář
+
+**Nouzový nákup** (Emergency purchase):
+Dokoupení chybějící suroviny během směny za vyšší cenu.
+_Avoid_: Expresní nákup
+
+**Podnik** (Venue):
+Samostatná restaurace s vlastní kuchyní, recepty a surovinami, kterou hráč na své cestě otevírá.
+_Avoid_: Level, svět, restaurace
+
+**Dvojník** (Lookalike):
+Surovina na stole, která do receptu nepatří a je snadno zaměnitelná s tou, která do něj patří.
+_Avoid_: Falešná surovina, past
+
+**Pozice** (Save slot):
+Uložený postup jednoho hráče, oddělený od ostatních.
+_Avoid_: Profil, účet
