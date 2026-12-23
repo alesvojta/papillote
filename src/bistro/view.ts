@@ -1,4 +1,4 @@
-/** The bistro on screen. Texts are only in Czech until the game itself gets it. */
+/** The bistro on screen. Texts are only in Czech so far. */
 import { cs } from '../i18n/cs'
 import { faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
 import { el, img, Keyed, place } from '../ui/dom'

@@ -1,4 +1,4 @@
-/** Texts of the bistro. Only in Czech until the game leads there; the break and the names, the rest is still in the view. */
+/** Texts of the bistro. Only in Czech so far: the break and the names, the rest is still in the view. What leads to the bistro is already in src/i18n. */
 import { cs } from '../i18n/cs'
 import type { ItemId } from '../game/content'
 import type { BistroItem, BistroUpgradeId, DishId } from './content'

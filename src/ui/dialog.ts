@@ -42,3 +42,32 @@ function open({ title, text, yes, no, danger }: Options): Promise<boolean> {
 export const ask = (o: { title: string; text?: string; yes: string; danger?: boolean }) => open({ ...o, no: t.dialog.cancel })
 /** A message with a single button. */
 export const tell = (title: string, text?: string) => open({ title, text, yes: t.dialog.ok })
+
+/**
+ * A card above one screen. Escape, a click outside and its round button close it; every other
+ * button goes to `onButton`. Returns what closes it.
+ */
+export function openCard(over: HTMLElement, className: string, html: string, onButton: (button: HTMLElement) => void): () => void {
+  const behind = [...over.children] as HTMLElement[], before = document.activeElement as HTMLElement | null
+  const node = el('overlay', `<div class="card ${className}" role="dialog" aria-modal="true">${html}<button class="round close" data-close aria-label="${t.gramophone.close}">✕</button></div>`)
+  const close = () => {
+    removeEventListener('keydown', onKey)
+    for (const b of behind) b.inert = false
+    node.remove()
+    if (before?.isConnected) before.focus()
+  }
+  const dismiss = () => { sound.page(); close() }
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') dismiss() }
+  node.addEventListener('click', e => {
+    // The screen below has its own meaning for clicks.
+    e.stopPropagation()
+    const button = (e.target as HTMLElement).closest<HTMLElement>('button')
+    if (e.target === node || button?.dataset.close !== undefined) dismiss()
+    else if (button) onButton(button)
+  })
+  addEventListener('keydown', onKey)
+  for (const b of behind) b.inert = true
+  over.append(node)
+  node.querySelector<HTMLElement>('.close')!.focus({ preventScroll: true })
+  return close
+}

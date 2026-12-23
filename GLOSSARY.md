@@ -88,6 +88,14 @@ _Avoid_: Skladba, soundtrack, vylepšení
 Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhé bistro U Reného.
 _Avoid_: Level, svět, restaurace
 
+**Ulice** (Street):
+Místo, kde stojí všechny podniky. Hráč se na ni dostane z přestávky, kupuje na ní dům na prodej a přechází mezi podniky.
+_Avoid_: Mapa, město
+
+**Dům na prodej** (House for sale):
+Zavřený dům na ulici, za který hráč zaplatí z kasy burgrárny, aby v něm otevřel další podnik.
+_Avoid_: Odemčení, level
+
 **Stůl hostů** (Dining table):
 V bistru jeden až tři hosté, kteří si objednají společně. Když dostanou všechna jídla naráz a včas, zaplatí víc.
 _Avoid_: Skupina, místo, zákazník

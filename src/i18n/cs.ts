@@ -36,6 +36,7 @@ const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
   notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
+const shiftCount = (n: number) => `${n} ${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
 
 export const cs: Dictionary = {
   thousands: '\u202f',
@@ -100,6 +101,24 @@ export const cs: Dictionary = {
     paused: 'Pauza', resume: 'Pokračovat', lastGuests: 'Dveře jsou zavřené, obsluž poslední hosty',
     tierUp: (r: string, tier: string) => `${r}: odemčeno „${tier}“`, ruined: 'Čas vypršel, suroviny jsou pryč',
     buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
+  },
+  street: {
+    title: 'Ulice', burgers: 'Burgrárna', bistro: 'U Reného', sale: 'Na prodej', house: 'Zavřený dům', here: 'tady jsi', go: 'Přejít sem', buy: 'Koupit',
+    about: 'Večerní bistro s vlastní kasou. Začneš v něm od začátku.',
+    burgerFacts: (shifts: number, known: number, all: number) => `${shiftCount(shifts)}, ${known} z ${all} receptů`,
+    purse: (sum: string, shifts: number) => `v kase ${sum}, ${shiftCount(shifts)}`,
+    buyTitle: 'Koupit dům na prodej?',
+    buyText: (sum: string) => `Zaplatíš ${sum} mincí z kasy burgrárny a otevřeš večerní bistro U Reného. Má vlastní kasu a začíná se v něm od začátku. Do burgrárny se můžeš kdykoli vrátit.`,
+  },
+  bistro: {
+    howTitle: 'Vítej U Reného', start: 'Otevřít bistro',
+    how: [
+      '<b>Klikni na jídlo</b> na lístku a zabal suroviny do papíru. Můžeš naklikat víc jídel za sebou.',
+      'Balíček se peče sám. Až se nafoukne, <b>vyndej ho z trouby</b>, jinak vyschne.',
+      '<b>Zazvoň na Reného</b> zvonkem nebo mezerníkem. Jen on nosí talíře.',
+      '<b>Zlatý lístek platí o 30 % víc</b>, když celý stůl dostane jídlo naráz. Začni tím, co se peče nejdéle.',
+      'Nestíháš? Klikni na talíř a René odnese stolu <b>aspoň část</b>. Hosty to uklidní, bonus ale propadne.',
+    ],
   },
   duo: {
     cooks: (name: string) => `vaří ${name}`, youCook: 'vaříš',

@@ -1,4 +1,4 @@
-/** Everything tunable in the bistro U Reného, the second venue. No way leads there from the game yet, only from bistro.html. */
+/** Everything tunable in the bistro U Reného, the second venue. */
 import type { ItemId } from '../game/content'
 
 export type BistroItem = ItemId | 'salmon' | 'lemon' | 'dill' | 'chicken' | 'zucchini' | 'pear' | 'honey'

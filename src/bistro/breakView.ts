@@ -1,11 +1,14 @@
 /** The break in the bistro: learn dishes, buy ingredients and let the place grow. */
 import { PACK } from '../game/break'
-import type { Look } from '../game/save'
+import type { Save } from '../game/save'
+import { t } from '../i18n'
 import { cs } from '../i18n/cs'
 import { playerArt, waiterArt } from '../ui/art'
+import { openCard } from '../ui/dialog'
 import { el, img } from '../ui/dom'
 import { money } from '../ui/money'
 import { sound, unlock } from '../ui/sound'
+import { streetButton } from '../ui/street'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, roomArt } from './art'
 import { BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, BISTRO_UPGRADE_IDS, BISTRO_UPGRADES, DESSERT, DISH_IDS, DISHES, uses, type BistroStockId, type BistroUpgradeId, type DishId } from './content'
 import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, buyItem, canOpenBistro, dishCost, dishPortions, learnDish, rescueBistro, setupOf, type BistroSave } from './save'
@@ -16,8 +19,12 @@ export class BistroBreakView {
   readonly root = el('break bistro-break')
   private notice = ''
 
-  constructor(private save: BistroSave, private look: Look, private onChange: () => void, private onOpen: () => void, private onTitle: () => void) {
-    const gift = rescueBistro(save)
+  private save: BistroSave
+
+  constructor(
+    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void, private onStreet: (over: HTMLElement) => void,
+  ) {
+    const save = this.save = player.bistro!, gift = rescueBistro(save)
     if (gift) {
       this.notice = cs.break.rescue(money(gift))
       onChange()
@@ -36,8 +43,9 @@ export class BistroBreakView {
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
+      case 'street': sound.page(); return this.onStreet(this.root)
       case 'open':
-        if (canOpenBistro(b)) { sound.page(); return this.onOpen() }
+        if (canOpenBistro(b)) { sound.page(); return b.shifts ? this.onOpen() : this.explain() }
         this.notice = BREAK.empty
         break
       case 'stock': ok = buyItem(b, d.stock as BistroStockId, Number(d.count)); break
@@ -52,13 +60,19 @@ export class BistroBreakView {
     this.render()
   }
 
+  /** Before the first shift, since the bistro works differently from the burger bar. */
+  private explain() {
+    const close = openCard(this.root, 'bistro-how', `<h2>${t.bistro.howTitle}</h2><ol>${t.bistro.how.map(x => `<li>${x}</li>`).join('')}</ol>
+      <button class="big">${t.bistro.start}</button>`, () => { sound.page(); close(); this.onOpen() })
+  }
+
   private render() {
     const b = this.save, poor = (price: number) => b.coins < price ? 'disabled' : ''
     const needed = BISTRO_STOCK_IDS.filter(i => b.recipes.some(d => uses(d, i)))
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${cs.break.slots}" aria-label="${cs.break.slots}">${img(playerArt(this.look))}</button><h1>${cs.break.title}</h1><span class="day">${BREAK.day(b.shifts + 1)}</span>
-        <p>${this.notice}</p><div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${BREAK.open}</button></header>
+      <header><button class="me" data-do="title" title="${cs.break.slots}" aria-label="${cs.break.slots}">${img(playerArt(this.player.look))}</button><h1>${cs.break.title}</h1><span class="day">${BREAK.day(b.shifts + 1)}</span>
+        <p>${this.notice}</p>${streetButton(this.player)}<div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${BREAK.open}</button></header>
       <section class="menu"><h2>${BREAK.dishes}</h2>${DISH_IDS.map(d => this.dish(d, poor)).join('')}</section>
       <section class="stock"><h2>${BREAK.stock}</h2><div class="rows ${needed.length > 12 ? 'long' : ''}">${needed.map(i => `
         <div class="row">${img(bistroItemArt(i))}<span>${itemName(i)}</span><b class="${b.stock[i] ? '' : 'zero'}">${b.stock[i]}</b>${[1, PACK].map(n => `

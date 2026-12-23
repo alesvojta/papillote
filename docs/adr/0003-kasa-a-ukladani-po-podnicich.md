@@ -4,6 +4,8 @@ Hráč může mít víc podniků a v každém začíná od začátku. Mince, sm�
 
 Uložená hra zůstává ve verzi 3. Její nejvyšší úroveň je dál hráč a burgrárna, bistro je v novém poli `bistro`, které je `null`, dokud ho hráč neotevře. Bistro má vlastní suroviny, recepty a vylepšení i vlastní čtení ze souboru. Jeho pravidla dostanou jen data bistra, takže na kasu burgrárny nedosáhnou.
 
+Pole `venue` říká, ve kterém podniku hráč je, a hra v něm příště pokračuje.
+
 ## Zvažované možnosti
 
 - **Nová verze se seznamem rovnocenných podniků**: vypadá souměrněji, ale musela by se převést každá uložená hra, soubor i společná restaurace. Dosud zveřejněná hra by nový formát nepřečetla a pozici by ukázala jako prázdnou.

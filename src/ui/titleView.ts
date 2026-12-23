@@ -1,4 +1,4 @@
-import { newSave, starCount, type Look, type Save } from '../game/save'
+import { newSave, starCount, type Bistro, type Look, type Save, type Venue } from '../game/save'
 import { language, setLanguage, t } from '../i18n'
 import { LANGUAGES, type Language } from '../i18n/language'
 import { readCode } from '../net/pairing'
@@ -195,9 +195,14 @@ export class TitleView {
     const on = `data-slot="${slot}"`
     return `<div class="slot"><h2 class="${name.length > 16 ? 'long' : ''}">${escapeHtml(name)}</h2>
       ${picture}
-      <div class="facts"><span>${money(save.coins)}</span><span>${starCount(save)} ★</span><span>${t.break.shift(save.shifts + 1)}</span></div>
+      ${save.bistro ? this.places(save, save.bistro) : `<div class="facts"><span>${money(save.coins)}</span><span>${starCount(save)} ★</span><span>${t.break.shift(save.shifts + 1)}</span></div>`}
       <button class="big" data-do="play" ${on}>${t.title.play}</button>
       <div class="tools"><button data-do="edit" ${on}>${t.title.edit}</button><button data-do="export" ${on}>${t.title.export}</button><button data-do="delete" ${on}>${t.title.delete}</button></div></div>`
+  }
+  /** Each venue with its own purse; the marked one is where the game goes on. */
+  private places(save: Save, bistro: Bistro): string {
+    const row = (venue: Venue, at: { coins: number; shifts: number }) => `<div class="${save.venue === venue ? 'here' : ''}"><b>${t.street[venue]}</b><span>${money(at.coins)}</span><span>${t.break.shift(at.shifts + 1)}</span></div>`
+    return `<div class="places">${row('burgers', save)}${row('bistro', bistro)}</div>`
   }
   private editor(e: Editing): string {
     const row = (part: keyof Look, label: string) => `<div class="choice"><span>${label}</span>${LOOKS[part].map((c, i) => `

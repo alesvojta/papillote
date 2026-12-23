@@ -101,6 +101,24 @@ export const en = {
     tierUp: (r: string, tier: string) => `${r}: “${tier}” unlocked`, ruined: 'Time ran out, the ingredients are gone',
     buyHint: 'Missing? Click to buy at triple price',
   },
+  street: {
+    title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
+    about: 'An evening bistro with its own purse. A fresh start.',
+    burgerFacts: (shifts: number, known: number, all: number) => `${shifts} ${shifts === 1 ? 'shift' : 'shifts'}, ${known} of ${all} recipes`,
+    purse: (sum: string, shifts: number) => `${sum} in the purse, ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`,
+    buyTitle: 'Buy the house for sale?',
+    buyText: (sum: string) => `You pay ${sum} coins from the burger bar’s purse and open an evening bistro, Chez René. It has its own purse and starts from scratch. You can return to the burger bar at any time.`,
+  },
+  bistro: {
+    howTitle: 'Welcome to Chez René', start: 'Open the bistro',
+    how: [
+      '<b>Click a dish</b> on a slip and wrap the ingredients in paper. You can click several dishes in a row.',
+      'The parcel bakes on its own. When it puffs up, <b>take it out of the oven</b> before it dries out.',
+      '<b>Ring for René</b> with the bell or the space bar. Only he carries plates.',
+      '<b>A golden slip pays 30% more</b> when the whole table is served at once. Start with whatever bakes longest.',
+      'Falling behind? Click a plate and René takes the table <b>at least a part</b>. It calms the guests, but the bonus is lost.',
+    ],
+  },
   duo: {
     cooks: (name: string) => `${name} cooks`, youCook: 'you cook',
     doing: {

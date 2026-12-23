@@ -1,4 +1,4 @@
-/* PROTOTYPE of the bistro; builds on style.css. */
+/* The bistro; builds on style.css. */
 .bistro .waiter .hands { left: 0; top: -2px; transform: none; }
 .bistro .waiter .held { margin: 0 -14px 0 -8px; }
 .bistro .dining { position: absolute; top: 228px; width: 240px; }
@@ -81,13 +81,11 @@
 .bistro .close-shop { left: 400px; top: 668px; font-size: 26px; padding: 6px 24px; }
 .bistro .float { top: 130px; width: 260px; margin-left: -130px; }
 
-.bistro-start { position: absolute; inset: 0; background: #6b2f3a; display: grid; place-items: center; }
-.bistro-start .card { width: 860px; padding: 26px 48px 30px; }
-.bistro-start ol { text-align: left; font-size: 26px; padding-left: 30px; margin: 12px 0 20px; }
-.bistro-start li { margin-bottom: 8px; }
-.bistro-start b { color: var(--red); }
-.bistro-start .setups { display: flex; justify-content: center; gap: 20px; }
-.bistro-start small { display: block; font-size: 20px; }
+.bistro-how { position: relative; width: 860px; padding: 26px 48px 30px; color: var(--ink); }
+.bistro-how h2 { font-size: 46px; line-height: 1.1; }
+.bistro-how ol { text-align: left; font-size: 26px; padding-left: 30px; margin-top: 14px; }
+.bistro-how li { margin-bottom: 8px; }
+.bistro-how b { color: var(--red); }
 
 .bistro .ticket .out { color: #a8452f; }
 .bistro .missing { padding: 26px 24px; text-align: center; }

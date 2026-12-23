@@ -102,6 +102,9 @@ export const POWER = {
   bellFactor: 2,
 }
 
+/** The house where the bistro opens: its price, and how many recipes the player knows when it appears. */
+export const BISTRO_HOUSE = { price: 5000, recipes: 4 }
+
 /** Hired cooks, only in the game for one. They are paid once, when hired. */
 export const COOKS = {
   /** The price of the first and of the second one. */

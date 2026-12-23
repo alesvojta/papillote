@@ -435,3 +435,34 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .cooks-panel ul { text-align: left; padding-left: 24px; font-size: 23px; float: left; }
 .cooks-panel li b { color: var(--red); }
 .cooks-panel .big { float: right; margin-top: 14px; }
+
+/* The street with the player's venues */
+.street { position: relative; width: 1010px; padding: 20px 25px 22px; color: var(--ink); }
+.street h2 { font-size: 40px; line-height: 44px; }
+.street > .coins { position: absolute; right: 56px; top: 14px; }
+.houses { position: relative; width: 960px; height: 400px; margin-top: 12px; border-radius: 10px; overflow: hidden; }
+.houses > * { position: absolute; }
+.sign { left: 96px; top: 138px; width: 268px; font-size: 31px; line-height: 42px; color: var(--brown); }
+.bistro-sign { left: 596px; top: 117px; color: #f6dc9a; }
+.sale { left: 606px; top: 258px; min-width: 158px; padding: 6px 12px 8px; background: var(--paper); border-radius: 6px; transform: rotate(-4deg); font-size: 33px; line-height: 1; color: var(--red); box-shadow: var(--lift); }
+.break .sale small { display: block; margin-top: 3px; font-size: 27px; opacity: 1; color: var(--ink); }
+.houses .rene { left: 584px; top: 262px; width: 118px; }
+.houses .pin { left: 150px; top: 270px; width: 92px; }
+.houses .pin.bistro { left: 690px; }
+.venues { display: flex; gap: 20px; margin-top: 14px; }
+.venues > div { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 88px; padding: 10px 16px; background: #f3e4c6; border-radius: 10px; text-align: left; }
+.venues b { display: block; font-size: 28px; }
+.break .venues small { font-size: 21px; opacity: .85; white-space: normal; }
+.venues em { font-style: normal; font-size: 25px; color: #5d8543; white-space: nowrap; }
+.venues .big { margin: 0; padding: 10px 20px; font-size: 27px; }
+.venues .big:disabled { opacity: .4; box-shadow: none; filter: none; }
+
+/* A saved game with more venues */
+.slot .places { width: 100%; margin: 0 0 8px; }
+.slot .places > div { display: flex; gap: 8px; padding: 0 8px; border-radius: 7px; font-size: 21px; line-height: 27px; white-space: nowrap; }
+.slot .places .here { background: var(--cream); }
+.slot .places b { margin-right: auto; }
+.slot .places span { min-width: 74px; text-align: right; }
+/* One more button in the header leaves less room for notices. */
+.break header:has([data-do='street']) { gap: 12px; }
+.break header:has([data-do='street']) p { font-size: 20px; line-height: 1.02; }

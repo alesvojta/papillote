@@ -9,6 +9,7 @@ import { audioIcon, cookArt, dishArt, gramophoneArt, itemArt, playerArt, powerup
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
 import { nameOf } from './names'
+import { streetButton } from './street'
 import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
 const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire']
@@ -35,7 +36,7 @@ export class BreakView {
   /** `onOpen` starts a game for one; two players open together through `duo`. */
   constructor(
     private source: BreakSource, private onOpen: () => void, private onTitle: () => void,
-    private duo: DuoBreak | null = null, private onInvite = () => {},
+    private onStreet: (over: HTMLElement) => void, private duo: DuoBreak | null = null, private onInvite = () => {},
   ) {
     if (source instanceof SoloBreak && source.gift) this.notice = t.break.rescue(money(source.gift))
     this.shownRecord = source.save.playing
@@ -155,6 +156,7 @@ export class BreakView {
       return
     }
     if (d.do === 'title') { sound.page(); this.onTitle(); return }
+    if (d.do === 'street') { sound.page(); this.onStreet(this.root); return }
     if (d.do === 'invite') { sound.page(); this.onInvite(); return }
     if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }
     if (d.do === 'gramophone' || d.do === 'cooks') { this.show(this.panel ? null : d.do); return }
@@ -194,7 +196,7 @@ export class BreakView {
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
-        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : this.cooksButton()}<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>
+        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
       <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>

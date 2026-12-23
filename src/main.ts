@@ -1,6 +1,9 @@
 import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import './style.css'
+import './bistro/bistro.css'
+import { BistroBreakView } from './bistro/breakView'
+import { BistroView } from './bistro/view'
 import { SoloBreak } from './game/break'
 import { nextRecord, type Save } from './game/save'
 import { t } from './i18n'
@@ -17,6 +20,7 @@ import { tell } from './ui/dialog'
 import { el, img } from './ui/dom'
 import { PairView } from './ui/pairView'
 import { ShiftView } from './ui/shiftView'
+import { openStreet } from './ui/street'
 import { TitleView } from './ui/titleView'
 
 const stage = document.getElementById('stage')!
@@ -56,8 +60,20 @@ function showTitle() {
 // ---- Alone
 
 function showBreak(slot: Slot, save: Save) {
+  const store = () => solo.store(slot, save)
+  const street = (over: HTMLElement) => openStreet(over, save, () => { store(); showBreak(slot, save) })
+  if (save.venue === 'bistro') {
+    // The bistro has no music yet.
+    music.stop()
+    show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, street))
+    return
+  }
   music.play(save.playing, 'break')
-  show(new BreakView(new SoloBreak(save, () => solo.store(slot, save)), () => showShift(slot, save), showTitle))
+  show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, street))
+}
+function showBistroShift(slot: Slot, save: Save) {
+  // Saved only after the shift, like in the burger bar.
+  show(new BistroView(save.bistro!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 function showShift(slot: Slot, save: Save) {
   music.play(nextRecord(save), 'shift')
@@ -73,7 +89,7 @@ function playShared(slot: Slot, game: Shared) {
   const link = joinRoom(game, m => here.receive(m))
   const toBreak = () => {
     music.play(game.save.playing, 'break')
-    show(new BreakView(here.rest, () => {}, showTitle, here.rest, () => invite(slot, game)))
+    show(new BreakView(here.rest, () => {}, showTitle, () => {}, here.rest, () => invite(slot, game)))
   }
   const here: Session = new Session(game, link, {
     store: () => sharedShelf.store(slot, game),

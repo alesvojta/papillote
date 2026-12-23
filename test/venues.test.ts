@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BISTRO_UPGRADES } from '../src/bistro/content'
 import { grownBistro, newBistro } from '../src/bistro/save'
 import { BistroShift } from '../src/bistro/shift'
-import { RECORDS } from '../src/game/content'
-import { buyRecord, chooseRecord, newSave, nextRecord, openBistro, parseSave, type Save } from '../src/game/save'
+import { BISTRO_HOUSE, RECIPE_IDS, RECORDS } from '../src/game/content'
+import { buyBistro, buyRecord, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, openBistro, parseSave, seesStreet, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
 import { seeded } from './seeded'
 
@@ -55,6 +55,46 @@ describe('a saved game with two venues', () => {
   })
 })
 
+describe('the house for sale', () => {
+  const knowing = (recipes: number, coins = BISTRO_HOUSE.price + 20) => {
+    const save = { ...newSave(), coins }
+    RECIPE_IDS.forEach((r, i) => { save.recipes[r].owned = i < recipes })
+    return save
+  }
+  it('appears with half of the recipes known', () => {
+    expect(BISTRO_HOUSE.recipes).toBe(RECIPE_IDS.length / 2)
+    expect([3, 4, 8].map(n => seesStreet(knowing(n)))).toEqual([false, true, true])
+    expect(buyBistro(knowing(3))).toBe(false)
+  })
+  it('is paid once from the burger bar and takes the player to a new bistro', () => {
+    const save = knowing(4)
+    expect(buyBistro(save)).toBe(true)
+    expect(save).toMatchObject({ coins: 20, venue: 'bistro', bistro: newBistro() })
+    save.coins = 9000
+    save.bistro!.coins = 77
+    expect([canBuyBistro(save), buyBistro(save)]).toEqual([false, false])
+    expect([save.coins, save.bistro!.coins]).toEqual([9000, 77])
+  })
+  it('stays closed without enough coins', () => {
+    const save = knowing(8, BISTRO_HOUSE.price - 1)
+    expect(buyBistro(save)).toBe(false)
+    expect(save).toEqual(knowing(8, BISTRO_HOUSE.price - 1))
+  })
+  it('lets the player go there and back, leaves both purses alone and remembers the place', () => {
+    const save = both()
+    expect(goTo(save, 'burgers')).toBe(false)
+    expect(goTo(save, 'bistro')).toBe(true)
+    expect(reload(save)).toEqual({ ...both(), venue: 'bistro' })
+    expect(goTo(save, 'burgers')).toBe(true)
+    expect(save).toEqual(both())
+  })
+  it('never leads to a bistro that is not open', () => {
+    const save = knowing(8)
+    expect(goTo(save, 'bistro')).toBe(false)
+    for (const venue of ['bistro', 'moon', 5]) expect(reload({ ...save, venue })!.venue).toBe('burgers')
+  })
+})
+
 describe('the purse of the bistro', () => {
   it('gets the takings only when the shift ends, and the burger bar gets nothing', () => {
     const save = both(), s = new BistroShift(save.bistro!, seeded(1))
@@ -83,7 +123,7 @@ describe('the purse of the bistro', () => {
 it('a shared restaurant has no bistro, whatever its file or the other browser says', () => {
   const shared = found({ name: 'A', look: newSave().look })
   expect(shared.save.bistro).toBeNull()
-  const forged = { ...shared, save: { ...shared.save, bistro: grownBistro() } }
+  const forged = { ...shared, save: { ...shared.save, bistro: grownBistro(), venue: 'bistro' } }
   expect(parseShared(JSON.stringify(forged))).toEqual(shared)
   expect(readCopy(forged)!.save.bistro).toBeNull()
 })

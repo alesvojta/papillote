@@ -51,6 +51,7 @@ export function readCopy(x: any): Copy | null {
   if (!save) return null
   save.cooks = []
   save.bistro = null
+  save.venue = 'burgers'
   const tiers = [0, 1].map(i => {
     const own: Tiers = {}
     for (const r of RECIPE_IDS) {

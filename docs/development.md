@@ -5,7 +5,7 @@
 ## Structure
 
 - `src/game`: the rules, without any drawing. Prices, recipes and pace are in `content.ts`, the movement of the player character in `movement.ts`.
-- `src/bistro`: the second venue, the bistro U Reného, with its own rules, content, saved data and screens. The game does not lead there yet. On the dev server, `/bistro.html` plays it with the saved games of that browser; the page is not part of the build.
+- `src/bistro`: the second venue, the bistro U Reného, with its own rules, content, saved data and screens. The player buys it on the street (`src/ui/street.ts`), which opens from the break and leads between the venues. Its screens are only in Czech so far.
 - `src/ui`: screens, drawings and sounds.
 - `src/music`: music computed right in the browser. Notes and the entry of instruments are in `tunes.ts`, the instruments in `band.ts`.
 - `src/net`: the two-player game. One player's browser computes the shift (`hostShift.ts`); the other one follows it and sends commands (`guestShift.ts`). The first meeting is in `pairing.ts`, the shared break in `duoBreak.ts`, and the alternation of shifts and breaks in `session.ts`.

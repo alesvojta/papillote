@@ -1,5 +1,5 @@
 import {
-  COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
@@ -24,6 +24,7 @@ export interface Gramophone {
   /** The record on it now, from the latest shift. */
   playing: RecordId
 }
+export type Venue = 'burgers' | 'bistro'
 /** The bistro the player has opened, with a gramophone of its own. */
 export type Bistro = BistroSave & Gramophone
 /**
@@ -48,6 +49,8 @@ export interface Save extends Gramophone {
   cooks: (RecipeId | null)[]
   /** Null until the player opens it. Always null in a shared restaurant. */
   bistro: Bistro | null
+  /** Where the player is, so the game goes on there next time. */
+  venue: Venue
 }
 
 export function newSave(): Save {
@@ -64,7 +67,7 @@ export function newSave(): Save {
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
     records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
-    cooks: [], bistro: null,
+    cooks: [], bistro: null, venue: 'burgers',
   }
 }
 
@@ -93,6 +96,9 @@ export const cookPrice = (s: Save): number | null => COOKS.prices[s.cooks.length
 export const starCount = (s: Save) => RECIPE_IDS.reduce((n, r) => n + (s.recipes[r].owned ? s.recipes[r].unlocked : 0), 0)
 export const portionCost = (r: RecipeId) => portionOf(r).reduce((sum, i) => sum + STOCK_PRICE[i], 0)
 export const emergencyPrice = (i: StockId) => STOCK_PRICE[i] * PACE.emergencyMarkup
+/** The house for sale appears once the player knows half of the recipes. Later the street stays open. */
+export const seesStreet = (s: Save) => !!s.bistro || RECIPE_IDS.filter(r => s.recipes[r].owned).length >= BISTRO_HOUSE.recipes
+export const canBuyBistro = (s: Save) => !s.bistro && seesStreet(s) && s.coins >= BISTRO_HOUSE.price
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
 
 // ---- Break actions. Each returns whether it happened.
@@ -183,6 +189,18 @@ export function chooseTier(s: Save, r: RecipeId, tier: Tier): boolean {
   return true
 }
 
+/** Pays for the house from the burger bar's purse and takes the player there. */
+export function buyBistro(s: Save): boolean {
+  if (!canBuyBistro(s) || !pay(s, BISTRO_HOUSE.price)) return false
+  openBistro(s)
+  return goTo(s, 'bistro')
+}
+export function goTo(s: Save, venue: Venue): boolean {
+  if (venue === s.venue || (venue === 'bistro' && !s.bistro)) return false
+  s.venue = venue
+  return true
+}
+
 /** Counts a cooked dish toward the next star. Returns true when a tier unlocks. */
 export function addMastery(s: Save, r: RecipeId, tier: Tier): boolean {
   const p = s.recipes[r]
@@ -232,6 +250,7 @@ export function parseSave(json: string | null): Save | null {
     if (bistro) {
       s.bistro = { ...bistro, gramophone: 'tiptoe', playing: 'tiptoe' }
       readGramophone(s, raw.bistro, s.bistro)
+      if (raw.venue === 'bistro') s.venue = 'bistro'
     }
     for (const r of RECIPE_IDS) {
       const p = s.recipes[r], q = raw.recipes?.[r]

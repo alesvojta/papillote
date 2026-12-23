@@ -1,4 +1,4 @@
-/** PROTOTYPE: drawings of the bistro, in the same paper style as the rest of the game. */
+/** Drawings of the bistro, in the same paper style as the rest of the game. */
 import { itemArt, sprite, type Layer } from '../ui/art'
 import type { ItemId } from '../game/content'
 import { TABLE_X } from './shift'
