@@ -1,5 +1,5 @@
 /** Paper cut-out artwork. Every sprite becomes one cached SVG image, so moving it is cheap on tablets. */
-import type { ItemId, RecipeId, StockId } from '../game/content'
+import type { ItemId, PowerupId, RecipeId, StockId } from '../game/content'
 import type { Look } from '../game/save'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
@@ -49,6 +49,11 @@ const ART = {
   cabbage: [[e(0, 2, 42, 38), '#6fae97'], ['M-34 8Q-30-26 2-24Q34-20 32 10Q22 34-4 32Q-28 28-34 8Z', '#a6d9c0'], ['M-2 32L-3-20H3L2 32ZM0 10L24-8L26-4L0 17ZM0 10L-24-8L-26-4L0 17Z', '#e3f5ea', 1]],
   apple: [['M0-20Q30-38 40-8Q44 30 14 42Q0 36-14 42Q-44 30-40-8Q-30-38 0-20Z', '#d8322f'], ['M-3-18Q-2-36 6-46L11-43Q4-32 3-18Z', '#6b4226'], ['M6-30Q18-48 34-38Q24-24 6-30Z', '#6fa35a'], [e(-22, 0, 6, 11), '#f58d7c', 1]],
   butter: [['M-44 6H24V36H-44Z', '#f3d36c'], ['M-44 6L-22-18H44L24 6Z', '#fdeeb0'], ['M24 6L44-18V12L24 36Z', '#dfb94c'], ['M-24 6V36H-21V6Z', '#dfb94c', 1]],
+
+  power_espresso: [[e(-4, 38, 44, 9), '#efe2cc'], ['M22-8Q48-14 46 8Q43 26 18 24V15Q34 16 36 6Q37-2 22 0Z', '#fffaf0'], ['M-36-14H28V8Q28 36 2 36H-10Q-36 36-36 8Z', '#fffaf0'], [e(-4, -14, 32, 9), '#6b3a22'], ['M-16-28Q-24-36-16-46L-11-44Q-17-36-10-29ZM2-28Q-6-36 2-46L7-44Q1-36 8-29Z', '#ffffff', 1]],
+  power_pretzels: [[`M0 40Q-48 22-46-10Q-42-40-14-36Q-3-32 0-22Q3-32 14-36Q42-40 46-10Q48 22 0 40Z${e(-22, -10, 13)}${e(22, -10, 13)}${e(0, 16, 11)}`, '#b8692e'], [e(-38, 4, 3) + e(-28, -30, 3) + e(28, -30, 3) + e(38, 4, 3) + e(-20, 16, 3) + e(20, 16, 3) + e(0, -9, 3) + e(0, 33, 3), '#fff6e0', 1]],
+  power_broom: [['M22-50L29-46L4 2L-4-2Z', '#a8703c'], ['M-14-10L18 6L10 20L-24 2Z', '#c9604b'], ['M-24 0L12 18L4 46Q-26 48-46 26Q-32 18-24 0Z', '#e9bd54'], ['M-18 8L-32 28L-29 30L-13 11ZM-6 14L-14 38L-11 39L-1 17Z', '#b98a2c', 1]],
+  power_bell: [['M-44 24H44V36H-44Z', '#7a5230'], ['M-38 24C-38-32 38-32 38 24Z', '#f0b92e'], [e(0, -22, 7), '#c98f1c'], ['M-26 14Q-24-10-8-14L-6-9Q-19-4-20 14Z', '#ffe9a6', 1]],
 
   dish_burger: [...plate, base, ['M-37 3H37V14H-37Z', '#7a3d29'], leaf(-4), ...domeTop(-5)],
   dish_cheeseburger: [...plate, base, ['M-37 5H37V15H-37Z', '#7a3d29'], ['M-38 1H38L20 13L6 3L-12 10L-22 2Z', '#ffd34d'], ['M-35-6H35V1H-35Z', '#ea463d'], leaf(-12), ...domeTop(-13)],
@@ -112,6 +117,7 @@ function sprite(key: string, layers: Layer[]): string {
 
 export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
 export const dishArt = (id: RecipeId) => sprite(`dish_${id}`, ART[`dish_${id}`])
+export const powerupArt = (id: PowerupId) => sprite(`power_${id}`, ART[`power_${id}`])
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 

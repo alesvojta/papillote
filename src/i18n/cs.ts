@@ -1,4 +1,4 @@
-import type { ItemId, RecipeId, StockId, UpgradeId } from '../game/content'
+import type { ItemId, PowerupId, RecipeId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 
 const item: Record<ItemId, string> = {
@@ -18,19 +18,25 @@ const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
   tray: ['Tác', 'uneseš dva talíře'],
   seat: ['Čtvrté místo', 'o jednoho hosta víc naráz'],
 }
+const powerup: Record<PowerupId, [name: string, effect: string]> = {
+  espresso: ['Espresso', '15 s chodíš 2× rychleji'],
+  pretzels: ['Preclíky', 'hosté zas chvíli vydrží'],
+  broom: ['Čistý stůl', 'zmizí, co nepatří do jídla'],
+  bell: ['Zlatý zvonek', '3 jídla za dvojnásobek'],
+}
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
-  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí',
+  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
 
 export const t = {
-  item, stock, recipe, upgrade, refused,
+  item, stock, recipe, upgrade, powerup, refused,
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {
     1: 's receptem, pořadí je jedno',
     2: 's receptem, ale ve správném pořadí',
-    3: 'bez receptu, pořadí je jedno, suroviny se prohazují',
-    4: 'bez receptu, ve správném pořadí, suroviny se prohazují',
+    3: 'bez receptu, pořadí je jedno, prohazování',
+    4: 'bez receptu, správné pořadí, prohazování',
   },
   title: {
     tagline: 'burgrárna, kde se nestíhá',
@@ -39,6 +45,7 @@ export const t = {
       '<b>Naklikej suroviny</b> podle receptu, než vyprší čas.',
       '<b>Klikni na hotový talíř</b> a potom <b>na výdej</b>. Kliknutí se řadí za sebe.',
       '<b>Dokud je lístek zlatý</b>, dostaneš za jídlo o 30 % víc.',
+      '<b>Power-up</b> použiješ klávesou 1 nebo 2, případně kliknutím.',
       'Po směně nakup suroviny, recepty a vylepšení.',
     ],
     howTitle: 'Jak se hraje', gotIt: 'Rozumím', newGame: 'Nová hra', play: 'Hrát', start: 'Začít vařit',
@@ -49,7 +56,7 @@ export const t = {
     cuts: ['krátké', 'dlouhé', 'drdoly'], cancel: 'Zpět', done: 'Hotovo',
   },
   break: {
-    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', stock: 'Zásoby', upgrades: 'Vylepšení',
+    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', stock: 'Zásoby', upgrades: 'Vylepšení', powerups: 'Power-upy', pickTwo: 'do směny dva druhy',
     onMenu: 'v nabídce', offMenu: 'mimo nabídku', portions: (n: number) => `zásoby na ${n}×`,
     addPortions: (n: number, price: string) => `+${n} porcí za ${price}`, learn: 'Naučit se za',
     maxed: 'hotovo', shift: (n: number) => `${n}. směna`,

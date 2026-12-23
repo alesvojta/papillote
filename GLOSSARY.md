@@ -60,6 +60,10 @@ _Avoid_: Koruny, dolary, peníze
 Dokoupení chybějící suroviny během směny za vyšší cenu.
 _Avoid_: Expresní nákup
 
+**Power-up** (Powerup):
+Jednorázový pomocník koupený o přestávce, který hráč použije během směny. Do směny se berou nejvýš dva druhy.
+_Avoid_: Bonus (to je příplatek za rychlost), schopnost
+
 **Podnik** (Venue):
 Samostatná restaurace s vlastní kuchyní, recepty a surovinami, kterou hráč na své cestě otevírá.
 _Avoid_: Level, svět, restaurace

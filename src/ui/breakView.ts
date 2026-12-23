@@ -1,9 +1,9 @@
-import { portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type StockId, type Tier, type UpgradeId } from '../game/content'
+import { portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type PowerupId, type RecipeId, type StockId, type Tier, type UpgradeId } from '../game/content'
 import {
-  buyPortions, buyRecipe, buyStock, buyUpgrade, chooseTier, menuOf, portionCost, portions, rescue, toggleMenu, upgradePrice, type Save,
+  buyPortions, buyPowerup, buyRecipe, buyStock, buyUpgrade, chooseTier, menuOf, portionCost, portions, rescue, toggleLoadout, toggleMenu, upgradePrice, type Save,
 } from '../game/save'
 import { t } from '../i18n/cs'
-import { dishArt, itemArt, playerArt } from './art'
+import { dishArt, itemArt, playerArt, powerupArt } from './art'
 import { el, img } from './dom'
 import { money } from './money'
 import { sound, unlock } from './sound'
@@ -41,9 +41,11 @@ export class BreakView {
       stock: () => buyStock(s, d.stock as StockId, Number(d.count)),
       portions: () => buyPortions(s, r, PACK),
       recipe: () => buyRecipe(s, r),
+      powerup: () => buyPowerup(s, d.power as PowerupId),
       upgrade: () => buyUpgrade(s, d.upgrade as UpgradeId),
     }
     const choosing: Partial<Record<string, () => boolean>> = {
+      loadout: () => toggleLoadout(s, d.power as PowerupId),
       menu: () => toggleMenu(s, r),
       tier: () => chooseTier(s, r, Number(d.tier) as Tier),
     }
@@ -74,8 +76,15 @@ export class BreakView {
       <section class="upgrades"><h2>${t.break.upgrades}</h2>${UPGRADE_IDS.map(u => {
         const price = upgradePrice(s, u)
         const dots = UPGRADES[u].map((_, i) => `<i class="${i < s.upgrades[u] ? 'on' : ''}"></i>`).join('')
-        return `<div class="upgrade"><div><b>${t.upgrade[u][0]}</b><small>${t.upgrade[u][1]}</small><span class="dots">${dots}</span></div>
+        return `<div class="upgrade"><div><b>${t.upgrade[u][0]}<span class="dots">${dots}</span></b><small>${t.upgrade[u][1]}</small></div>
           ${price === null ? `<em>${t.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
+      }).join('')}
+      <h2>${t.break.powerups} <small>${t.break.pickTwo}</small></h2>${POWERUP_IDS.map(p => {
+        const at = s.loadout.indexOf(p), full = s.powerups[p] >= POWER.pieces
+        return `<div class="powerup"><button class="pick ${at >= 0 ? 'on' : ''}" data-do="loadout" data-power="${p}" aria-pressed="${at >= 0}">
+          ${img(powerupArt(p))}<span><b>${t.powerup[p][0]}</b><small>${t.powerup[p][1]}</small></span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>
+          <b class="have">${s.powerups[p]}/${POWER.pieces}</b>
+          <button data-do="powerup" data-power="${p}" ${full ? 'disabled' : poor(POWERUPS[p].price)}>${money(POWERUPS[p].price)}</button></div>`
       }).join('')}</section>`
   }
 

@@ -71,6 +71,27 @@ export const UPGRADES: Record<UpgradeId, number[]> = {
 }
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 
+/** One-use helpers. Two kinds can be taken to a shift. */
+export type PowerupId = 'espresso' | 'pretzels' | 'broom' | 'bell'
+export const POWERUPS: Record<PowerupId, { price: number }> = {
+  espresso: { price: 15 },
+  pretzels: { price: 25 },
+  broom: { price: 15 },
+  bell: { price: 80 },
+}
+export const POWERUP_IDS = Object.keys(POWERUPS) as PowerupId[]
+export const POWER = {
+  /** Kinds taken to a shift, and pieces of one kind owned at most. */
+  kinds: 2,
+  pieces: 3,
+  espressoSeconds: 15,
+  espressoSpeed: 2,
+  /** Share of full patience given back to every waiting customer. */
+  pretzelsShare: 0.4,
+  bellDishes: 3,
+  bellFactor: 2,
+}
+
 export const PACE = {
   shiftLength: 150,
   /** No new customers this close to closing time. */
