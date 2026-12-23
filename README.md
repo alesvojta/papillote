@@ -6,6 +6,8 @@ Inkrementální hra o vaření na čas pro prohlížeč (počítač a tablet). N
 
 *An incremental time-management cooking game for the browser. Currently in Czech; English is planned.*
 
+**[Hrát](https://alesvojta.github.io/papillote/)**
+
 ## Spuštění
 
 ```sh
@@ -27,3 +29,7 @@ npm run build    # statické soubory do dist/
 - `GLOSSARY.md`: pojmy, které v projektu používáme.
 
 Vizuální prototypy jsou ve větvi `prototype/visual-styles`. Ukázky, ze kterých se vybírala hudba, jsou ve větvi `prototype/music`.
+
+## Licence
+
+[MIT](LICENSE). Písmo Patrick Hand má vlastní licenci SIL Open Font License.
