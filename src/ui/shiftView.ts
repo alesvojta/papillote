@@ -27,7 +27,7 @@ const DUO_ROOM: Room = {
   plate: slot => ({ x: 320 + slot * 88, y: 605 }),
   bin: { x: 558, y: 558, w: 88, h: 96 }, binMark: { x: 634, y: 574 },
 }
-/** Hired cooks stand at the stove, out of the player's way. */
+/** Hired cooks stand at the worktop, out of the player's way. */
 const COOK_SPOTS = [{ x: 190, y: 424 }, { x: 190, y: 552 }]
 const at = (b: Box) => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
 
