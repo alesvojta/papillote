@@ -2,7 +2,7 @@
  * A break for two. Both act at once and see their own clicks immediately; the founder's
  * browser decides the order. Any change takes back both players' consent to open.
  */
-import { applyAction, readAction, type BreakAction, type BreakSource } from '../game/break'
+import { applyAction, isShared, readAction, type SharedAction, type BreakAction, type BreakSource } from '../game/break'
 import type { RecipeId } from '../game/content'
 import { rescue } from '../game/save'
 import { copyOf, readCopy, type Shared } from './shared'
@@ -14,14 +14,19 @@ export interface Wire {
   send<M extends { t: string }>(m: M): void
 }
 /** The latest thing worth telling the players. */
-export type News = { who: number; action: BreakAction } | { gift: number } | { lostShift: true }
+export type News = { who: number; action: SharedAction } | { gift: number } | { lostShift: true }
+
+function readShared(raw: unknown): SharedAction | null {
+  const action = readAction(raw)
+  return action && isShared(action) ? action : null
+}
 
 export class DuoBreak implements BreakSource {
   ready: [boolean, boolean] = [false, false]
   news: News | null = null
   private ack = 0
   private last = 0
-  private waiting: { n: number; a: BreakAction }[] = []
+  private waiting: { n: number; a: SharedAction }[] = []
 
   constructor(readonly shared: Shared, readonly wire: Wire, private store: () => void, private changed: () => void, private start: () => void) {}
 
@@ -30,7 +35,7 @@ export class DuoBreak implements BreakSource {
   tier(r: RecipeId) { return this.shared.tiers[this.me][r] ?? 1 }
 
   act(action: BreakAction): boolean {
-    if (!this.wire.together || !this.apply(action, this.me)) return false
+    if (!isShared(action) || !this.wire.together || !this.apply(action, this.me)) return false
     if (this.me === 0) this.publish({ who: 0, action })
     else {
       this.waiting.push({ n: ++this.last, a: action })
@@ -46,7 +51,7 @@ export class DuoBreak implements BreakSource {
     this.maybeStart()
   }
 
-  private apply(a: BreakAction, who: number): boolean {
+  private apply(a: SharedAction, who: number): boolean {
     if (!applyAction(this.save, a, this.shared.tiers[who])) return false
     this.shared.changes++
     this.ready = [false, false]
@@ -72,7 +77,7 @@ export class DuoBreak implements BreakSource {
   }
   receiveAct(n: unknown, raw: unknown) {
     if (Number.isSafeInteger(n)) this.ack = n as number
-    const action = readAction(raw)
+    const action = readShared(raw)
     this.publish(action && this.apply(action, 1) ? { who: 1, action } : undefined)
     this.changed()
   }
@@ -95,7 +100,7 @@ export class DuoBreak implements BreakSource {
     this.waiting = this.waiting.filter(w => w.n > m.ack)
     for (const w of this.waiting) this.apply(w.a, 1)
     if (m.news) {
-      const action = readAction(m.news.action)
+      const action = readShared(m.news.action)
       if (action) this.news = { who: m.news.who === 0 ? 0 : 1, action }
       else if (Number.isSafeInteger(m.news.gift)) this.news = { gift: m.news.gift }
     }

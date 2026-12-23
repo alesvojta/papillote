@@ -102,6 +102,16 @@ export const POWER = {
   bellFactor: 2,
 }
 
+/** Hired cooks, only in the game for one. They are paid once, when hired. */
+export const COOKS = {
+  /** The price of the first and of the second one. */
+  prices: [800, 2000],
+  /** Slower than a good player, and always the standard price. */
+  seconds: 15,
+  /** Customers come this much sooner with none, one or two at work; otherwise cooks would only take the player's orders. */
+  gap: [1, 0.7, 0.55],
+}
+
 /** Gramophone records. They only change the music, never the rules. */
 export type RecordId = 'tiptoe' | 'bossa' | 'swing'
 export const RECORDS: Record<RecordId, { price: number }> = {

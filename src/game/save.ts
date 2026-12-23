@@ -1,5 +1,5 @@
 import {
-  MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 
@@ -33,6 +33,8 @@ export interface Save {
   gramophone: RecordId | 'mix'
   /** The record on the gramophone now, from the latest shift. */
   playing: RecordId
+  /** Hired cooks, each with the recipe they cook, or null for a day off. Always empty in a shared restaurant. */
+  cooks: (RecipeId | null)[]
 }
 
 export function newSave(): Save {
@@ -49,6 +51,7 @@ export function newSave(): Save {
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
     records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
+    cooks: [],
   }
 }
 
@@ -64,6 +67,10 @@ export function newSharedSave(): Save {
 export const menuOf = (s: Save) => RECIPE_IDS.filter(r => s.recipes[r].owned && s.recipes[r].onMenu)
 export const menuFull = (s: Save) => menuOf(s).length >= MENU_SIZE
 export const portions = (s: Save, r: RecipeId) => Math.min(...portionOf(r).map(i => s.stock[i]))
+/** Whether this cook has something to do; a recipe taken off the menu means a day off. */
+export const isWorking = (s: Save, cook: number) => { const r = s.cooks[cook]; return !!r && s.recipes[r].onMenu }
+/** What the next cook costs, or null when there is nobody left to hire. */
+export const cookPrice = (s: Save): number | null => COOKS.prices[s.cooks.length] ?? null
 /** Stars earned across all known recipes. */
 export const starCount = (s: Save) => RECIPE_IDS.reduce((n, r) => n + (s.recipes[r].owned ? s.recipes[r].unlocked : 0), 0)
 export const portionCost = (r: RecipeId) => portionOf(r).reduce((sum, i) => sum + STOCK_PRICE[i], 0)
@@ -104,6 +111,19 @@ export function buyPowerup(s: Save, p: PowerupId): boolean {
   if (s.powerups[p] >= POWER.pieces || !pay(s, POWERUPS[p].price)) return false
   s.powerups[p]++
   if (!s.loadout.includes(p) && s.loadout.length < POWER.kinds) s.loadout.push(p)
+  return true
+}
+/** The new cook starts with a dish from the menu that no other cook has. */
+export function hireCook(s: Save): boolean {
+  const price = cookPrice(s)
+  if (price === null || !pay(s, price)) return false
+  s.cooks.push(menuOf(s).find(r => !s.cooks.includes(r)) ?? null)
+  return true
+}
+/** Without a recipe the cook has a day off. Two cooks never share one. */
+export function assignCook(s: Save, cook: number, r: RecipeId | null): boolean {
+  if (!(cook in s.cooks) || (r && (!s.recipes[r].onMenu || s.cooks.some((x, i) => x === r && i !== cook)))) return false
+  s.cooks[cook] = r
   return true
 }
 /** Takes a kind to the next shift or leaves it home. A new one replaces the oldest choice. */
@@ -200,6 +220,9 @@ export function parseSave(json: string | null): Save | null {
       p.unlocked = int(q.unlocked, 1, 4, 1) as Tier
       p.tier = int(q.tier, 1, p.unlocked, 1) as Tier
       p.progress = int(q.progress, 0)
+    }
+    if (Array.isArray(raw.cooks)) {
+      for (const r of raw.cooks.slice(0, COOKS.prices.length)) s.cooks.push(RECIPE_IDS.includes(r) && s.recipes[r as RecipeId].owned && !s.cooks.includes(r) ? r : null)
     }
     if (menuOf(s).length === 0) s.recipes.burger.onMenu = true
     return s

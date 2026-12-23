@@ -278,8 +278,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .break section button:not(:disabled):active { transform: translateY(1px); }
 .break section button:disabled { opacity: .4; box-shadow: none; }
 .recipe { display: flex; gap: 10px; border-top: 2px dashed #d9c49a; padding: 5px 0; height: 142px; align-items: center; }
-.recipe > img { width: 96px; height: 96px; flex: none; }
-.recipe > div { flex: 1; }
+
+.recipe > div:last-child { flex: 1; }
 .break .recipe button { min-height: 35px; }
 .tabs { display: flex; gap: 6px; height: 38px; }
 .break .tab { flex: 1; min-height: 36px; height: 36px; font-size: 27px; line-height: 1; color: var(--brown); box-shadow: none; background: none; }
@@ -391,3 +391,42 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .player.boosted::before { content: ''; position: absolute; left: -44px; top: -40px; width: 88px; height: 98px; border-radius: 50%; background: radial-gradient(#ffd968cc, #ffd96800 70%); }
 .ringing .sill { background: #f5d061; }
 .item.swept { opacity: 0; pointer-events: none; margin-left: 260px; transition: opacity .35s, margin .35s ease-in; }
+
+/* Hired cooks */
+.hired { position: absolute; pointer-events: none; }
+.hired .body { position: absolute; left: -66px; top: -66px; }
+.hired .body img { width: 132px; }
+.hired.working .body { animation: stir 1.1s infinite ease-in-out; }
+@keyframes stir { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
+.job { position: absolute; left: -146px; top: -34px; width: 90px; }
+.job img { width: 66px; margin: 0 auto; }
+.job .bar { width: 62px; height: 9px; margin: -4px auto 0; }
+.hired.idle .job { display: none; }
+.slip .cook { --who: #8a5a3c; }
+.slip .cook.who0 { --who: #2f4a52; }
+.slip .cook.who1 { --who: #8d4f86; }
+.staff { position: relative; overflow: visible; }
+.staff img { width: 62px; margin: 0; }
+.staff i { position: absolute; right: -2px; top: -2px; width: 17px; height: 17px; border-radius: 50%; background: var(--red); }
+.recipe .dish { position: relative; flex: none; }
+.recipe .dish > img { width: 96px; height: 96px; }
+.recipe .dish u { position: absolute; left: -6px; top: -14px; width: 42px; height: 42px; border-radius: 50%; background: #d9b98f; box-shadow: var(--lift); }
+.recipe .dish u img { width: 42px; }
+.cooks-panel { position: relative; width: 860px; padding: 22px 34px 26px; color: var(--ink); }
+.cooks-panel h2 { font-size: 44px; line-height: 1.1; text-align: left; }
+.cooks-panel > .coins { position: absolute; right: 34px; top: 22px; }
+.cooks-panel > p { text-align: left; font-size: 24px; margin: 4px 0 14px; }
+.cook-card { display: flex; align-items: center; gap: 18px; padding: 8px 18px; margin-bottom: 12px; background: #f3e4c6; border-radius: 10px; text-align: left; height: 160px; }
+.cook-card > img { width: 140px; flex: none; }
+.cook-card.new > img { opacity: .7; }
+.cook-card b { font-size: 32px; line-height: 1; color: var(--brown); margin-right: 14px; }
+.break .cook-card small { font-size: 22px; }
+.choices { display: flex; gap: 10px; margin-top: 10px; }
+.choices button, .cook-card .buy { height: 74px; min-width: 88px; padding: 2px 10px; background: var(--paper); border-radius: 10px; box-shadow: var(--lift); font-size: 25px; }
+.choices img { width: 66px; margin: 0 auto; }
+.choices [aria-pressed='true'] { background: var(--green); }
+.choices button:disabled, .cook-card .buy:disabled { opacity: .4; box-shadow: none; }
+.cook-card .buy { display: block; height: 54px; margin-top: 12px; padding: 2px 20px; background: var(--gold); }
+.cooks-panel ul { text-align: left; padding-left: 24px; font-size: 23px; float: left; }
+.cooks-panel li b { color: var(--red); }
+.cooks-panel .big { float: right; margin-top: 14px; }

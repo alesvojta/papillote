@@ -1,10 +1,10 @@
-import { PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
+import { COOKS, PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
 import { emergencyPrice, type Save } from '../game/save'
 import { isBusy, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
 import { t } from '../i18n/cs'
 import { music } from '../music/player'
 import type { DuoShift, Halt, Person } from '../net/protocol'
-import { audioIcon, awningArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
+import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, escapeHtml, img, Keyed, place } from './dom'
 import { money } from './money'
@@ -27,6 +27,8 @@ const DUO_ROOM: Room = {
   plate: slot => ({ x: 320 + slot * 88, y: 605 }),
   bin: { x: 558, y: 558, w: 88, h: 96 }, binMark: { x: 634, y: 574 },
 }
+/** Hired cooks stand at the stove, out of the player's way. */
+const COOK_SPOTS = [{ x: 190, y: 424 }, { x: 190, y: 552 }]
 const at = (b: Box) => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
 
 export class ShiftView {
@@ -73,6 +75,8 @@ export class ShiftView {
           style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">
           ${img(itemArt(s))}<b></b><small>${money(emergencyPrice(s))}</small></button>`).join('')}</div>
       <div class="plates"></div>
+      ${this.shift.cooks.map(c => `<div class="hired" style="left:${COOK_SPOTS[c.who].x}px;top:${COOK_SPOTS[c.who].y}px">
+        <div class="body">${img(cookArt(c.who))}</div><div class="job">${img(dishArt(c.recipe))}<div class="bar"><i></i></div></div></div>`).join('')}
       <div class="figures">${people.map((p, i) => `<div class="player who${i}"><div class="body">${img(playerArt(p.look))}</div><div class="hands"></div>${
         duo ? `<div class="name">${escapeHtml(p.name)}</div>` : ''}</div>`).join('')}</div>
       ${duo ? `<div class="mate who${1 - this.me}"><div class="face">${img(playerArt(people[1 - this.me].look))}</div><div class="dish"></div><span>${
@@ -126,7 +130,7 @@ export class ShiftView {
       const mark = step >= 0 ? String(step + 1) : ready ? '✓' : ''
       const badge = node.querySelector('em')!
       if (badge.textContent !== mark) { badge.textContent = mark; badge.className = mark === '✓' ? 'ready' : '' }
-      if (this.duo) this.showCook(node, o)
+      this.showCook(node, o)
     })
     this.plates = new Keyed(this.q('.plates'), p => p.id, p => {
       const node = el('plate', img(dishArt(p.recipe)), 'button')
@@ -307,6 +311,12 @@ export class ShiftView {
       node.classList.toggle('boosted', s.espresso > 0)
       place(node, p.at.x, p.at.y)
     })
+    this.root.querySelectorAll<HTMLElement>('.hired').forEach((node, i) => {
+      const { dish } = s.cooks[i]
+      node.classList.toggle('working', !!dish && !this.halted)
+      node.classList.toggle('idle', !dish)
+      if (dish) node.querySelector<HTMLElement>('.bar i')!.style.transform = `scaleX(${1 - dish.left / COOKS.seconds})`
+    })
     if (this.duo) this.showMate(s.players[1 - this.me])
 
     const sec = Math.ceil(s.timeLeft)
@@ -367,15 +377,15 @@ export class ShiftView {
     node.dataset.dish = recipe ?? ''
     node.innerHTML = recipe ? img(dishArt(recipe)) : ''
   }
-  /** Marks an order the other player is cooking or going to cook. */
+  /** Marks an order that a hired cook is making, or that the other player is making or going to. */
   private showCook(node: HTMLElement, o: Order) {
-    const mate = 1 - this.me, p = this.shift.players[mate]
-    const on = p.table?.order === o.id || p.queue.some(q => q.kind === 'table' && q.order === o.id)
+    const hired = this.shift.cooks.find(c => c.dish?.order === o.id), mate = 1 - this.me, p = this.shift.players[mate]
+    const on = !!hired || p?.table?.order === o.id || !!p?.queue.some(q => q.kind === 'table' && q.order === o.id)
     if (node.classList.contains('cooking') === on) return
     node.classList.toggle('cooking', on)
     if (!on) return node.querySelector('.cook')?.remove()
-    const { name, look } = this.duo!.people[mate]
-    node.append(el(`cook who${mate}`, `<u>${img(playerArt(look))}</u>${t.duo.cooks(escapeHtml(name))}`))
+    const [face, name] = hired ? [cookArt(hired.who), t.cooks.names[hired.who]] : [playerArt(this.duo!.people[mate].look), escapeHtml(this.duo!.people[mate].name)]
+    node.append(el(`cook ${hired ? '' : `who${mate}`}`, `<u>${img(face)}</u>${t.duo.cooks(name)}`))
   }
   private setText(node: Element, text: string) {
     if (node.textContent !== text) node.textContent = text
@@ -428,6 +438,7 @@ export class ShiftView {
     o.hidden = false
     o.innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
       ${row(t.summary.served, stats.served)}${row(t.summary.lost, stats.lost)}${row(t.summary.ruined, stats.ruined)}
+      ${this.shift.cooks.length ? row(t.cooks.share, this.shift.cooks.reduce((n, c) => n + c.cooked, 0)) : ''}
       ${row(t.summary.earned, money(stats.earned), 'line')}
       ${stats.bonus ? row(t.summary.bonus, money(stats.bonus), 'sub') : ''}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}

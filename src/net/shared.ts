@@ -47,6 +47,7 @@ export function readPerson(x: any, seat: number): Person {
 export function readCopy(x: any): Copy | null {
   const save = parseSave(JSON.stringify(x?.save ?? null))
   if (!save) return null
+  save.cooks = []
   const tiers = [0, 1].map(i => {
     const own: Tiers = {}
     for (const r of RECIPE_IDS) {

@@ -25,7 +25,7 @@ npm run build    # statické soubory do dist/
 - `src/net`: hra ve dvou. Směnu počítá prohlížeč jednoho hráče (`hostShift.ts`), druhý ji sleduje a posílá příkazy (`guestShift.ts`). První spojení je v `pairing.ts`, společná přestávka v `duoBreak.ts` a střídání směn a přestávek v `session.ts`.
 - `relay`: prostředník na Cloudflare, který mezi nimi předává zprávy. Doma ho spustí `npm install && npm run dev` v této složce. `npm run deploy` ho nahraje na Cloudflare. Stránky, ze kterých se smí hrát, patří do `GAME_HOSTS` ve `wrangler.jsonc`, adresa prostředníka do `src/net/relay.ts`.
 - `src/i18n`: texty.
-- `test/balance.test.ts`: simulovaný hráč odehraje 15 směn a hlídá tempo postupu.
+- `test/balance.test.ts`: simulovaný hráč odehraje 25 směn a hlídá tempo postupu i to, že se vyplatí najmout kuchaře.
 - `GLOSSARY.md`: pojmy, které v projektu používáme.
 
 Vizuální prototypy jsou ve větvi `prototype/visual-styles`. Ukázky, ze kterých se vybírala hudba, jsou ve větvi `prototype/music`.

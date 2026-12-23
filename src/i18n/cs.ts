@@ -47,6 +47,13 @@ export const t = {
     title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
     sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',
   },
+  cooks: {
+    title: 'Kuchaři', names: ['Vendy', 'Saša'], hire: 'Najmout', hired: (name: string) => `${name} nastupuje do kuchyně.`,
+    about: 'Vaří sami, když si jejich jídlo někdo objedná. Talíř odneseš ty.',
+    rules: ['S každým kuchařem chodí <b>víc hostů</b>.', 'Vaří pomaleji než ty a <b>za základní cenu</b>.', 'Berou <b>suroviny z tvých zásob</b>.'],
+    price: 'Platí se jen jednou.', dayOff: 'Volno', resting: 'má volno', cooking: (dish: string) => `vaří: ${dish}`, later: (name: string) => `Nejdřív najmi: ${name}`,
+    busy: (name: string) => `Tohle vaří ${name}`, share: 'Uvařili kuchaři',
+  },
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {
     1: 's receptem, pořadí je jedno',

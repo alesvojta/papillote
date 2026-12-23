@@ -4,13 +4,13 @@
  */
 import { POWERUPS, RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
 import {
-  buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, menuOf, portions, rescue, toggleLoadout, toggleMenu, type Save,
+  assignCook, buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleLoadout, toggleMenu, type Save,
 } from './save'
 
 /** Portions bought at once. */
 export const PACK = 5
 
-export type BreakAction =
+export type SharedAction =
   | { do: 'stock'; stock: StockId; count: number }
   | { do: 'portions' | 'recipe' | 'menu'; recipe: RecipeId }
   | { do: 'powerup' | 'loadout'; power: PowerupId }
@@ -18,6 +18,10 @@ export type BreakAction =
   | { do: 'record'; record: RecordId }
   | { do: 'play'; record: RecordId | 'mix' }
   | { do: 'tier'; recipe: RecipeId; tier: Tier }
+/** Cooks stand in for a second player, so a game for two has none. */
+export type SoloAction = { do: 'hire' } | { do: 'assign'; cook: number; recipe: RecipeId | null }
+export type BreakAction = SharedAction | SoloAction
+export const isShared = (a: BreakAction): a is SharedAction => a.do !== 'hire' && a.do !== 'assign'
 
 export type Tiers = Partial<Record<RecipeId, Tier>>
 
@@ -33,6 +37,8 @@ export function readAction(x: any): BreakAction | null {
     case 'record': return has(RECORDS, x.record) ? { do: 'record', record: x.record } : null
     case 'play': return x.record === 'mix' || has(RECORDS, x.record) ? { do: 'play', record: x.record } : null
     case 'tier': return has(RECIPES, x.recipe) && TIERS.includes(x.tier) ? { do: 'tier', recipe: x.recipe, tier: x.tier } : null
+    case 'hire': return { do: 'hire' }
+    case 'assign': return Number.isInteger(x.cook) && (x.recipe === 'off' || has(RECIPES, x.recipe)) ? { do: 'assign', cook: x.cook, recipe: x.recipe === 'off' ? null : x.recipe } : null
     default: return null
   }
 }
@@ -49,6 +55,8 @@ export function applyAction(s: Save, a: BreakAction, tiers?: Tiers): boolean {
     case 'upgrade': return buyUpgrade(s, a.upgrade)
     case 'record': return buyRecord(s, a.record)
     case 'play': return chooseRecord(s, a.record)
+    case 'hire': return hireCook(s)
+    case 'assign': return assignCook(s, a.cook, a.recipe)
     case 'tier':
       if (!tiers) return chooseTier(s, a.recipe, a.tier)
       if (!s.recipes[a.recipe].owned || a.tier > s.recipes[a.recipe].unlocked) return false

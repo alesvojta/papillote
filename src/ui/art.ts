@@ -126,6 +126,19 @@ function player(look: Look): Layer[] {
   ]
 }
 
+/** A hired cook: the same paper people, in a white coat and a tall hat. */
+const COOK_FACES: [skin: string, hair: string, scarf: string][] = [['#f0b98f', '#a34a2a', '#c9604b'], ['#9a6240', '#2b2026', '#5b8fc0']]
+function cook([skin, hair, scarf]: (typeof COOK_FACES)[number]): Layer[] {
+  return [
+    [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'],
+    ['M-28 44Q-32 8 0 8Q32 8 28 44Z', '#fffaf0'], [e(-8, 26, 2.5) + e(8, 26, 2.5) + e(-8, 35, 2.5) + e(8, 35, 2.5), '#a89a84', 1],
+    [e(0, -4, 24, 22), skin], ['M-16 14Q0 22 16 14L18 20Q0 29-18 20Z', scarf],
+    ['M-25-4Q-28-20 0-18Q28-20 25-4Q14-12 0-11Q-14-12-25-4Z', hair],
+    ['M-22-30Q-40-34-31-47Q-24-57-11-52Q0-62 11-52Q24-57 31-47Q40-34 22-30Z', '#fffdf6'], ['M-22-32H22V-16Q0-22-22-16Z', '#f1e8d6'],
+    [e(-8, 0, 3, 4) + e(8, 0, 3, 4), '#33202a', 1], [e(-15, 8, 4, 3) + e(15, 8, 4, 3), '#f08a78', 1],
+  ]
+}
+
 const SHADOW = `<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>`
 
 /** Pulls colours toward warm paper. */
@@ -155,6 +168,7 @@ export const audioIcon = (channel: 'music' | 'effects') => `<svg viewBox="0 0 24
   ? 'M9 4L20 2V16A3.5 3 0 1 1 18 13.4V7L11 8.3V18.5A3.5 3 0 1 1 9 15.9Z' : 'M3 9H7L13 4V20L7 15H3ZM15.5 8.5Q18 12 15.5 15.5L17 16.7Q20.5 12 17 7.3Z'}"/></svg>`
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
+export const cookArt = (who: number) => sprite(`cook${who}`, cook(COOK_FACES[who]))
 
 /** Room positions shared by the painted background and the clickable areas. */
 const CRATES = [
@@ -190,12 +204,12 @@ const binArt = (r: Rect, x: number, y: number) =>
   `<path d="M${x + 6} ${y + 18}H${x + 62}L${x + 55} ${y + 78}H${x + 13}Z" fill="#7d8a86" filter="url(#s)"/>` + r(x, y + 8, 68, 13, '#94a19c', 6) + r(x + 24, y, 20, 9, '#94a19c', 4)
 
 function soloFurniture(r: Rect): string {
-  // Stove and fridge
+  // Fridge, and a stove with a burner for each hired cook
   let b = r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
-  for (const [y, c] of [[295, '#c9604b'], [395, '#dfa050']] as const) {
+  for (const [y, c] of [[430, '#c9604b'], [555, '#dfa050']] as const) {
     b += r(46, y - 40, 86, 80, '#4f4a50', 8) + `<circle cx="89" cy="${y}" r="27" fill="#7b747a"/><circle cx="89" cy="${y}" r="17" fill="${c}"/>`
   }
-  b += r(42, 465, 94, 130, '#a9c8c6', 10) + r(54, 478, 70, 104, '#7ba6a8', 8)
+  b += r(42, 254, 94, 118, '#a9c8c6', 10) + r(54, 266, 70, 94, '#7ba6a8', 8)
   b += binArt(r, 170, 274)
   // Counter with chopping board
   b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
