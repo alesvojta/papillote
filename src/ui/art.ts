@@ -1,5 +1,6 @@
 /** Paper cut-out artwork. Every sprite becomes one cached SVG image, so moving it is cheap on tablets. */
 import type { ItemId, RecipeId, StockId } from '../game/content'
+import type { Look } from '../game/save'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
 type Layer = [d: string, colour: string, flat?: 1]
@@ -68,13 +69,27 @@ function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
     [e(-8, -3, 3, 4) + e(8, -3, 3, 4), '#33202a', 1], [e(-15, 5, 4, 3) + e(15, 5, 4, 3), '#f08a78', 1],
   ]
 }
-const PLAYER: Layer[] = [
-  [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'],
-  ['M-28 44Q-32 8 0 8Q32 8 28 44Z', '#3f7f8a'], ['M-15 14H15L20 44H-20Z', '#fffaf0'],
-  [e(0, -6, 24, 22), '#f3bf95'], ['M-25-5Q-28-22 0-20Q28-22 25-5Q14-14 0-13Q-14-14-25-5Z', '#6b3a26'],
-  ['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', '#c9604b'], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1],
-  [e(-8, -2, 3, 4) + e(8, -2, 3, 4), '#33202a', 1], [e(-15, 6, 4, 3) + e(15, 6, 4, 3), '#f08a78', 1],
-]
+/** Options for dressing the player character. */
+export const LOOKS: Record<keyof Look, string[]> = {
+  skin: ['#f3bf95', '#f9d9bd', '#d99a6c', '#a86b47', '#75482f'],
+  hair: ['#6b3a26', '#2b2026', '#e0a03c', '#b5502c', '#b9b2ac'],
+  cut: ['short', 'long', 'bun'],
+  scarf: ['#c9604b', '#dfb04e', '#6fa35a', '#5b8fc0', '#a96bb0'],
+  shirt: ['#3f7f8a', '#c4688c', '#6f8f4e', '#4d5d8f', '#d98a3a'],
+}
+function player(look: Look): Layer[] {
+  const of = (k: keyof Look) => LOOKS[k][look[k] % LOOKS[k].length]
+  const hair = of('hair'), cut = of('cut')
+  return [
+    ...(cut === 'long' ? [['M-27-14Q-34 14-29 26Q0 34 29 26Q34 14 27-14Z', hair] as Layer] : []),
+    ...(cut === 'bun' ? [[e(-27, 2, 9, 11) + e(27, 2, 9, 11), hair] as Layer] : []),
+    [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'],
+    ['M-28 44Q-32 8 0 8Q32 8 28 44Z', of('shirt')], ['M-15 14H15L20 44H-20Z', '#fffaf0'],
+    [e(0, -6, 24, 22), of('skin')], ['M-25-5Q-28-22 0-20Q28-22 25-5Q14-14 0-13Q-14-14-25-5Z', hair],
+    ['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', of('scarf')], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1],
+    [e(-8, -2, 3, 4) + e(8, -2, 3, 4), '#33202a', 1], [e(-15, 6, 4, 3) + e(15, 6, 4, 3), '#f08a78', 1],
+  ]
+}
 
 const SHADOW = `<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>`
 
@@ -98,7 +113,7 @@ function sprite(key: string, layers: Layer[]): string {
 export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
 export const dishArt = (id: RecipeId) => sprite(`dish_${id}`, ART[`dish_${id}`])
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
-export const playerArt = () => sprite('player', PLAYER)
+export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 
 /** Room positions shared by the painted background and the clickable areas. */
 export const CRATE = { x: 676, y: 282, w: 86, h: 74, gapX: 94, gapY: 82, columns: 3 }

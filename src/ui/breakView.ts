@@ -3,7 +3,7 @@ import {
   buyPortions, buyRecipe, buyStock, buyUpgrade, chooseTier, menuOf, portionCost, portions, rescue, toggleMenu, upgradePrice, type Save,
 } from '../game/save'
 import { t } from '../i18n/cs'
-import { dishArt, itemArt } from './art'
+import { dishArt, itemArt, playerArt } from './art'
 import { el, img } from './dom'
 import { money } from './money'
 import { sound, unlock } from './sound'
@@ -15,7 +15,7 @@ export class BreakView {
   readonly root = el('break')
   private notice = ''
 
-  constructor(private save: Save, private onChange: () => void, private onOpen: () => void) {
+  constructor(private save: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void) {
     const gift = rescue(save)
     if (gift) { this.notice = t.break.rescue(money(gift)); onChange() }
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
@@ -36,6 +36,7 @@ export class BreakView {
       this.render()
       return
     }
+    if (d.do === 'title') { sound.page(); this.onTitle(); return }
     const buying: Partial<Record<string, () => boolean>> = {
       stock: () => buyStock(s, d.stock as StockId, Number(d.count)),
       portions: () => buyPortions(s, r, PACK),
@@ -61,7 +62,7 @@ export class BreakView {
     const poor = (price: number) => (s.coins < price ? 'disabled' : '')
     const needed = STOCK_IDS.filter(i => RECIPE_IDS.some(r => s.recipes[r].owned && portionOf(r).includes(i)))
     this.root.innerHTML = `
-      <header><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
         <p>${this.notice}</p><div class="coins">${money(s.coins)}</div>
         <button class="big" data-do="open">${t.break.open}</button></header>
       <section class="menu"><h2>${t.break.menu}</h2>${RECIPE_IDS.map(r => this.recipe(r, poor)).join('')}</section>

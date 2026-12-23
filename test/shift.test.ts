@@ -141,6 +141,13 @@ describe('save', () => {
     const old = { ...newSave(), version: 2, coins: 1400 }
     expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 3, coins: 100 })
   })
+  it('cleans up a tampered file', () => {
+    const bad = { ...newSave(), coins: 5, look: { skin: '<b>' }, stock: { bun: 'x' }, recipes: { burger: { onMenu: false, tier: 9, unlocked: 2 }, fries: {} } }
+    const save = parseSave(JSON.stringify(bad))!
+    expect(save.look.skin).toBe(0)
+    expect(save.stock.bun).toBe(0)
+    expect(save.recipes.burger).toMatchObject({ onMenu: true, tier: 2 })
+  })
   it('survives a round trip and rejects junk', () => {
     const save = newSave()
     save.coins = 500

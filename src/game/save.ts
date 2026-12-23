@@ -1,5 +1,5 @@
 import {
-  PACE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADES,
+  PACE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type RecipeId, type StockId, type Tier, type UpgradeId,
 } from './content'
 
@@ -13,8 +13,12 @@ export interface RecipeProgress {
   /** Dishes cooked at the highest unlocked tier. */
   progress: number
 }
+/** How the player character looks: an index into each list of options. */
+export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number }
 export interface Save {
   version: 3
+  name: string
+  look: Look
   coins: number
   shifts: number
   stock: Record<StockId, number>
@@ -26,7 +30,7 @@ export function newSave(): Save {
   const stock = Object.fromEntries(STOCK_IDS.map(s => [s, 0])) as Save['stock']
   for (const r of ['burger', 'fries'] as const) for (const s of portionOf(r)) stock[s] += 5
   return {
-    version: 3, coins: 30, shifts: 0, stock,
+    version: 3, name: '', look: { skin: 0, hair: 0, cut: 0, scarf: 0, shirt: 0 }, coins: 30, shifts: 0, stock,
     recipes: Object.fromEntries(RECIPE_IDS.map(r => {
       const owned = RECIPES[r].cost === 0
       return [r, { owned, onMenu: owned, tier: 1, unlocked: 1, progress: 0 }]
@@ -39,6 +43,8 @@ export function newSave(): Save {
 
 export const menuOf = (s: Save) => RECIPE_IDS.filter(r => s.recipes[r].owned && s.recipes[r].onMenu)
 export const portions = (s: Save, r: RecipeId) => Math.min(...portionOf(r).map(i => s.stock[i]))
+/** Stars earned across all known recipes. */
+export const starCount = (s: Save) => RECIPE_IDS.reduce((n, r) => n + (s.recipes[r].owned ? s.recipes[r].unlocked : 0), 0)
 export const portionCost = (r: RecipeId) => portionOf(r).reduce((sum, i) => sum + STOCK_PRICE[i], 0)
 export const emergencyPrice = (i: StockId) => STOCK_PRICE[i] * PACE.emergencyMarkup
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
@@ -108,20 +114,35 @@ export function rescue(s: Save): number {
 /** Version 2 briefly used Czech crowns, about 14 to a coin. */
 const CROWNS_PER_COIN = 14
 
-/** Accepts only a save this version understands. */
+/** A whole number within bounds, whatever the file contained. */
+function int(value: unknown, fallback: number, max = 1e9, min = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : fallback
+}
+
+/** Reads a save field by field, since it may come from an older version or an imported file. */
 export function parseSave(json: string | null): Save | null {
   if (!json) return null
   try {
-    const raw = JSON.parse(json) as Omit<Partial<Save>, 'version'> & { version?: number }
-    if (![1, 2, 3].includes(raw.version!) || typeof raw.coins !== 'number') return null
-    const coins = raw.version === 2 ? Math.round(raw.coins / CROWNS_PER_COIN) : raw.coins
-    // Fill in content added since the save was written.
-    const base = newSave()
-    const recipes = { ...base.recipes }
-    for (const r of RECIPE_IDS) recipes[r] = { ...recipes[r], ...raw.recipes?.[r] }
-    const stock = { ...base.stock }
-    for (const i of STOCK_IDS) stock[i] = raw.stock?.[i] ?? 0
-    return { ...base, ...raw, version: 3, coins, recipes, stock, upgrades: { ...base.upgrades, ...raw.upgrades } }
+    const raw = JSON.parse(json)
+    if (![1, 2, 3].includes(raw?.version) || typeof raw.coins !== 'number') return null
+    const s = newSave()
+    s.name = typeof raw.name === 'string' ? raw.name.slice(0, 14) : ''
+    s.coins = int(raw.version === 2 ? Math.round(raw.coins / CROWNS_PER_COIN) : raw.coins, 0)
+    s.shifts = int(raw.shifts, 0)
+    for (const k of Object.keys(s.look) as (keyof Look)[]) s.look[k] = int(raw.look?.[k], 0, 20)
+    for (const i of STOCK_IDS) s.stock[i] = int(raw.stock?.[i], 0)
+    for (const u of UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, UPGRADES[u].length)
+    for (const r of RECIPE_IDS) {
+      const p = s.recipes[r], q = raw.recipes?.[r]
+      if (!q) continue
+      p.owned = p.owned || q.owned === true
+      p.onMenu = p.owned && q.onMenu === true
+      p.unlocked = int(q.unlocked, 1, 4, 1) as Tier
+      p.tier = int(q.tier, 1, p.unlocked, 1) as Tier
+      p.progress = int(q.progress, 0)
+    }
+    if (menuOf(s).length === 0) s.recipes.burger.onMenu = true
+    return s
   } catch {
     return null
   }

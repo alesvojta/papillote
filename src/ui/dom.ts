@@ -5,6 +5,8 @@ export function el(className: string, html = '', tag = 'div'): HTMLElement {
   return node
 }
 
+export const escapeHtml = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+
 export const img = (src: string, className = '') => `<img src="${src}" class="${className}" alt="" draggable="false">`
 export const place = (node: HTMLElement, x: number, y: number, extra = '') => {
   node.style.transform = `translate(${x}px, ${y}px) ${extra}`

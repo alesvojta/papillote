@@ -1,16 +1,14 @@
 import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import './style.css'
-import { newSave, parseSave, type Save } from './game/save'
-import { t } from './i18n/cs'
-import { dishArt, grainArt } from './ui/art'
+import type { Save } from './game/save'
+import { storeSlot, type Slot } from './slots'
+import { grainArt } from './ui/art'
 import { BreakView } from './ui/breakView'
 import { el, img } from './ui/dom'
 import { ShiftView } from './ui/shiftView'
-import { sound, unlock } from './ui/sound'
+import { TitleView } from './ui/titleView'
 
-// The key names a slot already, so more save slots can be added later.
-const SAVE_KEY = 'undercooked.save.1'
 const stage = document.getElementById('stage')!
 const screen = el('screen')
 stage.append(screen, el('grain', img(grainArt())))
@@ -25,10 +23,6 @@ function fit() {
 new ResizeObserver(fit).observe(frame)
 fit()
 
-const stored = parseSave(localStorage.getItem(SAVE_KEY))
-let save: Save = stored ?? newSave()
-const persist = () => localStorage.setItem(SAVE_KEY, JSON.stringify(save))
-
 let current: { root: HTMLElement; destroy(): void; frame?(dt: number): void } | null = null
 function show(view: NonNullable<typeof current>) {
   current?.destroy()
@@ -36,30 +30,16 @@ function show(view: NonNullable<typeof current>) {
   screen.append(view.root)
 }
 
-function showBreak() {
-  show(new BreakView(save, persist, showShift))
-}
-function showShift() {
-  persist()
-  // Saved again only after the shift, so a reload simply returns to the break before it.
-  show(new ShiftView(save, () => { persist(); showBreak() }))
-}
 function showTitle() {
-  const root = el('title', `<div class="card">
-    <h1>Undercooked</h1><p>${t.title.tagline}</p>
-    <ol>${t.title.how.map(h => `<li>${h}</li>`).join('')}</ol>
-    <button class="big" data-do="start">${stored ? t.title.resume : t.title.start}</button>
-    ${stored ? `<button class="plain" data-do="reset">${t.title.reset}</button>` : ''}
-    </div>${img(dishArt('cheeseburger'), 'hero')}`)
-  root.addEventListener('click', e => {
-    const what = (e.target as HTMLElement).closest<HTMLElement>('[data-do]')?.dataset.do
-    if (!what || (what === 'reset' && !confirm(t.title.confirmReset))) return
-    if (what === 'reset') { save = newSave(); persist() }
-    unlock()
-    sound.page()
-    showBreak()
-  })
-  show({ root, destroy: () => root.remove() })
+  show(new TitleView(showBreak))
+}
+function showBreak(slot: Slot, save: Save) {
+  show(new BreakView(save, () => storeSlot(slot, save), () => showShift(slot, save), showTitle))
+}
+function showShift(slot: Slot, save: Save) {
+  storeSlot(slot, save)
+  // Saved again only after the shift, so a reload simply returns to the break before it.
+  show(new ShiftView(save, () => { storeSlot(slot, save); showBreak(slot, save) }))
 }
 showTitle()
 

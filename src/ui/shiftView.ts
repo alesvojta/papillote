@@ -46,7 +46,7 @@ export class ShiftView {
           style="left:${CRATE.x + (i % CRATE.columns) * CRATE.gapX}px;top:${CRATE.y + Math.floor(i / CRATE.columns) * CRATE.gapY}px;width:${CRATE.w}px;height:${CRATE.h}px">
           ${img(itemArt(s))}<b></b><small>${money(emergencyPrice(s))}</small></button>`).join('')}</div>
       <div class="plates"></div>
-      <div class="player"><div class="body">${img(playerArt())}</div><div class="hands"></div></div>
+      <div class="player"><div class="body">${img(playerArt(save.look))}</div><div class="hands"></div></div>
       <div class="marks"></div>
       <div class="note"></div>
       <div class="book-slot"></div>
