@@ -16,6 +16,10 @@ _Avoid_: Obchod, menu, pauza
 Požadavek jednoho zákazníka na jedno jídlo s omezenou trpělivostí.
 _Avoid_: Úkol, zakázka
 
+**Rychlý bonus** (Quick bonus):
+Příplatek za objednávku vydanou krátce po jejím přijetí. Po uplynutí lhůty platí zákazník standardní cenu.
+_Avoid_: Spropitné, tip
+
 **Recept** (Recipe):
 Kombinace surovin, ze které vznikne konkrétní jídlo. Na pořadí surovin zpravidla nezáleží.
 _Avoid_: Kombinace, návod

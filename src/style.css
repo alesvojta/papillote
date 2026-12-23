@@ -27,6 +27,7 @@ h1, h2, b { font-weight: 400; }
 .round.off { opacity: .45; text-decoration: line-through; }
 .bar { height: 12px; border-radius: 6px; background: #e0cfae; overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 6px; background: var(--green); transform-origin: 0 0; }
+.bar i.gold { background: #e3a81c; }
 .bar i.mid { background: var(--amber); }
 .bar i.low { background: var(--red); }
 .card { background: var(--paper); padding: 34px 48px; border-radius: 10px; box-shadow: 4px 10px 24px #2b1a1077; text-align: center; }
@@ -100,6 +101,12 @@ h1, h2, b { font-weight: 400; }
 .slip em { position: absolute; right: -10px; top: -8px; min-width: 34px; height: 34px; border-radius: 50%; line-height: 34px; font-style: normal; background: #2f4a52; color: var(--paper); }
 .slip em:empty { display: none; }
 .slip em.ready { background: var(--green); }
+.slip .bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--bonus-end) * 100%); width: 3px; background: var(--brown); display: none; }
+.slip.bonus .bar::after { display: block; }
+.slip.bonus { background: #fff0bd; box-shadow: 0 0 0 3px var(--gold), var(--lift); }
+.slip strong { display: none; position: absolute; left: -14px; top: 10px; padding: 2px 9px; border-radius: 6px; background: var(--gold); font-weight: 400; box-shadow: var(--lift); transform: rotate(-6deg); }
+.slip.bonus strong { display: block; }
+.float small { display: block; font-size: 24px; color: var(--gold); }
 .slip.angry { animation: nag .4s infinite; }
 @keyframes pin { from { transform: translateY(-40px) rotate(8deg); opacity: 0; } }
 @keyframes nag { 25% { transform: rotate(calc(var(--tilt) - 1.5deg)); } 75% { transform: rotate(calc(var(--tilt) + 1.5deg)); } }
@@ -155,6 +162,7 @@ h1, h2, b { font-weight: 400; }
 .receipt { width: 480px; }
 .receipt > div { display: flex; justify-content: space-between; font-size: 27px; padding: 5px 0; }
 .receipt .line { border-top: 2px dashed #c8b48c; margin-top: 8px; padding-top: 12px; }
+.receipt .sub { font-size: 22px; padding-top: 0; color: #a87a1c; }
 .receipt .total { font-size: 36px; color: var(--red); }
 .receipt p { color: #5d8543; margin-top: 8px; }
 
@@ -191,10 +199,11 @@ h1, h2, b { font-weight: 400; }
 .tier-info b { color: var(--red); }
 .row { display: flex; align-items: center; gap: 7px; height: 51px; border-top: 2px dashed #d9c49a; }
 .row img { width: 48px; }
-.row span { flex: 1; font-size: 24px; }
+.row span { flex: 1; font-size: 23px; }
 .row b { font-size: 28px; min-width: 34px; text-align: right; margin-right: 5px; }
 .row b.zero { color: var(--red); }
-.break .row button { width: 78px; padding: 2px; }
+.break .row button { width: 84px; padding: 2px; }
+.break .row button[data-count='5'] { width: 104px; }
 .row button small { margin-left: 5px; }
 .upgrade { display: flex; align-items: center; justify-content: space-between; border-top: 2px dashed #d9c49a; height: 108px; }
 .upgrade b, .upgrade small { display: block; }

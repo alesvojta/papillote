@@ -1,9 +1,9 @@
 /** Everything tunable lives here: ingredients, recipes, tiers, upgrades, shift pacing. */
 
-/** Ingredients the player buys. */
+/** Ingredients the player buys. Prices are per portion, in roughly real Czech crowns. */
 export const STOCK_PRICE = {
-  bun: 1, patty: 3, lettuce: 1, cheese: 2, tomato: 1, fish: 4,
-  onion: 1, sauce: 2, potato: 1, oil: 1, salt: 1,
+  bun: 12, patty: 45, lettuce: 6, cheese: 12, tomato: 8, fish: 55,
+  onion: 4, sauce: 10, potato: 10, oil: 5, salt: 1,
 } as const
 export type StockId = keyof typeof STOCK_PRICE
 export const STOCK_IDS = Object.keys(STOCK_PRICE) as StockId[]
@@ -32,10 +32,10 @@ export interface Recipe {
   cost: number
 }
 export const RECIPES: Record<RecipeId, Recipe> = {
-  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 13, cost: 0 },
-  fries: { steps: ['potato', 'oil', 'salt'], price: 8, cost: 0 },
-  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 22, cost: 180 },
-  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 27, cost: 480 },
+  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 189, cost: 0 },
+  fries: { steps: ['potato', 'oil', 'salt'], price: 79, cost: 0 },
+  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 269, cost: 2500 },
+  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 319, cost: 6500 },
 }
 export const RECIPE_IDS = Object.keys(RECIPES) as RecipeId[]
 
@@ -63,11 +63,11 @@ export const TIER: Record<Tier, {
 
 export type UpgradeId = 'boots' | 'tray' | 'clock' | 'stools' | 'seat'
 export const UPGRADES: Record<UpgradeId, number[]> = {
-  boots: [80, 220, 480],
-  clock: [90, 240, 520],
-  stools: [90, 240, 520],
-  tray: [350],
-  seat: [420],
+  boots: [1200, 3200, 7000],
+  clock: [1300, 3500, 7500],
+  stools: [1300, 3500, 7500],
+  tray: [5000],
+  seat: [6000],
 }
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 
@@ -78,6 +78,13 @@ export const PACE = {
   walkSpeed: 230,
   counterSlots: 3,
   tableSlots: 15,
+  /** Time to cook: a fixed start plus a share per ingredient. */
+  cookBase: 3,
+  cookPerStep: 1.3,
+  /** Orders served within this time pay extra; afterwards only the standard price. */
+  bonusBase: 6,
+  bonusPerStep: 2,
+  bonusShare: 0.3,
   mistakeSeconds: 2,
   peekSeconds: 2,
   swapEvery: 3.5,

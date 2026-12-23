@@ -9,7 +9,7 @@ import {
 import { walk, STAND, type Point } from './movement'
 import { addMastery, emergencyPrice, menuOf, portions, type Save } from './save'
 
-export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; seat: number; face: number }
+export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
 export interface TableItem { id: number; item: ItemId; slot: number; picked: boolean }
 export interface TableSession {
@@ -28,14 +28,14 @@ export type Target =
 export type Refusal = 'counterFull' | 'handsFull' | 'emptyHands' | 'notOrdered' | 'noMoney' | 'missing'
 export type GameEvent =
   | { type: 'orderIn' | 'orderLost'; order: Order }
-  | { type: 'served'; order: Order; plate: Plate; earned: number }
+  | { type: 'served'; order: Order; plate: Plate; earned: number; bonus: number }
   | { type: 'pick' | 'mistake' | 'swap' | 'ruined' | 'take' | 'binned' | 'closing' | 'end' }
   | { type: 'cooked'; plate: Plate }
   | { type: 'tierUp'; recipe: RecipeId; tier: Tier }
   | { type: 'bought'; stock: StockId; price: number }
   | { type: 'refused'; why: Refusal; missing?: StockId[] }
 
-export interface Stats { served: number; lost: number; ruined: number; earned: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
+export interface Stats { served: number; lost: number; ruined: number; earned: number; bonus: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
 
 const QUEUE_LIMIT = 6
 const sameTarget = (a: Target, b: Target) => JSON.stringify(a) === JSON.stringify(b)
@@ -52,7 +52,7 @@ export class Shift {
   choosing = false
   over = false
   readonly menu: RecipeId[]
-  readonly stats: Stats = { served: 0, lost: 0, ruined: 0, earned: 0, emergency: 0, tierUps: [] }
+  readonly stats: Stats = { served: 0, lost: 0, ruined: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
 
   private nextOrderIn = 1
   private ids = 0
@@ -100,7 +100,7 @@ export class Shift {
     for (const i of portionOf(recipe)) this.save.stock[i]--
     const { tier } = this.save.recipes[recipe]
     const steps = RECIPES[recipe].steps
-    const maxTime = (5 + steps.length * 1.9) * (1 + 0.15 * this.save.upgrades.clock)
+    const maxTime = (PACE.cookBase + steps.length * PACE.cookPerStep) * (1 + 0.15 * this.save.upgrades.clock)
     const slots = this.shuffle(Array.from({ length: PACE.tableSlots }, (_, i) => i))
     const items = this.shuffle([...steps, ...this.decoys(steps, tier)])
       .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false }))
@@ -171,7 +171,10 @@ export class Shift {
   }
 
   private tickOrders(dt: number) {
-    for (const o of this.orders) o.patience -= dt
+    for (const o of this.orders) {
+      o.patience -= dt
+      o.bonusLeft = Math.max(0, o.bonusLeft - dt)
+    }
     for (const order of this.orders.filter(o => o.patience <= 0)) {
       this.stats.lost++
       this.events.push({ type: 'orderLost', order })
@@ -188,7 +191,11 @@ export class Shift {
     const maxPatience = (34 + RECIPES[recipe].steps.length * 4) * (1 + 0.15 * this.save.upgrades.stools)
     const taken = this.orders.map(o => o.seat)
     const seat = Array.from({ length: this.seats }, (_, i) => i).find(i => !taken.includes(i))!
-    const order: Order = { id: ++this.ids, recipe, patience: maxPatience, maxPatience, seat, face: Math.floor(this.rng() * 6) }
+    const order: Order = {
+      id: ++this.ids, recipe, patience: maxPatience, maxPatience, seat,
+      bonusLeft: PACE.bonusBase + RECIPES[recipe].steps.length * PACE.bonusPerStep,
+      face: Math.floor(this.rng() * 6),
+    }
     this.orders.push(order)
     this.events.push({ type: 'orderIn', order })
   }
@@ -277,13 +284,14 @@ export class Shift {
     for (const plate of this.carrying) {
       const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
       if (!order) { kept.push(plate); continue }
-      const tip = Math.round(RECIPES[plate.recipe].price * 0.25 * (order.patience / order.maxPatience))
-      const earned = plate.pay + tip
+      const bonus = order.bonusLeft > 0 ? Math.round(plate.pay * PACE.bonusShare) : 0
+      const earned = plate.pay + bonus
       this.orders = this.orders.filter(o => o !== order)
       this.save.coins += earned
       this.stats.served++
       this.stats.earned += earned
-      this.events.push({ type: 'served', order, plate, earned })
+      this.stats.bonus += bonus
+      this.events.push({ type: 'served', order, plate, earned, bonus })
     }
     if (kept.length === this.carrying.length) this.refuse('notOrdered')
     this.carrying = kept

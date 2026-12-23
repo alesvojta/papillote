@@ -68,17 +68,19 @@ export class ShiftView {
       return node
     }, (node, o) => node.classList.toggle('angry', o.patience < 12))
     this.slips = new Keyed(this.q('.slips'), o => o.id, o => {
-      const node = el('slip', `${img(dishArt(o.recipe))}<span>${t.recipe[o.recipe]}</span><div class="bar"><i></i></div><em></em>`, 'button')
+      const node = el('slip', `${img(dishArt(o.recipe))}<span>${t.recipe[o.recipe]}</span><div class="bar"><i></i></div><em></em><strong>${t.shift.bonus}</strong>`, 'button')
       node.dataset.do = 'order'
       node.dataset.order = String(o.id)
       node.style.top = `${slipY(o.seat)}px`
+      node.style.setProperty('--bonus-end', String(1 - o.bonusLeft / o.maxPatience))
       node.style.setProperty('--tilt', `${[-2.5, 2, -1.5, 1.5][o.seat]}deg`)
       return node
     }, (node, o) => {
       const left = o.patience / o.maxPatience
       const bar = node.querySelector<HTMLElement>('.bar i')!
       bar.style.transform = `scaleX(${left})`
-      bar.className = left < 0.3 ? 'low' : left < 0.6 ? 'mid' : ''
+      node.classList.toggle('bonus', o.bonusLeft > 0)
+      bar.className = o.bonusLeft > 0 ? 'gold' : left < 0.3 ? 'low' : left < 0.6 ? 'mid' : ''
       node.classList.toggle('angry', o.patience < 12)
       const step = this.shift.queue.findIndex(q => q.kind === 'table' && q.order === o.id)
       const ready = [...this.shift.plates, ...this.shift.carrying].some(p => p.recipe === o.recipe)
@@ -186,7 +188,11 @@ export class ShiftView {
     switch (e.type) {
       case 'orderIn': sound.orderIn(); break
       case 'orderLost': sound.orderLost(); this.float('✗', SEAT_X[e.order.seat], 'bad'); break
-      case 'served': sound.served(); this.float(`+${t.money(e.earned)}`, SEAT_X[e.order.seat]); break
+      case 'served': 
+        sound.served()
+        if (e.bonus) sound.bonus()
+        this.float(`+${t.money(e.earned)}${e.bonus ? `<small>${t.shift.quick}</small>` : ''}`, SEAT_X[e.order.seat])
+        break
       case 'pick': sound.pick((this.shift.table?.picked.length ?? 6) - 1); break
       case 'mistake': sound.mistake(); break
       case 'swap': break
@@ -279,6 +285,7 @@ export class ShiftView {
     o.innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
       ${row(t.summary.served, stats.served)}${row(t.summary.lost, stats.lost)}${row(t.summary.ruined, stats.ruined)}
       ${row(t.summary.earned, t.money(stats.earned), 'line')}
+      ${stats.bonus ? row(t.summary.bonus, t.money(stats.bonus), 'sub') : ''}
       ${stats.emergency ? row(t.summary.emergency, `−${t.money(stats.emergency)}`) : ''}
       ${row(t.summary.total, t.money(stats.earned - stats.emergency), 'total')}
       ${stats.tierUps.map(u => `<p>★ ${t.shift.tierUp(t.recipe[u.recipe], t.tier[u.tier])}</p>`).join('')}

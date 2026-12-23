@@ -28,8 +28,25 @@ describe('shift', () => {
     s.send({ kind: 'pass' })
     const events = run(s, 3)
     expect(events.some(e => e.type === 'served')).toBe(true)
-    expect(save.coins).toBeGreaterThan(30 + 13)
+    expect(save.coins).toBeGreaterThanOrEqual(newSave().coins + RECIPES.burger.price)
     expect(s.carrying).toHaveLength(0)
+  })
+
+  it('pays the quick bonus only while it lasts', () => {
+    const earn = (wait: number) => {
+      const s = new Shift(only(newSave(), 'burger'), seeded(1))
+      run(s, 1.2 + wait)
+      s.cook('burger')
+      cookAll(s)
+      s.send({ kind: 'plate', id: s.plates[0].id })
+      s.send({ kind: 'pass' })
+      const served = run(s, 3).find(e => e.type === 'served')
+      return served?.type === 'served' ? served : null
+    }
+    const quick = earn(0)!, slow = earn(25)!
+    expect(quick.bonus).toBeGreaterThan(0)
+    expect(slow.bonus).toBe(0)
+    expect(slow.earned).toBe(slow.plate.pay)
   })
 
   it('takes any order at tier 1 but only the right one at tier 2', () => {
@@ -120,9 +137,13 @@ describe('save', () => {
     const save = only(newSave(), 'fries')
     expect(toggleMenu(save, 'fries')).toBe(false)
   })
+  it('converts money from the first version', () => {
+    const old = { ...newSave(), version: 1, coins: 100 }
+    expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 2, coins: 1400 })
+  })
   it('survives a round trip and rejects junk', () => {
     const save = newSave()
-    save.coins = 500
+    save.coins = 5000
     buyRecipe(save, 'cheeseburger')
     expect(parseSave(JSON.stringify(save))).toEqual(save)
     expect(parseSave('{oops')).toBeNull()

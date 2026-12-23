@@ -24,7 +24,7 @@ const refused: Record<Refusal, string> = {
 }
 
 export const t = {
-  money: (n: number) => `${n} Kč`,
+  money: (n: number) => `${n.toLocaleString('cs-CZ')}\u00a0Kč`,
   item, stock, recipe, upgrade, refused,
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {
@@ -39,6 +39,7 @@ export const t = {
       '<b>Klikni na lístek</b> s objednávkou. Dojdeš ke stolu a otevře se kuchařka.',
       '<b>Naklikej suroviny</b> podle receptu, než vyprší čas.',
       '<b>Klikni na hotový talíř</b> a potom <b>na výdej</b>. Kliknutí se řadí za sebe.',
+      '<b>Dokud je lístek zlatý</b>, dostaneš za jídlo o 30 % víc.',
       'Po směně nakup suroviny, recepty a vylepšení.',
     ],
     start: 'Začít vařit', resume: 'Pokračovat', reset: 'Nová hra',
@@ -54,7 +55,7 @@ export const t = {
     empty: 'Nejdřív nakup suroviny aspoň na jednu porci z menu.',
   },
   shift: {
-    pass: 'výdej', cook: 'vařit', bin: 'koš', closed: 'zavřeno', close: 'Zavřít podnik', what: 'Co uvaříme?',
+    bonus: '+30 %', quick: 'rychlovka!', pass: 'výdej', cook: 'vařit', bin: 'koš', closed: 'zavřeno', close: 'Zavřít podnik', what: 'Co uvaříme?',
     anyOrder: 'pořadí je jedno', inOrder: 'pozor na pořadí!', peek: 'Nakouknout', peekCost: 'bez bonusu',
     paused: 'Pauza', resume: 'Pokračovat', lastGuests: 'Dveře jsou zavřené, obsluž poslední hosty',
     tierUp: (r: string, tier: string) => `${r}: odemčeno „${tier}“`, ruined: 'Čas vypršel, suroviny jsou pryč',
@@ -62,6 +63,6 @@ export const t = {
   },
   summary: {
     title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla',
-    earned: 'Tržba', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',
+    earned: 'Tržba', bonus: 'z toho za rychlost', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',
   },
 }
