@@ -88,3 +88,21 @@
 .bistro-start b { color: var(--red); }
 .bistro-start .setups { display: flex; justify-content: center; gap: 20px; }
 .bistro-start small { display: block; font-size: 20px; }
+
+.bistro .ticket .out { color: #a8452f; }
+.bistro .missing { padding: 26px 24px; text-align: center; }
+.bistro .missing h3 { font-size: 36px; font-weight: 400; color: var(--red); }
+.bistro .missing div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 18px 0 24px; min-height: 124px; }
+.bistro .missing span { font-size: 26px; }
+.bistro .missing img { width: 86px; margin: 0 auto; }
+.bistro .missing p { margin-top: 18px; font-size: 24px; }
+
+/* The break: an evening colour instead of the burger bar's green. */
+.bistro-break { background: #6b2f3a; }
+.bistro-break .recipe.locked .dish img { filter: grayscale(.5); opacity: .7; }
+.bistro-break .recipe .needs { display: flex; gap: 2px; margin: 1px 0; }
+.bistro-break .recipe .needs img { width: 38px; }
+.break.bistro-break section .learn { background: var(--gold); padding: 2px 16px; }
+.bistro-break .picture { width: 312px; height: 225px; overflow: hidden; border-radius: 6px; margin-top: 4px; }
+.bistro-break .picture > div { position: relative; width: 1000px; height: 720px; transform: scale(.3125); transform-origin: 0 0; }
+.bistro-break .picture img { max-width: none; }

@@ -3,24 +3,33 @@ import type { ItemId } from '../game/content'
 
 export type BistroItem = ItemId | 'salmon' | 'lemon' | 'dill' | 'chicken' | 'zucchini' | 'pear' | 'honey'
 export type DishId = 'salmon' | 'vegetables' | 'chicken' | 'pear'
-/** `bake` = seconds in the oven; the differences are what makes serving a whole table at once a puzzle. */
-export const DISHES = {
-  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 30, bake: 11 },
-  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 30, bake: 8 },
-  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 40, bake: 16 },
-  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 24, bake: 7 },
-} as const satisfies Record<DishId, { steps: readonly BistroItem[]; price: number; bake: number }>
+/** Ingredients the bistro buys, in its own purse and stock. Those the burger bar has too cost the same there. */
+export const BISTRO_STOCK_PRICE = {
+  salmon: 5, lemon: 1, dill: 1, butter: 2,
+  zucchini: 2, tomato: 1, onion: 1, garlic: 1, oil: 1,
+  chicken: 5, mushroom: 2, potato: 1, salt: 1,
+  pear: 2, honey: 3, sugar: 1,
+} as const satisfies Partial<Record<BistroItem, number>>
+export type BistroStockId = keyof typeof BISTRO_STOCK_PRICE
+export const BISTRO_STOCK_IDS = Object.keys(BISTRO_STOCK_PRICE) as BistroStockId[]
+
+/**
+ * `bake` = seconds in the oven; the differences are what makes serving a whole table at once a puzzle.
+ * `cost` = coins to learn it; 0 = known from the start.
+ */
+export const DISHES: Record<DishId, { steps: BistroStockId[]; price: number; bake: number; cost: number }> = {
+  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 30, bake: 11, cost: 0 },
+  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 30, bake: 8, cost: 0 },
+  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 40, bake: 16, cost: 800 },
+  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 24, bake: 7, cost: 1600 },
+}
 /** Whether the item belongs to the dish. */
-export const uses = (d: DishId, item: BistroItem) => (DISHES[d].steps as readonly BistroItem[]).includes(item)
+export const uses = (d: DishId, item: BistroItem) => (DISHES[d].steps as BistroItem[]).includes(item)
 export const DISH_IDS = Object.keys(DISHES) as DishId[]
-/** Known from the start. */
-export const FIRST_DISHES: DishId[] = ['salmon', 'vegetables']
+export const FIRST_DISHES = DISH_IDS.filter(d => DISHES[d].cost === 0)
 /** Ordered only after the main course. */
 export const DESSERT: DishId = 'pear'
 
-/** Ingredients the bistro uses up. It never shares them with the burger bar, not even those both have. */
-export type BistroStockId = (typeof DISHES)[DishId]['steps'][number]
-export const BISTRO_STOCK_IDS = [...new Set(DISH_IDS.flatMap((d): readonly BistroStockId[] => DISHES[d].steps))]
 export const DECOYS: BistroItem[] = ['carrot', 'egg', 'apple', 'cheese', 'cabbage', 'strawberry', 'bacon', 'milk', 'vinegar', 'flour', 'lemon', 'tomato', 'mushroom', 'dill']
 
 /** How far the bistro has grown. */
@@ -32,13 +41,13 @@ export interface Setup {
 }
 export const START = { tables: 2, oven: 3, pass: 3, hands: 2 }
 
-/** Each level adds one table, one place in the oven, one on the pass or one plate for René. */
-export type BistroUpgradeId = 'table' | 'oven' | 'pass' | 'tray'
-export const BISTRO_UPGRADES: Record<BistroUpgradeId, { levels: number }> = {
-  table: { levels: 1 },
-  oven: { levels: 1 },
-  pass: { levels: 1 },
-  tray: { levels: 1 },
+/** Prices of the levels; each adds one place on the pass, one in the oven, one table or one plate for René. */
+export type BistroUpgradeId = 'pass' | 'oven' | 'table' | 'tray'
+export const BISTRO_UPGRADES: Record<BistroUpgradeId, number[]> = {
+  pass: [250],
+  oven: [500],
+  table: [1200],
+  tray: [2200],
 }
 export const BISTRO_UPGRADE_IDS = Object.keys(BISTRO_UPGRADES) as BistroUpgradeId[]
 
@@ -62,4 +71,5 @@ export const PACE = {
   dessertChance: 0.6,
   walkSpeed: 170,
   queue: 5,
+  emergencyMarkup: 3,
 }

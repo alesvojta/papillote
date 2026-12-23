@@ -1,7 +1,7 @@
 /** One shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
 import { walk, type Point } from '../game/movement'
-import { DECOYS, DISHES, PACE, uses, type BistroItem, type DishId, type Setup } from './content'
-import { setupOf, type BistroSave } from './save'
+import { DECOYS, DISHES, PACE, uses, type BistroItem, type BistroStockId, type DishId, type Setup } from './content'
+import { emergencyCost, setupOf, type BistroSave } from './save'
 
 /** One dish somebody ordered. */
 export interface Wish { id: number; dish: DishId; served: boolean }
@@ -21,13 +21,15 @@ export interface Parcel { id: number; dish: DishId; wish: number | null; baked: 
 export interface Packing {
   id: number; wish: number; dish: DishId; time: number; maxTime: number
   items: { id: number; item: BistroItem; slot: number; picked: boolean }[]
+  /** Ingredients that ran out. Until they are bought, nothing is laid out and the time stands still. */
+  missing: BistroStockId[]
 }
 export type Place = 'wanted' | 'queued' | 'packing' | 'board' | 'oven' | 'pass' | 'carried' | 'served'
 export type Doneness = 'raw' | 'done' | 'dry'
-export type Refusal = 'passFull' | 'notDone' | 'nothingReady' | 'nothingWanted'
+export type Refusal = 'passFull' | 'notDone' | 'nothingReady' | 'nothingWanted' | 'noMoney'
 export type BistroEvent =
   | { type: 'arrived' | 'lost'; party: Party }
-  | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'closing' | 'end' }
+  | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'bought' | 'closing' | 'end' }
   | { type: 'served'; party: Party; gold: boolean; whole: boolean }
   | { type: 'paid'; party: Party; sum: number }
   | { type: 'refused'; why: Refusal }
@@ -44,8 +46,9 @@ export class BistroShift {
   timeLeft = PACE.shiftLength
   over = false
   readonly setup: Setup
-  /** Earned so far; the purse gets it when the shift ends, so a shift left early changes nothing. */
+  /** Earned and spent so far. The save gets everything only when the shift ends, so an unfinished one changes nothing. */
   coins = 0
+  readonly stock: BistroSave['stock']
   parties: Party[] = []
   packing: Packing | null = null
   /** Dishes to pack next, in the order they were clicked. */
@@ -57,14 +60,17 @@ export class BistroShift {
   readonly rene = { at: { ...HOME }, carrying: [] as Parcel[], walking: false }
   /** Tables René was called for; null leaves the choice to him. */
   calls: (number | null)[] = []
-  readonly stats = { guests: 0, parties: 0, gold: 0, parts: 0, lost: 0, dry: 0, earned: 0, extra: 0 }
+  readonly stats = { guests: 0, parties: 0, gold: 0, parts: 0, lost: 0, dry: 0, earned: 0, extra: 0, emergency: 0 }
 
+  private readonly before: number
   private ids = 0
   private nextIn = 1
   private events: BistroEvent[] = []
 
   constructor(private save: BistroSave, private rng: () => number = Math.random) {
     this.setup = setupOf(save)
+    this.stock = { ...save.stock }
+    this.before = save.coins
     this.oven = Array(this.setup.oven).fill(null)
     this.pass = Array(this.setup.pass).fill(null)
   }
@@ -73,6 +79,8 @@ export class BistroShift {
     this.events = []
     return out
   }
+  /** Everything there is to spend right now. */
+  get purse() { return this.before + this.coins - this.stats.emergency }
   get closing() { return this.timeLeft <= 0 }
 
   partyOf(wish: number | null) { return this.parties.find(p => p.wishes.some(w => w.id === wish)) }
@@ -119,7 +127,23 @@ export class BistroShift {
     }
     return true
   }
-  stopPacking() { this.packing = null; this.queue = [] }
+  /** Closing the page of a dish that cannot be packed keeps the rest of the plan. */
+  stopPacking() {
+    if (!this.packing?.missing.length) this.queue = []
+    this.putBack()
+    this.startPacking()
+  }
+  /** Buys what the open dish lacks, for more than during the break. */
+  buyMissing() {
+    const p = this.packing
+    if (!p?.missing.length) return
+    const price = emergencyCost(p.missing)
+    if (this.purse < price) return this.refuse('noMoney')
+    this.stats.emergency += price
+    for (const i of p.missing) this.stock[i]++
+    this.events.push({ type: 'bought' })
+    this.layOut(p.wish, p.dish)
+  }
   takeOut(slot: number) {
     const p = this.oven[slot]
     if (!p) return
@@ -212,7 +236,7 @@ export class BistroShift {
   private leave(p: Party) {
     this.parties = this.parties.filter(x => x !== p)
     this.queue = this.queue.filter(q => !p.wishes.some(w => w.id === q))
-    if (this.packing && p.wishes.some(w => w.id === this.packing!.wish)) this.packing = null
+    if (this.packing && p.wishes.some(w => w.id === this.packing!.wish)) this.putBack()
     for (const x of [this.board, ...this.oven, ...this.pass]) if (x && p.wishes.some(w => w.id === x.wish)) x.wish = null
     this.startPacking()
     if (!p.bill) return
@@ -232,7 +256,7 @@ export class BistroShift {
   }
 
   private tickPacking(dt: number) {
-    if (!this.packing) return
+    if (!this.packing || this.packing.missing.length) return
     this.packing.time -= dt
     if (this.packing.time > 0) return
     this.packing = null
@@ -243,12 +267,24 @@ export class BistroShift {
     if (this.packing || this.board || !this.queue.length) return
     const wish = this.queue.shift()!
     const dish = this.partyOf(wish)!.wishes.find(w => w.id === wish)!.dish
+    const missing = DISHES[dish].steps.filter(i => this.stock[i] < 1)
+    if (missing.length) this.packing = { id: ++this.ids, wish, dish, time: 1, maxTime: 1, items: [], missing }
+    else this.layOut(wish, dish)
+  }
+  private layOut(wish: number, dish: DishId) {
     const { steps } = DISHES[dish]
+    for (const i of steps) this.stock[i]--
     const time = PACE.packBase + PACE.packPerStep * steps.length
     const slots = this.shuffle(Array.from({ length: 15 }, (_, i) => i))
     const items = [...steps, ...this.shuffle(DECOYS.filter(d => !uses(dish, d))).slice(0, PACE.decoys)]
       .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false }))
-    this.packing = { id: ++this.ids, wish, dish, time, maxTime: time, items: this.shuffle(items) }
+    this.packing = { id: ++this.ids, wish, dish, time, maxTime: time, items: this.shuffle(items), missing: [] }
+  }
+  /** Ends packing early; the ingredients return to the stock. */
+  private putBack() {
+    const p = this.packing
+    if (p && !p.missing.length) for (const i of DISHES[p.dish].steps) this.stock[i]++
+    this.packing = null
   }
   private toOven() {
     const free = this.oven.indexOf(null)
@@ -320,9 +356,10 @@ export class BistroShift {
     if (this.over) return
     for (const p of [...this.parties]) this.leave(p)
     this.over = true
-    this.save.coins += this.coins
+    this.putBack()
+    this.save.coins = this.purse
+    this.save.stock = this.stock
     this.save.shifts++
-    this.packing = null
     this.events.push({ type: 'end' })
   }
   private refuse(why: Refusal) { this.events.push({ type: 'refused', why }) }

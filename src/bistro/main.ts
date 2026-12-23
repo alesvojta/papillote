@@ -6,12 +6,14 @@ import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import '../style.css'
 import './bistro.css'
-import { newSave, openBistro, type Look } from '../game/save'
+import { newSave, openBistro, type Save } from '../game/save'
 import { SLOTS, solo, type Slot } from '../slots'
 import { grainArt } from '../ui/art'
 import { el, escapeHtml, img } from '../ui/dom'
 import { money } from '../ui/money'
 import { grownBistro, newBistro, type BistroSave } from './save'
+import { BistroBreakView } from './breakView'
+import { BISTRO_STOCK_IDS } from './content'
 import { BistroView } from './view'
 
 const stage = document.getElementById('stage')!, frame = document.getElementById('app')!
@@ -24,15 +26,23 @@ function fit() {
 new ResizeObserver(fit).observe(frame)
 fit()
 
-let view: BistroView | null = null
-function play(bistro: BistroSave, look: Look, onDone: () => void) {
-  view = new BistroView(bistro, look, () => { onDone(); start() }, start)
+let view: BistroView | BistroBreakView | null = null
+function show(next: NonNullable<typeof view>) {
+  view?.destroy()
+  view = next
   screen.append(view.root)
 }
-/** Stored only after the shift, so leaving or reloading loses just that one. */
-function playSaved(slot: Slot) {
-  const save = solo.load(slot)!
-  play(openBistro(save), save.look, () => solo.store(slot, save))
+function showBreak(slot: Slot, save: Save) {
+  const bistro = openBistro(save), store = () => solo.store(slot, save)
+  show(new BistroBreakView(bistro, save.look, store, () => {
+    // Stored only after the shift, so a reload simply returns to the break before it.
+    show(new BistroView(bistro, save.look, () => { store(); showBreak(slot, save) }))
+  }, start))
+}
+/** Just one shift with plenty of everything, for trying out the pace. */
+function tryOut(bistro: BistroSave) {
+  for (const i of BISTRO_STOCK_IDS) bistro.stock[i] = 50
+  show(new BistroView(bistro, newSave().look, start))
 }
 function start() {
   view?.destroy()
@@ -55,8 +65,8 @@ function start() {
     if (!button) return
     node.remove()
     const { slot, setup } = button.dataset
-    if (slot) playSaved(Number(slot) as Slot)
-    else play(setup === 'grown' ? grownBistro() : newBistro(), newSave().look, () => {})
+    if (slot) showBreak(Number(slot) as Slot, solo.load(Number(slot) as Slot)!)
+    else tryOut(setup === 'grown' ? grownBistro() : newBistro())
   })
   screen.append(node)
 }
@@ -67,5 +77,5 @@ requestAnimationFrame(function loop(now) {
   requestAnimationFrame(loop)
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
-  view?.frame(dt)
+  if (view instanceof BistroView) view.frame(dt)
 })

@@ -1,21 +1,18 @@
 /** The bistro on screen. Texts are only in Czech until the game itself gets it. */
 import { cs } from '../i18n/cs'
-import type { ItemId } from '../game/content'
 import { faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
 import { el, img, Keyed, place } from '../ui/dom'
 import { money } from '../ui/money'
 import { sound, unlock } from '../ui/sound'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt } from './art'
-import { DISHES, PACE, type BistroItem, type DishId, type Setup } from './content'
+import { DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
 import type { Look } from '../game/save'
-import type { BistroSave } from './save'
+import { dishPortions, emergencyCost, type BistroSave } from './save'
+import { DISH, itemName, MISSING } from './texts'
 import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place, type Refusal } from './shift'
 
-const NEW: Record<Exclude<BistroItem, ItemId>, string> = { salmon: 'losos', lemon: 'citron', dill: 'kopr', chicken: 'kuře', zucchini: 'cuketa', pear: 'hruška', honey: 'med' }
-const itemName = (i: BistroItem) => i in NEW ? NEW[i as keyof typeof NEW] : cs.item[i as ItemId]
-const DISH: Record<DishId, string> = { salmon: 'Losos', vegetables: 'Zelenina', chicken: 'Kuře', pear: 'Hruška s medem' }
 const REFUSED: Record<Refusal, string> = {
-  passFull: 'Na lince není místo, zavolej Reného', notDone: 'Ještě se peče', nothingReady: 'René nemá co odnést', nothingWanted: 'Teď není co balit',
+  passFull: 'Na lince není místo, zavolej Reného', notDone: 'Ještě se peče', nothingReady: 'René nemá co odnést', nothingWanted: 'Teď není co balit', noMoney: cs.refused.noMoney,
 }
 /** Where the player stands: packing, at the oven, at the pass. Only for show; clicks work at once. */
 const STAND = { board: 129, oven: 467, pass: 715 }
@@ -30,13 +27,13 @@ export class BistroView {
   /** The player's own figure: where it is, where it heads and how long it stays there before going back to packing. */
   private me = { x: STAND.board, to: STAND.board, stay: 0 }
   private lastSecond = -1
-  private book: { id: number; items: Keyed<{ id: number; item: BistroItem; slot: number; picked: boolean }>; picked: number } | null = null
+  private book: { id: number; items: Keyed<{ id: number; item: BistroItem; slot: number; picked: boolean }> | null } | null = null
   private guests: Keyed<Party>
   private tickets: Keyed<Party>
   private carried: Keyed<Parcel>
   private q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!
 
-  constructor(save: BistroSave, look: Look, private onDone: () => void, private onLeave: () => void) {
+  constructor(save: BistroSave, look: Look, private onDone: () => void) {
     this.shift = new BistroShift(save)
     const setup = this.setup = this.shift.setup
     const bg = roomArt(setup)
@@ -121,6 +118,7 @@ export class BistroView {
       case 'want': s.want(Number(node.dataset.wish)); this.goTo('board'); sound.tap(); break
       case 'any': s.wantAny(); this.goTo('board'); sound.tap(); break
       case 'pick': this.goTo('board'); if (!s.pick(Number(node.dataset.item))) this.shake(node); break
+      case 'buy': s.buyMissing(); break
       case 'leave': s.stopPacking(); sound.page(); break
       case 'oven': s.takeOut(slot); this.goTo('oven'); break
       case 'plate': s.tapPlate(slot); this.goTo('pass'); break
@@ -129,13 +127,12 @@ export class BistroView {
       case 'pause': this.pause(true); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
-      case 'exit': this.onLeave(); break
     }
   }
   private pause(on: boolean) {
     this.paused = on
     this.q('.overlay').hidden = !on
-    if (on) this.q('.overlay').innerHTML = '<div class="card"><h1>Pauza</h1><button class="big" data-do="resume">Pokračovat</button><br><button class="plain" data-do="exit">Skončit</button></div>'
+    if (on) this.q('.overlay').innerHTML = '<div class="card"><h1>Pauza</h1><button class="big" data-do="resume">Pokračovat</button></div>'
   }
   private shake(node: HTMLElement) {
     node.querySelector('img')?.animate([0, -9, 9, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 220 })
@@ -160,11 +157,12 @@ export class BistroView {
       case 'lost': sound.orderLost(); this.float('✗', x(e.party), 'bad'); break
       case 'pick': sound.pick(this.shift.packing?.items.filter(i => i.picked).length ?? 5); break
       case 'mistake': sound.mistake(); break
-      case 'packFailed': sound.ruined(); this.toast('Nestihl se zabalit, zkus to znovu', 'bad'); break
+      case 'packFailed': sound.ruined(); this.toast(cs.shift.ruined, 'bad'); break
       case 'inOven': sound.page(); break
       case 'done': sound.cooked(); break
       case 'dried': sound.mistake(); this.toast('Balíček v troubě vyschl, zaplatí za něj míň', 'bad'); break
       case 'out': case 'binned': sound.take(); break
+      case 'bought': sound.buy(); break
       case 'called': sound.powerup.bell(); break
       case 'served': sound.served(); if (e.gold) { sound.bonus(); this.float('všichni naráz!', x(e.party)) } break
       case 'paid': sound.buy(); this.float(`+${money(e.sum)}`, x(e.party)); break
@@ -208,7 +206,7 @@ export class BistroView {
       this.q('.clock').classList.toggle('low', sec <= 10)
       if (sec > 0 && sec <= 10) sound.tick()
     }
-    this.html(this.q('.coins'), money(s.coins))
+    this.html(this.q('.coins'), money(s.purse))
     this.q('.close-shop').hidden = !s.closing
   }
 
@@ -235,7 +233,7 @@ export class BistroView {
         : place === 'wanted' ? '' : '<b class="ok">✓</b>'
     }
     this.html(node.querySelector('.wishes')!, p.wishes.map((w, i) => `<button data-do="want" data-wish="${w.id}" class="at-${places[i]}" aria-label="${DISH[w.dish]}">
-      ${img(bistroDishArt(w.dish))}${mark(places[i], w.id)}<small>${DISHES[w.dish].bake} s</small></button>`).join(''))
+      ${img(bistroDishArt(w.dish))}${mark(places[i], w.id)}${places[i] === 'wanted' && !dishPortions(s.stock, w.dish) ? '<small class="out">chybí</small>' : `<small>${DISHES[w.dish].bake} s</small>`}</button>`).join(''))
     const text = p.eating !== null ? 'dobrou chuť!' : places.includes('carried') ? 'René už nese' : s.ready(p) ? 'vše hotové, zavolej Reného'
       : p.wishes.some(w => s.oven.some(x => x?.wish === w.id && doneness(x) !== 'raw')) ? 'vyndej ho z trouby'
       : places.includes('wanted') ? p.course === 'dessert' ? 'dali by si dezert' : 'klikni na jídlo a zabal ho' : 'peče se'
@@ -259,10 +257,10 @@ export class BistroView {
         const { steps } = DISHES[p.dish], table = this.shift.partyOf(p.wish)!.table + 1
         const book = el('book', `<div class="page left"><h2>${DISH[p.dish]}</h2><p class="rule">stůl ${table}, peče se ${DISHES[p.dish].bake} s</p><div class="steps">${
           steps.map(i => `<div class="step" data-step="${i}">${img(bistroItemArt(i))}<span>${itemName(i)}</span></div>`).join('')}</div></div>
-          <div class="page right"><div class="items"></div><div class="bar time"><i></i></div></div>
+          <div class="page right">${p.missing.length ? this.missing(p.missing) : '<div class="items"></div><div class="bar time"><i></i></div>'}</div>
           <button class="round close" data-do="leave" aria-label="Zavřít">✕</button>`)
         layer.append(book)
-        this.book = { id: p.id, picked: 0, items: new Keyed(book.querySelector('.items')!, i => i.id, i => {
+        this.book = { id: p.id, items: p.missing.length ? null : new Keyed(book.querySelector('.items')!, i => i.id, i => {
           const node = el('item', img(bistroItemArt(i.item)), 'button')
           node.dataset.do = 'pick'
           node.dataset.item = String(i.id)
@@ -276,11 +274,16 @@ export class BistroView {
         }) }
       }
     }
-    if (!p || !this.book) return
+    if (!p || !this.book?.items) return
     this.book.items.sync(p.items)
     const left = Math.max(0, p.time / p.maxTime), bar = layer.querySelector<HTMLElement>('.time i')!
     bar.style.transform = `scaleX(${left})`
     bar.classList.toggle('low', left < 0.3)
+  }
+
+  private missing(items: BistroStockId[]): string {
+    return `<div class="missing"><h3>${MISSING.title}</h3><div>${items.map(i => `<span>${img(bistroItemArt(i))}${itemName(i)}</span>`).join('')}</div>
+      <button class="big" data-do="buy">${MISSING.buy} ${money(emergencyCost(items))}</button><p>${MISSING.note}</p></div>`
   }
 
   private toast(text: string, kind = '') {
@@ -303,6 +306,7 @@ export class BistroView {
       ${row('Vydaná jídla', stats.guests)}${row('Stoly s bonusem', `${stats.gold} z ${stats.parties}`)}
       ${row('Vyschlá jídla', stats.dry)}${row('Odešli hladoví', stats.lost)}
       ${row('Tržba', money(stats.earned), 'line total')}${row('z toho za stoly naráz', money(stats.extra), 'sub')}
-      <button class="big" data-do="done">Zpátky na začátek</button></div>`
+      ${stats.emergency ? row(cs.summary.emergency, `−${money(stats.emergency)}`) + row(cs.summary.total, money(stats.earned - stats.emergency), 'total') : ''}
+      <button class="big" data-do="done">${cs.summary.next}</button></div>`
   }
 }

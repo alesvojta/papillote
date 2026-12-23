@@ -41,7 +41,7 @@ describe('a saved game with two venues', () => {
     const save = reload({ ...both(), bistro: forged })!, empty = Object.fromEntries(Object.keys(newBistro().stock).map(i => [i, 0]))
     expect(save.bistro).toEqual({
       coins: 0, shifts: 0, stock: { ...empty, salmon: 2 }, recipes: ['salmon', 'vegetables', 'pear'],
-      upgrades: { oven: BISTRO_UPGRADES.oven.levels, table: 0, tray: 0, pass: 0 }, gramophone: 'tiptoe', playing: 'tiptoe',
+      upgrades: { oven: BISTRO_UPGRADES.oven.length, table: 0, tray: 0, pass: 0 }, gramophone: 'tiptoe', playing: 'tiptoe',
     })
     expect(burgers(save)).toEqual(burgers(both()))
     expect(reload({ ...both(), bistro: { stock: 5, recipes: 'x', upgrades: null } })!.bistro).toMatchObject({ coins: 0, recipes: ['salmon', 'vegetables'] })
