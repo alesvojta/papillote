@@ -19,7 +19,7 @@ export const SOLO: Stands = {
   tables: [{ x: 325, y: 405 }],
   plate: slot => ({ x: 456 + slot * 66, y: 405 }),
   pass: { x: 500, y: 272 },
-  bin: { x: 285, y: 325 },
+  bin: { x: 196, y: 250 },
   crate: { x: 620, y: 370 },
 }
 /** Two tables above each other on the left, plates below, an open floor in the middle. */

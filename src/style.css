@@ -119,9 +119,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .cook-board { position: absolute; font-size: 38px; color: var(--paper); border-radius: 14px; }
 .cook-board::before { content: ''; position: absolute; inset: 34px 14px; background: var(--red); border-radius: 10px; box-shadow: var(--lift); z-index: -1; }
 .cook-board { isolation: isolate; }
-/* The knife lies above the label. */
-.shift:not(.duo) .cook-board { padding-top: 24px; }
-.shift:not(.duo) .cook-board::before { inset: 46px 14px 22px; }
 .cook-board:hover { background: #ffffff22; }
 .crate { position: absolute; border-radius: 8px; background: #b98a5c; box-shadow: var(--lift); }
 .crate img { width: 70px; height: 70px; max-width: 100%; object-fit: contain; }

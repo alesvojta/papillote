@@ -19,7 +19,7 @@ const SOLO_ROOM: Room = {
   tables: [{ x: 246, y: 486, w: 162, h: 124 }],
   tableMark: () => ({ x: 400, y: 490 }),
   plate: slot => ({ x: 456 + slot * 66, y: 545 }),
-  bin: { x: 160, y: 264, w: 88, h: 98 }, binMark: { x: 236, y: 284 },
+  bin: { x: 45, y: 146, w: 88, h: 92 }, binMark: { x: 121, y: 166 },
 }
 const DUO_ROOM: Room = {
   tables: [{ x: 40, y: 246, w: 150, h: 136 }, { x: 40, y: 472, w: 150, h: 136 }],
