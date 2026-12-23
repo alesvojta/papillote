@@ -1,8 +1,16 @@
 # Undercooked
 
-Inkrementální hra o vaření na čas pro jednoho hráče. Hráč na směnách plní objednávky a mezi směnami rozvíjí svou restauraci.
+Inkrementální hra o vaření na čas pro jednoho hráče nebo pro dva. Hráč na směnách plní objednávky a mezi směnami rozvíjí svou restauraci.
 
 ## Language
+
+**Hra ve dvou** (Two-player game):
+Dva hráči, každý na svém zařízení a se svou postavičkou, spolupracují v jedné kuchyni na společných objednávkách.
+_Avoid_: Multiplayer, souboj, online režim
+
+**Společná restaurace** (Shared restaurant):
+Uložený postup jedné dvojice, oddělený od pozic obou hráčů. Hraje se v ní jen ve dvou a patří oběma stejně. Hráč jich může mít víc, každou s někým jiným.
+_Avoid_: Společná pozice, návštěva, hostování
 
 **Směna** (Shift):
 Časově omezený úsek, během kterého přicházejí objednávky a vaří se. Končí vyúčtováním.
