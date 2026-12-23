@@ -20,11 +20,10 @@ const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
-  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost peněz', missing: 'Chybí',
+  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí',
 }
 
 export const t = {
-  money: (n: number) => `${n.toLocaleString('cs-CZ')}\u00a0Kč`,
   item, stock, recipe, upgrade, refused,
   tier: { 1: 'Učeň', 2: 'Podle postupu', 3: 'Zpaměti', 4: 'Mistr' },
   tierInfo: {

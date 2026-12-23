@@ -54,7 +54,7 @@ it.each([['beginner', 1.4], ['practised', 0.8]] as const)('paces a %s player', (
     if (n === 1) Object.assign(first, st)
     for (const r of RECIPE_IDS) save.recipes[r].tier = save.recipes[r].unlocked
     log.push(`${n}: served ${st.served} lost ${st.lost} ruined ${st.ruined} earned ${st.earned} (bonus ${st.bonus}) coins ${before}→${save.coins}`)
-    const reserve = 900
+    const reserve = 60
     for (const r of RECIPE_IDS) if (save.coins - RECIPES[r].cost > reserve) buyRecipe(save, r)
     if (!allRecipesAt && RECIPE_IDS.every(r => save.recipes[r].owned)) allRecipesAt = n
     for (const u of UPGRADE_IDS) { const p = upgradePrice(save, u); if (p && save.coins - p > reserve) buyUpgrade(save, u) }

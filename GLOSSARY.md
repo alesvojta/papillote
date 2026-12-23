@@ -52,6 +52,10 @@ _Avoid_: Jídelníček, nabídka
 Suroviny nakoupené předem, ze kterých se při vaření ubírá.
 _Avoid_: Sklad, inventář
 
+**Mince** (Coins):
+Jediné platidlo ve hře, za které se nakupuje a kterým platí zákazníci.
+_Avoid_: Koruny, dolary, peníze
+
 **Nouzový nákup** (Emergency purchase):
 Dokoupení chybějící suroviny během směny za vyšší cenu.
 _Avoid_: Expresní nákup

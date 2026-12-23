@@ -137,13 +137,13 @@ describe('save', () => {
     const save = only(newSave(), 'fries')
     expect(toggleMenu(save, 'fries')).toBe(false)
   })
-  it('converts money from the first version', () => {
-    const old = { ...newSave(), version: 1, coins: 100 }
-    expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 2, coins: 1400 })
+  it('converts savings from the version that used crowns', () => {
+    const old = { ...newSave(), version: 2, coins: 1400 }
+    expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 3, coins: 100 })
   })
   it('survives a round trip and rejects junk', () => {
     const save = newSave()
-    save.coins = 5000
+    save.coins = 500
     buyRecipe(save, 'cheeseburger')
     expect(parseSave(JSON.stringify(save))).toEqual(save)
     expect(parseSave('{oops')).toBeNull()

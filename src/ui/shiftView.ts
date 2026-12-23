@@ -5,6 +5,7 @@ import { t } from '../i18n/cs'
 import { awningArt, CRATE, dishArt, faceArt, itemArt, kitchenArt, playerArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, img, Keyed, place } from './dom'
+import { money } from './money'
 import { isMuted, sound, toggleMute, unlock } from './sound'
 
 const slipY = (seat: number) => 78 + seat * 136
@@ -17,6 +18,7 @@ export class ShiftView {
   private paused = false
   private ended = false
   private lastSecond = -1
+  private shownCoins = -1
   private crates: StockId[]
   private q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!
 
@@ -42,7 +44,7 @@ export class ShiftView {
       <div class="crates">${this.crates.map((s, i) => `
         <button class="crate" data-do="crate" data-stock="${s}" aria-label="${t.stock[s]}"
           style="left:${CRATE.x + (i % CRATE.columns) * CRATE.gapX}px;top:${CRATE.y + Math.floor(i / CRATE.columns) * CRATE.gapY}px;width:${CRATE.w}px;height:${CRATE.h}px">
-          ${img(itemArt(s))}<b></b><small>${t.money(emergencyPrice(s))}</small></button>`).join('')}</div>
+          ${img(itemArt(s))}<b></b><small>${money(emergencyPrice(s))}</small></button>`).join('')}</div>
       <div class="plates"></div>
       <div class="player"><div class="body">${img(playerArt())}</div><div class="hands"></div></div>
       <div class="marks"></div>
@@ -191,7 +193,7 @@ export class ShiftView {
       case 'served': 
         sound.served()
         if (e.bonus) sound.bonus()
-        this.float(`+${t.money(e.earned)}${e.bonus ? `<small>${t.shift.quick}</small>` : ''}`, SEAT_X[e.order.seat])
+        this.float(`+${money(e.earned)}${e.bonus ? `<small>${t.shift.quick}</small>` : ''}`, SEAT_X[e.order.seat])
         break
       case 'pick': sound.pick((this.shift.table?.picked.length ?? 6) - 1); break
       case 'mistake': sound.mistake(); break
@@ -231,7 +233,10 @@ export class ShiftView {
       this.clock.classList.toggle('low', sec <= 10)
       if (sec > 0 && sec <= 10) sound.tick()
     }
-    this.setText(this.coins, t.money(this.save.coins))
+    if (this.shownCoins !== this.save.coins) {
+      this.shownCoins = this.save.coins
+      this.coins.innerHTML = money(this.save.coins)
+    }
     this.q('.close-shop').hidden = !s.closing || s.busy
 
     let anyEmpty = false
@@ -284,10 +289,10 @@ export class ShiftView {
     o.hidden = false
     o.innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
       ${row(t.summary.served, stats.served)}${row(t.summary.lost, stats.lost)}${row(t.summary.ruined, stats.ruined)}
-      ${row(t.summary.earned, t.money(stats.earned), 'line')}
-      ${stats.bonus ? row(t.summary.bonus, t.money(stats.bonus), 'sub') : ''}
-      ${stats.emergency ? row(t.summary.emergency, `−${t.money(stats.emergency)}`) : ''}
-      ${row(t.summary.total, t.money(stats.earned - stats.emergency), 'total')}
+      ${row(t.summary.earned, money(stats.earned), 'line')}
+      ${stats.bonus ? row(t.summary.bonus, money(stats.bonus), 'sub') : ''}
+      ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}
+      ${row(t.summary.total, money(stats.earned - stats.emergency), 'total')}
       ${stats.tierUps.map(u => `<p>★ ${t.shift.tierUp(t.recipe[u.recipe], t.tier[u.tier])}</p>`).join('')}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
   }

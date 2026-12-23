@@ -14,7 +14,7 @@ export interface RecipeProgress {
   progress: number
 }
 export interface Save {
-  version: 2
+  version: 3
   coins: number
   shifts: number
   stock: Record<StockId, number>
@@ -26,7 +26,7 @@ export function newSave(): Save {
   const stock = Object.fromEntries(STOCK_IDS.map(s => [s, 0])) as Save['stock']
   for (const r of ['burger', 'fries'] as const) for (const s of portionOf(r)) stock[s] += 5
   return {
-    version: 2, coins: 400, shifts: 0, stock,
+    version: 3, coins: 30, shifts: 0, stock,
     recipes: Object.fromEntries(RECIPE_IDS.map(r => {
       const owned = RECIPES[r].cost === 0
       return [r, { owned, onMenu: owned, tier: 1, unlocked: 1, progress: 0 }]
@@ -105,23 +105,23 @@ export function rescue(s: Save): number {
   return gift
 }
 
-/** Version 1 counted abstract coins; a burger went from 13 to 189 when prices became realistic. */
-const V1_COIN = 14
+/** Version 2 briefly used Czech crowns, about 14 to a coin. */
+const CROWNS_PER_COIN = 14
 
 /** Accepts only a save this version understands. */
 export function parseSave(json: string | null): Save | null {
   if (!json) return null
   try {
     const raw = JSON.parse(json) as Omit<Partial<Save>, 'version'> & { version?: number }
-    if ((raw.version !== 1 && raw.version !== 2) || typeof raw.coins !== 'number') return null
-    const coins = raw.version === 1 ? raw.coins * V1_COIN : raw.coins
+    if (![1, 2, 3].includes(raw.version!) || typeof raw.coins !== 'number') return null
+    const coins = raw.version === 2 ? Math.round(raw.coins / CROWNS_PER_COIN) : raw.coins
     // Fill in content added since the save was written.
     const base = newSave()
     const recipes = { ...base.recipes }
     for (const r of RECIPE_IDS) recipes[r] = { ...recipes[r], ...raw.recipes?.[r] }
     const stock = { ...base.stock }
     for (const i of STOCK_IDS) stock[i] = raw.stock?.[i] ?? 0
-    return { ...base, ...raw, version: 2, coins, recipes, stock, upgrades: { ...base.upgrades, ...raw.upgrades } }
+    return { ...base, ...raw, version: 3, coins, recipes, stock, upgrades: { ...base.upgrades, ...raw.upgrades } }
   } catch {
     return null
   }

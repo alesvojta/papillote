@@ -1,9 +1,9 @@
 /** Everything tunable lives here: ingredients, recipes, tiers, upgrades, shift pacing. */
 
-/** Ingredients the player buys. Prices are per portion, in roughly real Czech crowns. */
+/** Ingredients the player buys. Prices are in coins, kept small so they are easy to add up. */
 export const STOCK_PRICE = {
-  bun: 12, patty: 45, lettuce: 6, cheese: 12, tomato: 8, fish: 55,
-  onion: 4, sauce: 10, potato: 10, oil: 5, salt: 1,
+  bun: 1, patty: 3, lettuce: 1, cheese: 2, tomato: 1, fish: 4,
+  onion: 1, sauce: 2, potato: 1, oil: 1, salt: 1,
 } as const
 export type StockId = keyof typeof STOCK_PRICE
 export const STOCK_IDS = Object.keys(STOCK_PRICE) as StockId[]
@@ -32,10 +32,10 @@ export interface Recipe {
   cost: number
 }
 export const RECIPES: Record<RecipeId, Recipe> = {
-  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 189, cost: 0 },
-  fries: { steps: ['potato', 'oil', 'salt'], price: 79, cost: 0 },
-  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 269, cost: 2500 },
-  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 319, cost: 6500 },
+  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 15, cost: 0 },
+  fries: { steps: ['potato', 'oil', 'salt'], price: 10, cost: 0 },
+  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 25, cost: 200 },
+  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 30, cost: 500 },
 }
 export const RECIPE_IDS = Object.keys(RECIPES) as RecipeId[]
 
@@ -63,11 +63,11 @@ export const TIER: Record<Tier, {
 
 export type UpgradeId = 'boots' | 'tray' | 'clock' | 'stools' | 'seat'
 export const UPGRADES: Record<UpgradeId, number[]> = {
-  boots: [1200, 3200, 7000],
-  clock: [1300, 3500, 7500],
-  stools: [1300, 3500, 7500],
-  tray: [5000],
-  seat: [6000],
+  boots: [100, 250, 500],
+  clock: [100, 250, 500],
+  stools: [100, 250, 500],
+  tray: [400],
+  seat: [500],
 }
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 
