@@ -6,6 +6,7 @@ export const SLOTS = [1, 2, 3] as const
 export type Slot = (typeof SLOTS)[number]
 
 function shelf<T>(prefix: string, parse: (json: string | null) => T | null) {
+  // The working title of the game; renaming the key would lose saved games.
   const key = (slot: Slot) => `undercooked.${prefix}.${slot}`
   return {
     load: (slot: Slot) => parse(localStorage.getItem(key(slot))),

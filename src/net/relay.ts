@@ -2,7 +2,7 @@
 import { Link, type Message } from './link'
 import type { Shared } from './shared'
 
-const ONLINE = 'undercooked-relay.undercooked-relay.workers.dev'
+const ONLINE = 'papillote-relay.undercooked-relay.workers.dev'
 const params = new URLSearchParams(location.search)
 // At home the relay runs beside the dev server; ?lag=60&jitter=40 pretends a slow network.
 const RELAY = location.protocol === 'https:' ? `wss://${ONLINE}` : `ws://${location.hostname}:${Number(params.get('port')) || 8787}`

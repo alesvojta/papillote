@@ -1,4 +1,4 @@
-# Undercooked
+# Papillote
 
 Inkrementální hra o vaření na čas pro jednoho hráče nebo pro dva. Hráč na směnách plní objednávky a mezi směnami rozvíjí svou restauraci.
 

@@ -51,7 +51,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 /* Title */
 .title { background: #55796f; text-align: center; padding-top: 14px; color: var(--paper); }
 .title > h1 { font-size: 80px; line-height: 1; }
-.title > p { font-size: 28px; color: #ffe9b8; }
+.title > p { margin-top: 12px; font-size: 28px; color: #ffe9b8; }
 .title .plain { font-size: 24px; }
 .title .hero { position: absolute; right: 26px; bottom: 4px; width: 170px; transform: rotate(8deg); }
 .slots { display: flex; justify-content: center; gap: 26px; margin: 12px 0 4px; }

@@ -1,6 +1,8 @@
-# Undercooked
+# Papillote
 
-Inkrementální hra o vaření na čas pro prohlížeč (počítač a tablet). Na směnách plníš objednávky, o přestávkách rozvíjíš burgrárnu.
+**Restaurace, kde se nestíhá.**
+
+Inkrementální hra o vaření na čas pro prohlížeč (počítač a tablet). Na směnách plníš objednávky, o přestávkách rozvíjíš restauraci.
 
 *An incremental time-management cooking game for the browser. Currently in Czech; English is planned.*
 
@@ -19,7 +21,7 @@ npm run build    # statické soubory do dist/
 - `src/ui`: obrazovky, kresby a zvuky.
 - `src/music`: hudba počítaná přímo v prohlížeči. Noty a nástup nástrojů jsou v `tunes.ts`, nástroje v `band.ts`.
 - `src/net`: hra ve dvou. Směnu počítá prohlížeč jednoho hráče (`hostShift.ts`), druhý ji sleduje a posílá příkazy (`guestShift.ts`). První spojení je v `pairing.ts`, společná přestávka v `duoBreak.ts` a střídání směn a přestávek v `session.ts`.
-- `relay`: prostředník na Cloudflare, který mezi nimi předává zprávy. Doma ho spustí `npm install && npm run dev` v této složce. `npm run deploy` ho nahraje na Cloudflare i s celou hrou. Adresy dalších stránek, ze kterých se smí hrát, patří do `GAME_HOSTS` ve `wrangler.jsonc`, adresa prostředníka do `src/net/relay.ts`.
+- `relay`: prostředník na Cloudflare, který mezi nimi předává zprávy. Doma ho spustí `npm install && npm run dev` v této složce. `npm run deploy` ho nahraje na Cloudflare. Stránky, ze kterých se smí hrát, patří do `GAME_HOSTS` ve `wrangler.jsonc`, adresa prostředníka do `src/net/relay.ts`.
 - `src/i18n`: texty.
 - `test/balance.test.ts`: simulovaný hráč odehraje 15 směn a hlídá tempo postupu.
 - `GLOSSARY.md`: pojmy, které v projektu používáme.

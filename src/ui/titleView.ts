@@ -83,7 +83,7 @@ export class TitleView {
         if (game) this.editing = { goal: 'editShared', slot, ...game.people[game.seat] }
         break
       case 'delete': void this.remove(slot); return
-      case 'export': if (save ?? game) exportGame((save ?? game)!, game ? 'undercooked-ve-dvou' : 'undercooked'); return
+      case 'export': if (save ?? game) exportGame((save ?? game)!, game ? 'papillote-ve-dvou' : 'papillote'); return
       case 'cancel': this.editing = null; break
       case 'done': this.finish(); return
       case 'how': this.showHow = !this.showHow; break
@@ -157,7 +157,7 @@ export class TitleView {
 
   private render() {
     this.root.innerHTML = this.editing ? this.editor(this.editing) : `
-      <h1>Undercooked</h1><p>${t.title.tagline}</p>
+      <h1>Papillote</h1><p>${t.title.tagline}</p>
       <div class="kinds"><button data-do="one" aria-pressed="${!forTwo}">${t.pair.solo}</button><button data-do="two" aria-pressed="${forTwo}">${t.pair.duo}</button></div>
       <div class="slots">${SLOTS.map(s => forTwo ? this.sharedSlot(s) : this.slot(s)).join('')}</div>
       <button class="plain" data-do="how">${t.title.howTitle}</button>

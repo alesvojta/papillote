@@ -55,7 +55,7 @@ export const t = {
     4: 'bez receptu, správné pořadí, prohazování',
   },
   title: {
-    tagline: 'burgrárna, kde se nestíhá',
+    tagline: 'restaurace, kde se nestíhá',
     how: [
       '<b>Klikni na lístek</b> s objednávkou. Dojdeš ke stolu a otevře se kuchařka.',
       '<b>Naklikej suroviny</b> podle receptu, než vyprší čas.',
