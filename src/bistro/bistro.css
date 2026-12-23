@@ -1,0 +1,90 @@
+/* PROTOTYPE of the bistro; builds on style.css. */
+.bistro .waiter .hands { left: 0; top: -2px; transform: none; }
+.bistro .waiter .held { margin: 0 -14px 0 -8px; }
+.bistro .dining { position: absolute; top: 228px; width: 240px; }
+.bistro .dining b { position: absolute; left: 105px; top: 72px; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; text-align: center; background: #2f4a52; color: var(--paper); }
+.bistro .dining u { position: absolute; left: 115px; top: 8px; width: 9px; height: 20px; border-radius: 3px; background: #fffaf0; box-shadow: 0 0 22px 10px #ffd96877; }
+.bistro .dining u::before { content: ''; position: absolute; left: 1px; top: -12px; width: 7px; height: 13px; border-radius: 50% 50% 45% 45%; background: #f5a623; }
+.bistro .party { position: absolute; top: 154px; }
+.bistro .guest { position: absolute; width: 112px; }
+/* The table hides whatever of the guests is below its edge. */
+.bistro .guest { height: 92px; overflow: hidden; }
+.bistro .guest img { width: 112px; animation: arrive .35s ease-out; }
+.bistro .party.angry .guest img { animation: fidget .35s infinite; }
+.bistro .party.eating .guest img { animation: munch .7s infinite; }
+@keyframes munch { 50% { transform: translateY(3px); } }
+.bistro .food { position: absolute; top: 80px; z-index: 1; }
+.bistro .food div { position: absolute; width: 72px; }
+.bistro .food img { width: 72px; }
+.bistro .worktop { position: absolute; left: 0; top: 460px; width: 1000px; height: 260px; overflow: hidden; pointer-events: none; }
+.bistro .worktop img { position: absolute; left: 0; top: -460px; }
+
+.bistro .pack { position: absolute; left: 33px; top: 493px; width: 192px; height: 158px; border-radius: 8px; }
+.bistro .pack:hover { background: #ffffff22; }
+.bistro .pack b { position: absolute; left: 22px; right: 22px; bottom: 18px; padding: 8px 0; border-radius: 12px; font-size: 36px; background: var(--red); color: var(--paper); box-shadow: var(--lift); }
+.bistro .waiting img { position: absolute; left: 53px; top: -8px; width: 86px; }
+.bistro .oven-name { position: absolute; left: 282px; top: 485px; font-size: 23px; color: var(--paper); }
+.bistro .oven { position: absolute; width: 88px; height: 126px; border-radius: 9px; background: #2f343b; box-shadow: inset 0 0 0 5px #2b3138, inset 0 0 26px #000; }
+.bistro .oven:not(.empty) { background: #e08a3c; box-shadow: inset 0 0 0 5px #2b3138, inset 0 0 26px #7a2e14; }
+.bistro .oven.done { box-shadow: inset 0 0 0 5px var(--gold), inset 0 0 26px #7a2e14, 0 0 0 3px var(--gold); }
+.bistro .oven.dry { background: #7a5236; box-shadow: inset 0 0 0 5px #a8452f, inset 0 0 26px #2b1a10; }
+.bistro .oven.empty .bar { display: none; }
+.bistro .oven span img { position: absolute; left: 2px; top: 22px; width: 84px; }
+.bistro .oven.done span img { animation: puff .5s infinite alternate ease-in-out; transform-origin: 50% 80%; }
+@keyframes puff { to { transform: scale(1.06, 1.1); } }
+.bistro .oven .bar { position: absolute; left: 11px; right: 11px; bottom: 10px; height: 10px; }
+.bistro .oven.done .bar > i { background: #e3a81c; }
+.bistro .oven.dry .bar { display: none; }
+.bistro .oven u { position: absolute; left: -4px; right: -4px; top: -14px; border-radius: 8px; font-size: 24px; text-decoration: none; background: var(--gold); box-shadow: var(--lift); z-index: 1; }
+.bistro .oven.dry u { background: #a8452f; color: var(--paper); }
+.bistro .oven u:empty { display: none; }
+.bistro .oven em { position: absolute; left: 0; right: 0; top: 5px; display: flex; justify-content: center; align-items: center; gap: 3px; font-style: normal; font-size: 21px; color: var(--paper); text-shadow: 0 1px 3px #4a3020; }
+.bistro .oven em img { width: 34px; }
+.bistro .oven:is(.done, .dry) em { top: 11px; }
+
+.bistro .spot { position: absolute; width: 84px; height: 92px; }
+.bistro .spot img { width: 84px; }
+.bistro .spot b { position: absolute; right: 4px; top: 6px; width: 27px; height: 27px; line-height: 27px; border-radius: 50%; background: #2f4a52; color: var(--paper); box-shadow: var(--lift); }
+.bistro .spot.whole b { background: var(--green); }
+.bistro .spot b.nobody { background: #a8452f; }
+.bistro .spot.dry img { filter: sepia(.6) brightness(.72); }
+.bistro .bell { position: absolute; left: 742px; top: 590px; width: 200px; height: 60px; padding: 0 0 0 66px; text-align: left; }
+.bistro .bell img { position: absolute; left: 8px; top: -4px; width: 60px; }
+.bistro .bell.ready { animation: ring .8s infinite; box-shadow: 0 0 0 4px var(--gold), var(--lift); }
+.bistro .bell.called { background: var(--green); }
+@keyframes ring { 0%, 60%, 100% { transform: none; } 15%, 45% { transform: rotate(-2deg); } 30% { transform: rotate(2deg); } }
+
+.ticket { position: absolute; left: 1018px; width: 246px; height: 166px; background: var(--paper); border-radius: 3px; box-shadow: var(--lift); transform: rotate(var(--tilt)); animation: pin .3s ease-out; }
+.ticket.gold { background: #fff0bd; box-shadow: 0 0 0 3px var(--gold), var(--lift); }
+.ticket.angry { animation: nag .4s infinite; }
+.ticket h3 { position: absolute; left: 12px; top: 5px; font-size: 25px; font-weight: 400; }
+.ticket strong { position: absolute; right: -8px; top: 4px; padding: 1px 9px; border-radius: 6px; font-weight: 400; background: var(--gold); transform: rotate(4deg); box-shadow: var(--lift); }
+.ticket:not(.gold) strong { display: none; }
+.ticket .wishes { position: absolute; left: 4px; right: 4px; top: 32px; display: flex; justify-content: space-evenly; }
+.ticket button { position: relative; width: 78px; height: 88px; border-radius: 8px; }
+.ticket button:is(.at-wanted, .at-queued):hover { background: #efdcb8; }
+.ticket button img { width: 76px; margin: 0 auto; }
+.ticket button small { position: absolute; left: 0; right: 0; bottom: 0; font-size: 18px; line-height: 1; color: #8a6a4a; }
+.ticket button:not(.at-wanted, .at-queued) small { display: none; }
+.ticket button b { position: absolute; right: -1px; top: 3px; width: 27px; height: 27px; line-height: 27px; border-radius: 50%; color: var(--paper); }
+.ticket .plan { background: #2f4a52; }
+.ticket .hot { background: var(--red); }
+.ticket .hot i { display: block; width: 11px; height: 11px; margin: 8px; border-radius: 50%; background: #ffd968; }
+.ticket .ok { background: var(--green); }
+.ticket p { position: absolute; left: 0; right: 0; bottom: 21px; text-align: center; font-size: 19px; line-height: 1; }
+.ticket .bar { position: absolute; left: 14px; right: 14px; bottom: 7px; height: 10px; }
+
+.bistro .room { pointer-events: none; }
+.bistro .book-layer { top: 0; height: 462px; z-index: 5; }
+.bistro .book { left: 64px; top: 24px; transform: scale(.87); transform-origin: 0 0; animation: none; }
+.bistro .toasts { top: 408px; }
+.bistro .close-shop { left: 400px; top: 668px; font-size: 26px; padding: 6px 24px; }
+.bistro .float { top: 130px; width: 260px; margin-left: -130px; }
+
+.bistro-start { position: absolute; inset: 0; background: #6b2f3a; display: grid; place-items: center; }
+.bistro-start .card { width: 860px; padding: 26px 48px 30px; }
+.bistro-start ol { text-align: left; font-size: 26px; padding-left: 30px; margin: 12px 0 20px; }
+.bistro-start li { margin-bottom: 8px; }
+.bistro-start b { color: var(--red); }
+.bistro-start .setups { display: flex; justify-content: center; gap: 20px; }
+.bistro-start small { display: block; font-size: 20px; }

@@ -3,7 +3,7 @@ import type { ItemId, PowerupId, RecipeId, RecordId, StockId } from '../game/con
 import type { Look } from '../game/save'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
-type Layer = [d: string, colour: string, flat?: 1]
+export type Layer = [d: string, colour: string, flat?: 1]
 
 const e = (x: number, y: number, a: number, b = a) =>
   `M${x - a} ${y}A${a} ${b} 0 1 0 ${x + a} ${y}A${a} ${b} 0 1 0 ${x - a} ${y}Z`
@@ -157,7 +157,7 @@ function paper(hex: string): string {
 }
 const uri = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
 const cache = new Map<string, string>()
-function sprite(key: string, layers: Layer[]): string {
+export function sprite(key: string, layers: Layer[]): string {
   let url = cache.get(key)
   if (!url) {
     const body = layers.map(([d, c, flat]) => `<path d="${d}" fill="${paper(c)}"${flat ? '' : ' filter="url(#s)"'}/>`).join('')
