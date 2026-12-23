@@ -204,12 +204,19 @@ const binArt = (r: Rect, x: number, y: number) =>
   `<path d="M${x + 6} ${y + 18}H${x + 62}L${x + 55} ${y + 78}H${x + 13}Z" fill="#7d8a86" filter="url(#s)"/>` + r(x, y + 8, 68, 13, '#94a19c', 6) + r(x + 24, y, 20, 9, '#94a19c', 4)
 
 function soloFurniture(r: Rect): string {
-  // Fridge, and a stove with a burner for each hired cook
+  // Sink with a tap, and a hob with a pan for each hired cook
   let b = r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
-  for (const [y, c] of [[430, '#c9604b'], [555, '#dfa050']] as const) {
-    b += r(46, y - 40, 86, 80, '#4f4a50', 8) + `<circle cx="89" cy="${y}" r="27" fill="#7b747a"/><circle cx="89" cy="${y}" r="17" fill="${c}"/>`
+  b += r(40, 252, 98, 108, '#c3cbc9', 14) + r(52, 274, 74, 74, '#8fa3a3', 12, false) + r(56, 282, 66, 62, '#a9cfd3', 10, false)
+    + `<circle cx="89" cy="318" r="7" fill="#6f8686"/><path d="M66 300q8-7 16 0t16 0" fill="none" stroke="#e3f1f1" stroke-width="3" stroke-linecap="round"/>`
+    + r(84, 256, 10, 38, '#8d9897', 5) + r(62, 256, 12, 12, '#c9604b', 6) + r(104, 256, 12, 12, '#5b8fc0', 6)
+  b += r(38, 372, 102, 240, '#5a5459', 12)
+  for (const y of [430, 555]) {
+    // Flames look out from under the pan.
+    for (let i = 0; i < 12; i++) b += `<path d="M-6-32Q-5-41 0-45Q5-41 6-32Z" fill="${i % 2 ? '#f0a94f' : '#e8743c'}" transform="translate(89 ${y}) rotate(${i * 30})"/>`
+    b += `<g transform="rotate(-28 89 ${y})">${r(82, y + 28, 14, 34, '#7a5230', 6)}</g>`
+      + `<circle cx="89" cy="${y}" r="36" fill="#2f2b30" filter="url(#s)"/><circle cx="89" cy="${y}" r="29" fill="#454047"/><path d="M69 ${y - 8}A22 22 0 0 1 85 ${y - 21}" fill="none" stroke="#6d666f" stroke-width="4" stroke-linecap="round"/>`
   }
-  b += r(42, 254, 94, 118, '#a9c8c6', 10) + r(54, 266, 70, 94, '#7ba6a8', 8)
+  for (const x of [58, 120]) b += `<circle cx="${x}" cy="492" r="8" fill="#e9dfcf" filter="url(#s)"/><path d="M${x} 486V492" stroke="#5a5459" stroke-width="3"/>`
   b += binArt(r, 170, 274)
   // Counter with chopping board
   b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
