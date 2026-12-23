@@ -3,7 +3,7 @@ import { emergencyPrice, type Save } from '../game/save'
 import { Shift, type GameEvent, type Order, type Plate, type Target } from '../game/shift'
 import { t } from '../i18n/cs'
 import { music } from '../music/player'
-import { audioIcon, awningArt, CRATE, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
+import { audioIcon, awningArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, img, Keyed, place } from './dom'
 import { money } from './money'
@@ -43,9 +43,9 @@ export class ShiftView {
       <button class="hit pass" data-do="pass" aria-label="${t.shift.pass}"></button>
       <button class="hit bin" data-do="bin" aria-label="${t.shift.bin}"></button>
       <button class="cook-board" data-do="table">${t.shift.cook}</button>
-      <div class="crates">${this.crates.map((s, i) => `
+      <div class="crates">${this.crates.map((s, i) => [s, crateBox(i, this.crates.length)] as const).map(([s, c]) => `
         <button class="crate" data-do="crate" data-stock="${s}" aria-label="${t.stock[s]}"
-          style="left:${CRATE.x + (i % CRATE.columns) * CRATE.gapX}px;top:${CRATE.y + Math.floor(i / CRATE.columns) * CRATE.gapY}px;width:${CRATE.w}px;height:${CRATE.h}px">
+          style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">
           ${img(itemArt(s))}<b></b><small>${money(emergencyPrice(s))}</small></button>`).join('')}</div>
       <div class="plates"></div>
       <div class="player"><div class="body">${img(playerArt(save.look))}</div><div class="hands"></div></div>
@@ -294,8 +294,8 @@ export class ShiftView {
       case 'pass': return { x: 806, y: 176 }
       case 'bin': return { x: 236, y: 284 }
       case 'crate': {
-        const i = this.crates.indexOf(q.stock)
-        return { x: CRATE.x + (i % 3) * CRATE.gapX + 80, y: CRATE.y + Math.floor(i / 3) * CRATE.gapY + 6 }
+        const c = crateBox(this.crates.indexOf(q.stock), this.crates.length)
+        return { x: c.x + c.w - 6, y: c.y + 6 }
       }
     }
   }

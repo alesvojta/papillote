@@ -6,10 +6,12 @@ const item: Record<ItemId, string> = {
   tomato: 'rajče', fish: 'ryba', onion: 'cibule', sauce: 'tatarka', potato: 'brambora', oil: 'olej', salt: 'sůl',
   mushroom: 'houba', carrot: 'mrkev', egg: 'vejce', garlic: 'česnek', cabbage: 'zelí', apple: 'jablko',
   butter: 'máslo', vinegar: 'ocet', sugar: 'cukr',
+  flour: 'mouka', milk: 'mléko', strawberry: 'jahoda', iceCream: 'zmrzlina', bacon: 'slanina', raspberry: 'malina', ham: 'šunka',
 }
 const stock: Record<StockId, string> = { ...item, bun: 'houska' }
 const recipe: Record<RecipeId, string> = {
   burger: 'Burger', fries: 'Hranolky', cheeseburger: 'Cheeseburger', fishburger: 'Rybí burger',
+  onionRings: 'Cibulové kroužky', milkshake: 'Jahodový koktejl', mushroomburger: 'Houbový burger', farmburger: 'Farmářský burger',
 }
 const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
   boots: ['Rychlé boty', 'chodíš o 20 % rychleji'],
@@ -70,9 +72,13 @@ export const t = {
     cuts: ['krátké', 'dlouhé', 'drdoly'], cancel: 'Zpět', done: 'Hotovo',
   },
   break: {
-    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', stock: 'Zásoby', upgrades: 'Vylepšení', powerups: 'Power-upy', pickTwo: 'do směny dva druhy',
-    onMenu: 'v nabídce', offMenu: 'mimo nabídku', portions: (n: number) => `zásoby na ${n}×`,
-    addPortions: (n: number, price: string) => `+${n} porcí za ${price}`, learn: 'Naučit se za',
+    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', others: 'Další recepty', stock: 'Zásoby pro menu', upgrades: 'Vylepšení', powerups: 'Power-upy', pickTwo: 'do směny dva druhy',
+    addToMenu: 'Dát na menu', takeOff: 'Sundat', freeSlot: 'Přidat recept',
+    menuFull: (n: number) => `Na menu se vejdou ${n} recepty. Nejdřív jeden sundej.`, lastOne: 'Aspoň jeden recept musí na menu zůstat.',
+    learned: (r: string) => `Nový recept na menu: ${r}. Dokup suroviny.`,
+    learnedFull: (r: string) => `${r}: už to umíš. Menu je plné, nejdřív něco sundej.`,
+    portions: (n: number) => `zásoby na ${n}×`,
+    addPortions: (n: number, price: string) => `+${n} porcí za ${price}`, learn: 'Naučit se',
     maxed: 'hotovo', shift: (n: number) => `${n}. směna`,
     toNext: (n: number) => `★ za ${n}×`,
     rescue: (sum: string) => `Soused ti půjčil ${sum} na suroviny. Vracet nemusíš.`,

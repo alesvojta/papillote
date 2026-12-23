@@ -1,7 +1,7 @@
 /** Plays the game with a simulated person, to catch balance changes that break the pacing. */
 import { expect, it } from 'vitest'
-import { RECIPE_IDS, RECIPES, UPGRADE_IDS } from '../src/game/content'
-import { buyPortions, buyRecipe, buyUpgrade, menuOf, newSave, portions, rescue, upgradePrice, type Save } from '../src/game/save'
+import { MENU_SIZE, RECIPE_IDS, RECIPES, TIER, UPGRADE_IDS } from '../src/game/content'
+import { buyPortions, buyRecipe, buyUpgrade, menuOf, newSave, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
 import { Shift } from '../src/game/shift'
 import { seeded } from './seeded'
 
@@ -47,7 +47,7 @@ it.each([['beginner', 1.4], ['practised', 0.8]] as const)('paces a %s player', (
   const log: string[] = []
   let allRecipesAt = 0
   const first = { served: 0, lost: 0 }
-  for (let n = 1; n <= 15; n++) {
+  for (let n = 1; n <= 25; n++) {
     restock(save)
     const before = save.coins
     const st = playShift(save, delay, n * 97)
@@ -56,11 +56,15 @@ it.each([['beginner', 1.4], ['practised', 0.8]] as const)('paces a %s player', (
     log.push(`${n}: served ${st.served} lost ${st.lost} ruined ${st.ruined} earned ${st.earned} (bonus ${st.bonus}) coins ${before}→${save.coins}`)
     const reserve = 60
     for (const r of RECIPE_IDS) if (save.coins - RECIPES[r].cost > reserve) buyRecipe(save, r)
+    // Offers whatever pays best.
+    const worth = (r: typeof RECIPE_IDS[number]) => RECIPES[r].price * TIER[save.recipes[r].tier].pay - portionCost(r)
+    const best = RECIPE_IDS.filter(r => save.recipes[r].owned).sort((a, b) => worth(b) - worth(a)).slice(0, MENU_SIZE)
+    for (const r of RECIPE_IDS) save.recipes[r].onMenu = best.includes(r)
     if (!allRecipesAt && RECIPE_IDS.every(r => save.recipes[r].owned)) allRecipesAt = n
     for (const u of UPGRADE_IDS) { const p = upgradePrice(save, u); if (p && save.coins - p > reserve) buyUpgrade(save, u) }
   }
   console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, JSON.stringify(save.upgrades))
   expect(first.served).toBeGreaterThanOrEqual(6)
-  expect(allRecipesAt).toBeGreaterThanOrEqual(3)
-  expect(allRecipesAt).toBeLessThanOrEqual(10)
+  expect(allRecipesAt).toBeGreaterThanOrEqual(7)
+  expect(allRecipesAt).toBeLessThanOrEqual(18)
 })

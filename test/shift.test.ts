@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PACE, POWER, RECIPES, portionOf, type RecipeId } from '../src/game/content'
+import { MENU_SIZE, PACE, POWER, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
 import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, rescue, toggleMenu, type Save } from '../src/game/save'
 import { Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
@@ -179,6 +179,44 @@ describe('shift', () => {
     expect(s.over).toBe(true)
     expect(s.stats.lost).toBeGreaterThan(0)
     expect(save.shifts).toBe(1)
+  })
+})
+
+describe('recipes', () => {
+  it.each(RECIPE_IDS)('%s can be laid out and cooked at every tier', r => {
+    for (const tier of TIERS) for (let seed = 1; seed <= 30; seed++) {
+      const save = newSave()
+      Object.assign(save.recipes[r], { owned: true, tier, unlocked: 4 })
+      for (const i of portionOf(r)) save.stock[i] = 1
+      const s = new Shift(save, seeded(seed))
+      expect(s.cook(r)).toBe(true)
+      const items = s.table!.items
+      expect(items.length).toBeLessThanOrEqual(PACE.tableSlots)
+      expect(new Set(items.map(i => i.item)).size).toBe(items.length)
+      cookAll(s)
+      expect(s.plates).toHaveLength(1)
+      expect(portionOf(r).every(i => save.stock[i] === 0)).toBe(true)
+    }
+  })
+  it('offers a limited number at once', () => {
+    const save = { ...newSave(), coins: 99999 }
+    for (const r of RECIPE_IDS) buyRecipe(save, r)
+    expect(menuOf(save)).toEqual(RECIPE_IDS.slice(0, MENU_SIZE))
+    expect(toggleMenu(save, 'farmburger')).toBe(false)
+    toggleMenu(save, 'burger')
+    expect(toggleMenu(save, 'farmburger')).toBe(true)
+    expect(parseSave(JSON.stringify(save))).toEqual(save)
+    for (const r of RECIPE_IDS) save.recipes[r].onMenu = true
+    expect(menuOf(parseSave(JSON.stringify(save))!)).toHaveLength(MENU_SIZE)
+  })
+  it('never needs more crates than the pantry holds', () => {
+    let most = 0
+    const pick = (from: number, chosen: RecipeId[]) => {
+      most = Math.max(most, new Set(chosen.flatMap(portionOf)).size)
+      if (chosen.length < MENU_SIZE) for (let i = from; i < RECIPE_IDS.length; i++) pick(i + 1, [...chosen, RECIPE_IDS[i]])
+    }
+    pick(0, [])
+    expect(most).toBeLessThanOrEqual(16)
   })
 })
 

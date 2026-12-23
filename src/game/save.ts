@@ -1,5 +1,5 @@
 import {
-  PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 
@@ -55,6 +55,7 @@ export function newSave(): Save {
 // ---- Derived numbers
 
 export const menuOf = (s: Save) => RECIPE_IDS.filter(r => s.recipes[r].owned && s.recipes[r].onMenu)
+export const menuFull = (s: Save) => menuOf(s).length >= MENU_SIZE
 export const portions = (s: Save, r: RecipeId) => Math.min(...portionOf(r).map(i => s.stock[i]))
 /** Stars earned across all known recipes. */
 export const starCount = (s: Save) => RECIPE_IDS.reduce((n, r) => n + (s.recipes[r].owned ? s.recipes[r].unlocked : 0), 0)
@@ -82,7 +83,8 @@ export function buyPortions(s: Save, r: RecipeId, count: number): boolean {
 export function buyRecipe(s: Save, r: RecipeId): boolean {
   const p = s.recipes[r]
   if (p.owned || !pay(s, RECIPES[r].cost)) return false
-  p.owned = p.onMenu = true
+  p.onMenu = !menuFull(s)
+  p.owned = true
   return true
 }
 export function buyUpgrade(s: Save, u: UpgradeId): boolean {
@@ -125,7 +127,7 @@ export function nextRecord(s: Save, random = Math.random): RecordId {
 }
 export function toggleMenu(s: Save, r: RecipeId): boolean {
   const p = s.recipes[r]
-  if (!p.owned || (p.onMenu && menuOf(s).length === 1)) return false
+  if (!p.owned || (p.onMenu ? menuOf(s).length === 1 : menuFull(s))) return false
   p.onMenu = !p.onMenu
   return true
 }
@@ -186,7 +188,8 @@ export function parseSave(json: string | null): Save | null {
       const p = s.recipes[r], q = raw.recipes?.[r]
       if (!q) continue
       p.owned = p.owned || q.owned === true
-      p.onMenu = p.owned && q.onMenu === true
+      p.onMenu = false
+      p.onMenu = p.owned && q.onMenu === true && !menuFull(s)
       p.unlocked = int(q.unlocked, 1, 4, 1) as Tier
       p.tier = int(q.tier, 1, p.unlocked, 1) as Tier
       p.progress = int(q.progress, 0)

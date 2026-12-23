@@ -45,7 +45,7 @@ Najatý pomocník, který vaří recepty bez účasti hráče. Hráč sám kucha
 _Avoid_: Zaměstnanec, automatizace, bot
 
 **Menu** (Menu):
-Recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.
+Nejvýš čtyři recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.
 _Avoid_: Jídelníček, nabídka
 
 **Zásoby** (Stock):

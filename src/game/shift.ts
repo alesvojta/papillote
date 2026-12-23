@@ -373,8 +373,9 @@ export class Shift {
 
   private decoys(steps: ItemId[], tier: Tier): ItemId[] {
     const { decoys, lookalikes } = TIER[tier]
-    const twins = this.shuffle(steps.map(s => LOOKALIKE[s]).filter((x): x is ItemId => !!x)).slice(0, lookalikes)
-    const plain = this.shuffle(PLAIN_DECOYS.filter(d => !steps.includes(d)))
+    // Two ingredients may share a twin, and a twin may itself belong to the recipe.
+    const twins = this.shuffle([...new Set(steps.map(s => LOOKALIKE[s]))].filter((x): x is ItemId => !!x && !steps.includes(x))).slice(0, lookalikes)
+    const plain = this.shuffle(PLAIN_DECOYS.filter(d => !steps.includes(d) && !twins.includes(d)))
     return [...twins, ...plain].slice(0, decoys)
   }
   private pickFrom<T>(list: T[]): T { return list[Math.floor(this.rng() * list.length)] }

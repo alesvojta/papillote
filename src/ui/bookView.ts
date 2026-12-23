@@ -45,7 +45,7 @@ export class BookView {
       <div class="page left">
         <h2>${t.recipe[s.recipe]}</h2>
         <p class="rule ${rule.ordered ? 'strict' : ''}">${'★'.repeat(s.tier)} ${rule.ordered ? t.shift.inOrder : t.shift.anyOrder}</p>
-        <div class="steps"></div>
+        <div class="steps ${RECIPES[s.recipe].steps.length > 6 ? 'many' : ''}"></div>
         ${rule.hint ? '' : `<button class="peek" data-do="peek">${t.shift.peek}<small>${t.shift.peekCost}</small></button>`}
       </div>
       <div class="page right"><div class="items"></div><div class="bar time"><i></i></div></div>

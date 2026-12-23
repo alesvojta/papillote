@@ -104,8 +104,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .cook-board { isolation: isolate; }
 .cook-board:hover { background: #ffffff22; }
 .crate { position: absolute; border-radius: 8px; background: #b98a5c; box-shadow: var(--lift); }
-.crate img { width: 70px; height: 70px; margin-left: -2px; }
-.crate b { position: absolute; right: 7px; bottom: 2px; font-size: 26px; color: var(--paper); }
+.crate img { width: 70px; height: 70px; max-width: 100%; object-fit: contain; }
+.crate b { position: absolute; right: 7px; bottom: 2px; font-size: 26px; color: var(--paper); text-shadow: 0 0 3px #4a3020, 0 1px 3px #4a3020, 0 0 6px #4a3020; }
 .crate small { display: none; position: absolute; inset: auto 0 2px; font-size: 19px; color: var(--paper); background: var(--red); border-radius: 0 0 8px 8px; }
 .crate.empty img { opacity: .35; }
 .crate.empty b { display: none; }
@@ -177,6 +177,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .rule.strict { color: var(--red); }
 .step { display: flex; align-items: center; gap: 8px; height: 47px; font-size: 27px; }
 .step img { width: 50px; }
+.many .step { height: 40px; }
+.many .step img { width: 43px; }
 .step.done { opacity: .45; }
 .step.done span { text-decoration: line-through; }
 .step b { width: 24px; color: var(--red); }
@@ -192,11 +194,11 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .time i { background: var(--amber); border-radius: 9px; }
 .close { right: -14px; top: -14px; }
 .dishes { display: flex; justify-content: center; gap: 18px; margin-top: 50px; }
-.dish-card { position: relative; width: 200px; padding: 12px; background: var(--cream); border-radius: 10px; box-shadow: var(--lift); }
+.dish-card { position: relative; width: 206px; padding: 12px 4px; background: var(--cream); border-radius: 10px; box-shadow: var(--lift); }
 .dish-card:hover { background: #f6e6c6; }
 .dish-card img { width: 150px; margin: 0 auto; }
 .dish-card b, .dish-card small { display: block; }
-.dish-card b { font-size: 28px; }
+.dish-card b { font-size: 27px; white-space: nowrap; }
 .badge { position: absolute; right: -8px; top: -8px; width: 38px; height: 38px; line-height: 38px; border-radius: 50%; background: var(--red); color: var(--paper); font-style: normal; }
 
 /* Receipt */
@@ -228,9 +230,23 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .recipe > img { width: 96px; height: 96px; flex: none; }
 .recipe > div { flex: 1; }
 .break .recipe button { min-height: 35px; }
-.recipe.off > img { filter: grayscale(.8); opacity: .5; }
-.recipe.locked > img { filter: brightness(.35) opacity(.35); }
-.recipe.locked button { display: block; margin-top: 6px; }
+.tabs { display: flex; gap: 6px; height: 38px; }
+.break .tab { flex: 1; min-height: 36px; height: 36px; font-size: 27px; line-height: 1; color: var(--brown); box-shadow: none; background: none; }
+.break .tab[aria-pressed='true'] { background: var(--cream); }
+.tab i { display: inline-block; width: 13px; height: 13px; margin-left: 8px; border-radius: 50%; background: var(--red); vertical-align: 3px; }
+.break .free-slot { display: block; width: 100%; height: 124px; margin: 9px 0; font-size: 27px; color: #8a6a4a; background: none; box-shadow: none; border: 3px dashed #d9c49a; }
+.other { display: flex; align-items: center; gap: 10px; height: 80px; border-top: 2px dashed #d9c49a; }
+.other > img { width: 72px; flex: none; }
+.other.locked > img { filter: grayscale(.5); opacity: .7; }
+.other > div { flex: 1; }
+.other .name { font-size: 25px; line-height: 1; }
+.other .price { color: var(--red); }
+.other .needs { display: flex; margin-top: 3px; }
+.break .other button small { display: block; font-size: 22px; opacity: 1; }
+.other .price { white-space: nowrap; }
+.needs img { width: 30px; }
+.break .other .add { background: #cfe0b8; }
+.break .other .full { opacity: .55; }
 .recipe .name { font-size: 28px; }
 .recipe .line { display: flex; align-items: center; gap: 7px; justify-content: space-between; }
 .recipe .price { color: var(--red); font-size: 25px; margin-right: auto; }
@@ -238,11 +254,18 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .recipe .stars small { margin-left: auto; }
 .break section .star { min-width: 56px; padding: 0; }
 .break section .star.chosen { background: var(--gold); }
-.break section .toggle.on { background: #cfe0b8; }
 .tier-info { font-size: 17px; line-height: 1.05; }
 .tier-info b { color: var(--red); }
-.row { display: flex; align-items: center; gap: 7px; height: 51px; border-top: 2px dashed #d9c49a; }
-.row img { width: 48px; }
+.row { display: flex; align-items: center; gap: 7px; height: 47px; border-top: 2px dashed #d9c49a; }
+.rows { height: 564px; overflow-y: auto; overscroll-behavior: contain; }
+/* A half-visible last row and a permanent scrollbar show that the list goes on. */
+.rows.long { padding-right: 8px; margin-right: -8px; }
+.rows.long .row { height: 49px; gap: 6px; }
+.rows.long .row span { font-size: 21px; min-width: 0; }
+.rows::-webkit-scrollbar { width: 9px; }
+.rows::-webkit-scrollbar-track { background: var(--cream); border-radius: 5px; }
+.rows::-webkit-scrollbar-thumb { background: #b98a5c; border-radius: 5px; }
+.row img { width: 45px; }
 .row span { flex: 1; font-size: 23px; }
 .row b { font-size: 28px; min-width: 34px; text-align: right; margin-right: 5px; }
 .row b.zero { color: var(--red); }

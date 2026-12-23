@@ -4,6 +4,8 @@
 export const STOCK_PRICE = {
   bun: 1, patty: 3, lettuce: 1, cheese: 2, tomato: 1, fish: 4,
   onion: 1, sauce: 2, potato: 1, oil: 1, salt: 1,
+  flour: 1, egg: 2, milk: 2, strawberry: 2, sugar: 1, iceCream: 3,
+  mushroom: 2, garlic: 1, bacon: 4,
 } as const
 export type StockId = keyof typeof STOCK_PRICE
 export const STOCK_IDS = Object.keys(STOCK_PRICE) as StockId[]
@@ -11,18 +13,20 @@ export const STOCK_IDS = Object.keys(STOCK_PRICE) as StockId[]
 /** Things that can lie on the table. A bun is bought whole but laid out as two halves. */
 export type ItemId =
   | Exclude<StockId, 'bun'> | 'bunBottom' | 'bunTop'
-  | 'mushroom' | 'carrot' | 'egg'
-  | 'garlic' | 'cabbage' | 'apple' | 'butter' | 'vinegar' | 'sugar'
+  | 'carrot' | 'cabbage' | 'apple' | 'butter' | 'vinegar' | 'raspberry' | 'ham'
 
 export const LOOKALIKE: Partial<Record<ItemId, ItemId>> = {
   onion: 'garlic', lettuce: 'cabbage', tomato: 'apple',
   cheese: 'butter', oil: 'vinegar', salt: 'sugar',
+  sugar: 'salt', garlic: 'onion', strawberry: 'raspberry', bacon: 'ham',
 }
 export const PLAIN_DECOYS: ItemId[] = [
   'mushroom', 'carrot', 'egg', 'fish', 'onion', 'cheese', 'tomato', 'potato', 'patty', 'lettuce', 'sauce', 'salt',
+  'bacon', 'milk', 'strawberry', 'garlic',
 ]
 
-export type RecipeId = 'burger' | 'fries' | 'cheeseburger' | 'fishburger'
+export type RecipeId =
+  | 'burger' | 'fries' | 'cheeseburger' | 'onionRings' | 'fishburger' | 'milkshake' | 'mushroomburger' | 'farmburger'
 export interface Recipe {
   /** Items in the correct order. */
   steps: ItemId[]
@@ -35,9 +39,15 @@ export const RECIPES: Record<RecipeId, Recipe> = {
   burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 15, cost: 0 },
   fries: { steps: ['potato', 'oil', 'salt'], price: 10, cost: 0 },
   cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 25, cost: 200 },
+  onionRings: { steps: ['onion', 'flour', 'egg', 'oil', 'salt'], price: 26, cost: 350 },
   fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 30, cost: 500 },
+  milkshake: { steps: ['milk', 'strawberry', 'sugar', 'iceCream'], price: 28, cost: 700 },
+  mushroomburger: { steps: ['bunBottom', 'mushroom', 'garlic', 'cheese', 'lettuce', 'bunTop'], price: 36, cost: 1000 },
+  farmburger: { steps: ['bunBottom', 'patty', 'cheese', 'bacon', 'egg', 'onion', 'bunTop'], price: 48, cost: 1600 },
 }
 export const RECIPE_IDS = Object.keys(RECIPES) as RecipeId[]
+/** Recipes offered in one shift at most. */
+export const MENU_SIZE = 4
 
 /** The stock one portion uses up. The top half of a bun comes with the bottom one. */
 export function stockOf(item: ItemId): StockId | null {

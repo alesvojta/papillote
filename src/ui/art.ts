@@ -32,6 +32,10 @@ const record = (label: string, mark: string): Layer[] => [
   [e(0, 0, 24), label], [mark, '#fff4dc', 1],
 ]
 
+const ring = (x: number, y: number, a: number, b: number) =>
+  `${e(x, y, a, b)}M${x - a / 2} ${y}A${a / 2} ${b / 2} 0 1 1 ${x + a / 2} ${y}A${a / 2} ${b / 2} 0 1 1 ${x - a / 2} ${y}Z`
+const berryLeaves: Layer = ['M0-14L-27-20L-12-29L-16-43L0-32L16-43L12-29L27-20Z', '#5cb045']
+
 const ART = {
   bunBottom: [['M-44-10H44C44 16 32 22 20 22H-20C-32 22-44 16-44-10Z', '#d98a3a'], [e(0, -10, 44, 10), '#f8dca6']],
   bunTop: [['M-44 20C-44-36 44-36 44 20Q0 28-44 20Z', '#f0a94f'], [e(-16, -4, 4, 3) + e(4, -12, 4, 3) + e(20, 0, 4, 3) + e(0, 5, 4, 3), '#fff0c9', 1]],
@@ -55,6 +59,13 @@ const ART = {
   cabbage: [[e(0, 2, 42, 38), '#6fae97'], ['M-34 8Q-30-26 2-24Q34-20 32 10Q22 34-4 32Q-28 28-34 8Z', '#a6d9c0'], ['M-2 32L-3-20H3L2 32ZM0 10L24-8L26-4L0 17ZM0 10L-24-8L-26-4L0 17Z', '#e3f5ea', 1]],
   apple: [['M0-20Q30-38 40-8Q44 30 14 42Q0 36-14 42Q-44 30-40-8Q-30-38 0-20Z', '#d8322f'], ['M-3-18Q-2-36 6-46L11-43Q4-32 3-18Z', '#6b4226'], ['M6-30Q18-48 34-38Q24-24 6-30Z', '#6fa35a'], [e(-22, 0, 6, 11), '#f58d7c', 1]],
   butter: [['M-44 6H24V36H-44Z', '#f3d36c'], ['M-44 6L-22-18H44L24 6Z', '#fdeeb0'], ['M24 6L44-18V12L24 36Z', '#dfb94c'], ['M-24 6V36H-21V6Z', '#dfb94c', 1]],
+  flour: [['M-27-30H27L32 38Q0 47-32 38Z', '#f1e3c6'], ['M-30-43H30L27-25H-27Z', '#cfa873'], ['M-19-10H19V26H-19Z', '#c9604b', 1], ['M-2 22V-6H2V22Z' + e(-6, 0, 5, 3) + e(6, 0, 5, 3) + e(-6, 8, 5, 3) + e(6, 8, 5, 3) + e(-6, 16, 5, 3) + e(6, 16, 5, 3), '#fff0c9', 1]],
+  milk: [['M-25-14H25V44H-25Z', '#fdfaf2'], ['M-25-14L-14-37H14L25-14Z', '#5b8fc0'], ['M-15-47H15V-35H-15Z', '#fdfaf2'], ['M-25 16Q-12 4 0 16Q12 28 25 16V44H-25Z', '#5b8fc0', 1]],
+  strawberry: [['M0 45Q-46 14-35-14Q-20-32 0-20Q20-32 35-14Q46 14 0 45Z', '#e2383f'], berryLeaves, [e(-18, 0, 2.5, 3.5) + e(0, 4, 2.5, 3.5) + e(18, 0, 2.5, 3.5) + e(-9, 17, 2.5, 3.5) + e(9, 17, 2.5, 3.5) + e(0, 30, 2.5, 3.5), '#ffe08a', 1]],
+  raspberry: [['M0 45Q-46 14-35-14Q-20-32 0-20Q20-32 35-14Q46 14 0 45Z', '#a82a5c'], [[[-21, -5], [0, -5], [21, -5], [-12, 10], [11, 10], [-1, 25]].map(([x, y]) => e(x, y, 10)).join(''), '#d9558a', 1], berryLeaves],
+  iceCream: [[e(-16, -10, 21), '#fff3d6'], [e(16, -10, 21), '#f6a9b8'], [e(0, -25, 20), '#fffaf0'], ['M-40 0H40L30 42Q0 48-30 42Z', '#6fa5a0'], ['M-37 12H37L34 24H-34Z', '#fff4dc', 1]],
+  bacon: [['M-48-24Q-32-40-16-24Q0-8 16-24Q32-40 48-24V2Q32-14 16 2Q0 18-16 2Q-32-14-48 2Z', '#b8433a'], ['M-48-15Q-32-31-16-15Q0 1 16-15Q32-31 48-15V-8Q32-24 16-8Q0 8-16-8Q-32-24-48-8Z', '#f8d3b8', 1], ['M-44 14Q-28-2-12 14Q4 30 20 14Q34 0 46 12V36Q32 24 18 38Q4 50-12 38Q-28 24-44 38Z', '#c9554a'], ['M-44 22Q-28 6-12 22Q4 38 20 22Q34 8 46 20V26Q34 14 20 29Q4 45-12 29Q-28 13-44 29Z', '#f8d3b8', 1]],
+  ham: [['M-44 4Q-46-32-4-36Q42-38 44 0Q44 36 4 38Q-40 40-44 4Z', '#f8dcc6'], ['M-36 4Q-38-25-4-28Q34-30 36 0Q36 28 4 30Q-32 32-36 4Z', '#e58b86', 1], [e(-10, -4, 9, 8), '#fff4e4', 1], ['M8 14Q20 12 26 2L29 5Q22 18 9 18Z', '#f8c3b4', 1]],
 
   power_espresso: [[e(-4, 38, 44, 9), '#efe2cc'], ['M22-8Q48-14 46 8Q43 26 18 24V15Q34 16 36 6Q37-2 22 0Z', '#fffaf0'], ['M-36-14H28V8Q28 36 2 36H-10Q-36 36-36 8Z', '#fffaf0'], [e(-4, -14, 32, 9), '#6b3a22'], ['M-16-28Q-24-36-16-46L-11-44Q-17-36-10-29ZM2-28Q-6-36 2-46L7-44Q1-36 8-29Z', '#ffffff', 1]],
   power_pretzels: [[`M0 40Q-48 22-46-10Q-42-40-14-36Q-3-32 0-22Q3-32 14-36Q42-40 46-10Q48 22 0 40Z${e(-22, -10, 13)}${e(22, -10, 13)}${e(0, 16, 11)}`, '#b8692e'], [e(-38, 4, 3) + e(-28, -30, 3) + e(28, -30, 3) + e(38, 4, 3) + e(-20, 16, 3) + e(20, 16, 3) + e(0, -9, 3) + e(0, 33, 3), '#fff6e0', 1]],
@@ -73,6 +84,10 @@ const ART = {
   dish_burger: [...plate, base, ['M-37 3H37V14H-37Z', '#7a3d29'], leaf(-4), ...domeTop(-5)],
   dish_cheeseburger: [...plate, base, ['M-37 5H37V15H-37Z', '#7a3d29'], ['M-38 1H38L20 13L6 3L-12 10L-22 2Z', '#ffd34d'], ['M-35-6H35V1H-35Z', '#ea463d'], leaf(-12), ...domeTop(-13)],
   dish_fishburger: [...plate, base, leaf(8), ['M-37-3H37V9H-37Z', '#dfa24c'], ['M-34-7H34Q30 4 22-2Q14 6 4-2Q-8 7-16-2Q-28 5-34-7Z', '#fffdf2'], ['M-32-11H32V-7H-32Z', '#b0569c'], ...domeTop(-11)],
+  dish_onionRings: [...plate, [ring(-20, 14, 24, 15), '#d9913a'], [ring(21, 15, 24, 15), '#e0a04a'], [ring(1, 2, 25, 16), '#d9913a'], [ring(-8, -14, 22, 14), '#eab35c'], [ring(9, -27, 19, 12), '#e0a04a']],
+  dish_milkshake: [[e(0, 44, 24, 7), '#e9dfcf'], ['M10-30L21-58L27-55L17-28Z', '#5b8fc0'], ['M-25-20H25L16 43H-16Z', '#f29bb0'], ['M-29-18Q-32-38-12-38Q-2-54 12-40Q32-38 29-18Q14-8 0-15Q-14-8-29-18Z', '#fffaf0'], ['M-8-36Q-20-46-14-53Q-8-57-4-52Q2-56 6-50Q8-44-4-35Z', '#e2383f'], ['M-15-4L-10 32L-6 32L-10-4Z', '#fbd0da', 1]],
+  dish_mushroomburger: [...plate, base, leaf(9), ['M-37-1H37L22 11L8 2L-10 10L-22 2Z', '#ffd34d'], ['M-36-3Q-34-14-22-13Q-12-16-6-12Q6-17 16-12Q34-15 36-3Z', '#a9785a'], [e(-20, -7, 7, 3) + e(2, -8, 7, 3) + e(22, -7, 7, 3), '#f0dcc0', 1], ...domeTop(-13)],
+  dish_farmburger: [...plate, base, ['M-37 5H37V15H-37Z', '#7a3d29'], ['M-38 1H38L20 12L6 3L-12 10L-22 2Z', '#ffd34d'], ['M-42-5Q-34-12-26-5Q-18 2-10-5Q-2-12 6-5Q14 2 22-5Q30-12 42-5V1Q30-5 22 2Q14 8 6 2Q-2-5-10 2Q-18 8-26 2Q-34-5-42 1Z', '#b8433a'], ['M-38-10Q-30-20-10-17Q14-22 38-11Q34-3 20-6Q8 0-6-6Q-26-1-38-10Z', '#fffdf5'], [e(4, -13, 11, 5), '#ffbe2e', 1], ...domeTop(-17)],
   dish_fries: [...plate, ['M-24 0L-30-34L-21-36L-14 0ZM-14 0L-16-44H-7L-4 0ZM-4 0L0-40L9-39L6 0ZM6 0L14-46L23-43L16 0ZM14 0L26-32L34-28L24 0Z', '#ffd257'], ['M-30-8Q0 4 30-8L23 32H-23Z', '#d9483d'], [e(0, 14, 9), '#ffd257', 1]],
 } satisfies Record<string, Layer[]>
 
@@ -142,7 +157,15 @@ export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 
 /** Room positions shared by the painted background and the clickable areas. */
-export const CRATE = { x: 676, y: 282, w: 86, h: 74, gapX: 94, gapY: 82, columns: 3 }
+const CRATES = [
+  { x: 676, y: 282, w: 86, h: 74, gapX: 94, gapY: 82, columns: 3 },
+  // Narrower ones when the menu needs more than twelve ingredients.
+  { x: 672, y: 282, w: 64, h: 74, gapX: 70, gapY: 82, columns: 4 },
+]
+export function crateBox(i: number, count: number) {
+  const c = CRATES[count > 12 ? 1 : 0]
+  return { x: c.x + (i % c.columns) * c.gapX, y: c.y + Math.floor(i / c.columns) * c.gapY, w: c.w, h: c.h }
+}
 export const SEAT_X = [290, 430, 570, 710]
 
 /** The static kitchen, painted once. */

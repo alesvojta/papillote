@@ -1,6 +1,6 @@
-import { portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from '../game/content'
+import { MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from '../game/content'
 import {
-  buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, menuOf, portionCost, portions, rescue, toggleLoadout, toggleMenu, upgradePrice, type Save,
+  buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, menuFull, menuOf, portionCost, portions, rescue, toggleLoadout, toggleMenu, upgradePrice, type Save,
 } from '../game/save'
 import { t } from '../i18n/cs'
 import { music } from '../music/player'
@@ -16,6 +16,8 @@ export class BreakView {
   readonly root = el('break')
   private notice = ''
   private gramophone = false
+  /** Shows the recipes that are not on the menu. */
+  private others = false
 
   constructor(private save: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void) {
     const gift = rescue(save)
@@ -54,6 +56,7 @@ export class BreakView {
       return
     }
     if (d.do === 'title') { sound.page(); this.onTitle(); return }
+    if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }
     if (d.do === 'gramophone') { this.showGramophone(!this.gramophone); return }
     if (d.do === 'sample') {
       const id = d.record as RecordId
@@ -84,6 +87,8 @@ export class BreakView {
     else sound.tap()
     if (ok && (d.do === 'record' || d.do === 'play')) music.play(s.playing, 'break')
     this.notice = ''
+    if (d.do === 'recipe' && ok) this.notice = (s.recipes[r].onMenu ? t.break.learned : t.break.learnedFull)(t.recipe[r])
+    if (d.do === 'menu' && !ok) this.notice = s.recipes[r].onMenu ? t.break.lastOne : t.break.menuFull(MENU_SIZE)
     this.onChange()
     this.render()
   }
@@ -91,18 +96,24 @@ export class BreakView {
   private render() {
     const s = this.save
     const poor = (price: number) => (s.coins < price ? 'disabled' : '')
-    const needed = STOCK_IDS.filter(i => RECIPE_IDS.some(r => s.recipes[r].owned && portionOf(r).includes(i)))
+    const menu = menuOf(s), rest = RECIPE_IDS.filter(r => !menu.includes(r))
+    const needed = STOCK_IDS.filter(i => menu.some(r => portionOf(r).includes(i)))
+    const tempting = rest.some(r => !s.recipes[r].owned && s.coins >= RECIPES[r].cost)
+    const tab = (id: string, label: string, on: boolean, extra = '') => `<button class="tab" data-do="tab" data-tab="${id}" aria-pressed="${on}">${label}${extra}</button>`
+    const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
         <p>${this.notice}</p><button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>
         <div class="coins">${money(s.coins)}</div>
         <button class="big" data-do="open">${t.break.open}</button></header>
-      <section class="menu"><h2>${t.break.menu}</h2>${RECIPE_IDS.map(r => this.recipe(r, poor)).join('')}</section>
-      <section class="stock"><h2>${t.break.stock}</h2>${needed.map(i => `
+      <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>
+        ${this.others && rest.length ? rest.map(r => this.otherRecipe(r, poor)).join('') : menu.map(r => this.recipe(r, poor)).join('')
+          + (rest.length ? `<button class="free-slot" data-do="tab" data-tab="others">+ ${t.break.freeSlot}</button>`.repeat(MENU_SIZE - menu.length) : '')}</section>
+      <section class="stock"><h2>${t.break.stock}</h2><div class="rows ${needed.length > 12 ? 'long' : ''}">${needed.map(i => `
         <div class="row">${img(itemArt(i))}<span>${t.stock[i]}</span><b class="${s.stock[i] ? '' : 'zero'}">${s.stock[i]}</b>
           <button data-do="stock" data-stock="${i}" data-count="1" ${poor(STOCK_PRICE[i])}>+1<small>${money(STOCK_PRICE[i])}</small></button>
           <button data-do="stock" data-stock="${i}" data-count="5" ${poor(STOCK_PRICE[i] * 5)}>+5<small>${money(STOCK_PRICE[i] * 5)}</small></button>
-        </div>`).join('')}</section>
+        </div>`).join('')}</div></section>
       <section class="upgrades"><h2>${t.break.upgrades}</h2>${UPGRADE_IDS.map(u => {
         const price = upgradePrice(s, u)
         const dots = UPGRADES[u].map((_, i) => `<i class="${i < s.upgrades[u] ? 'on' : ''}"></i>`).join('')
@@ -117,6 +128,18 @@ export class BreakView {
           <button data-do="powerup" data-power="${p}" ${full ? 'disabled' : poor(POWERUPS[p].price)}>${money(POWERUPS[p].price)}</button></div>`
       }).join('')}</section>
       ${this.gramophone ? this.records(poor) : ''}`
+    this.root.querySelector('.rows')!.scrollTop = scrolled
+  }
+
+  /** A recipe that is not offered: still to be learnt, or resting. */
+  private otherRecipe(r: RecipeId, poor: (n: number) => string): string {
+    const p = this.save.recipes[r], { cost, price } = RECIPES[r]
+    return `<div class="other ${p.owned ? '' : 'locked'}">${img(dishArt(r))}<div>
+      <b class="name">${t.recipe[r]}</b> <span class="price">${money(Math.round(price * TIER[p.tier].pay))}</span>
+      <div class="needs">${portionOf(r).map(i => `<span title="${t.stock[i]}">${img(itemArt(i))}</span>`).join('')}</div></div>
+      ${p.owned
+        ? `<button class="${menuFull(this.save) ? 'full' : 'add'}" data-do="menu" data-recipe="${r}">${t.break.addToMenu}</button>`
+        : `<button data-do="recipe" data-recipe="${r}" ${poor(cost)}>${t.break.learn}<small>${money(cost)}</small></button>`}</div>`
   }
 
   private records(poor: (n: number) => string): string {
@@ -141,10 +164,6 @@ export class BreakView {
   private recipe(r: RecipeId, poor: (n: number) => string): string {
     const p = this.save.recipes[r]
     const name = `<b class="name">${t.recipe[r]}</b>`
-    if (!p.owned) {
-      return `<div class="recipe locked">${img(dishArt(r))}<div>${name}
-        <button data-do="recipe" data-recipe="${r}" ${poor(RECIPES[r].cost)}>${t.break.learn} ${money(RECIPES[r].cost)}</button></div></div>`
-    }
     const stars = TIERS.map(k => {
       const open = k <= p.unlocked
       return `<button class="star ${k === p.tier ? 'chosen' : ''}" data-do="tier" data-recipe="${r}" data-tier="${k}"
@@ -152,11 +171,11 @@ export class BreakView {
     }).join('')
     const left = TIER[p.unlocked].toNext - p.progress
     const cost = portionCost(r) * PACK
-    return `<div class="recipe ${p.onMenu ? '' : 'off'}">
+    return `<div class="recipe">
       ${img(dishArt(r))}
       <div>
         <div class="line">${name}<span class="price">${money(Math.round(RECIPES[r].price * TIER[p.tier].pay))}</span>
-          <button class="toggle ${p.onMenu ? 'on' : ''}" data-do="menu" data-recipe="${r}">${p.onMenu ? t.break.onMenu : t.break.offMenu}</button></div>
+          <button data-do="menu" data-recipe="${r}">${t.break.takeOff}</button></div>
         <div class="line stars">${stars}<small>${p.unlocked < 4 ? t.break.toNext(left) : ''}</small></div>
         <div class="tier-info"><b>${t.tier[p.tier]}</b>: ${t.tierInfo[p.tier]}</div>
         <div class="line"><small>${t.break.portions(portions(this.save, r))}</small>
