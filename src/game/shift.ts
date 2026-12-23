@@ -1,25 +1,32 @@
 /**
  * One shift, simulated without any rendering. The UI sends commands (`send`, `pick`, …),
  * advances time with `tick`, and reads the public state plus drained events.
+ *
+ * One or two players share everything except what belongs to a `Player`. Commands take the
+ * player's number last; alone it is always 0.
  */
 import {
   LOOKALIKE, PACE, PLAIN_DECOYS, portionOf, POWER, RECIPES, TIER,
   type ItemId, type PowerupId, type RecipeId, type StockId, type Tier,
 } from './content'
-import { walk, STAND, type Point } from './movement'
+import { SOLO, walk, type Point, type Stands } from './movement'
 import { addMastery, emergencyPrice, menuOf, portions, type Save } from './save'
 
 export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
 export interface TableItem { id: number; item: ItemId; slot: number; picked: boolean; swept: boolean }
 export interface TableSession {
+  id: number
+  /** The order this dish is meant for, if anyone ordered it. */
+  order?: number
   recipe: RecipeId; tier: Tier; items: TableItem[]; picked: ItemId[]
   time: number; maxTime: number; mistakes: number
   peeked: boolean; peekLeft: number; swapIn: number
 }
 /** Something the player character can be sent to. */
 export type Target =
-  | { kind: 'table'; recipe?: RecipeId; order?: number }
+  /** Without a spot, or when it is taken, the nearest free table is used. */
+  | { kind: 'table'; recipe?: RecipeId; order?: number; spot?: number }
   | { kind: 'plate'; id: number }
   | { kind: 'crate'; stock: StockId }
   | { kind: 'pass' }
@@ -29,28 +36,95 @@ export type Refusal = 'counterFull' | 'handsFull' | 'emptyHands' | 'notOrdered' 
 export type GameEvent =
   | { type: 'orderIn' | 'orderLost'; order: Order }
   | { type: 'served'; order: Order; plate: Plate; earned: number; bonus: number }
-  | { type: 'pick' | 'mistake' | 'swap' | 'ruined' | 'take' | 'binned' | 'closing' | 'end' }
+  | { type: 'closing' | 'end' }
+  | { type: 'pick' | 'mistake' | 'swap' | 'ruined' | 'take' | 'binned'; who: number }
   | { type: 'cooked'; plate: Plate }
   | { type: 'tierUp'; recipe: RecipeId; tier: Tier }
-  | { type: 'bought'; stock: StockId; price: number }
+  | { type: 'bought'; stock: StockId; price: number; who: number }
   | { type: 'powerup'; powerup: PowerupId }
-  | { type: 'refused'; why: Refusal; missing?: StockId[] }
+  | { type: 'refused'; why: Refusal; missing?: StockId[]; who: number }
 
 export interface Stats { served: number; lost: number; ruined: number; earned: number; bonus: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
+
+/** What each player has to themselves. */
+export interface Player {
+  at: Point
+  queue: Target[]
+  carrying: Plate[]
+  table: TableSession | null
+  /** Stands at a table deciding what to cook. */
+  choosing: boolean
+  /** The table used now or last. */
+  spot: number
+  cooked: number
+  served: number
+}
+export const isBusy = (p: Player) => p.table !== null || p.choosing
+
+/** Everything a screen needs from a shift, whether it is computed here or in the other player's browser. */
+export interface ShiftSource {
+  readonly save: Save
+  readonly menu: RecipeId[]
+  readonly seats: number
+  readonly timeLeft: number
+  readonly closing: boolean
+  readonly orders: Order[]
+  readonly plates: Plate[]
+  readonly players: Player[]
+  readonly espresso: number
+  readonly bell: number
+  readonly stats: Stats
+  send(target: Target): boolean
+  cook(recipe: RecipeId): void
+  pick(itemId: number): boolean
+  peek(): void
+  leaveTable(): void
+  use(p: PowerupId): void
+  close(): void
+  tick(dt: number): void
+  drain(): GameEvent[]
+}
 
 const QUEUE_LIMIT = 6
 const sameTarget = (a: Target, b: Target) => JSON.stringify(a) === JSON.stringify(b)
 
-export class Shift {
+/** Adds a step to a player's plan, unless it is full or the step makes no sense twice. */
+export function enqueue(queue: Target[], target: Target): boolean {
+  if (queue.length >= QUEUE_LIMIT) return false
+  const last = queue.at(-1)
+  if (target.kind !== 'crate' && last && sameTarget(last, target)) return false
+  if ((target.kind === 'plate' || target.kind === 'table') && queue.some(q => sameTarget(q, target))) return false
+  queue.push(target)
+  return true
+}
+/** Takes one item off the table. Null when it cannot be picked at all. */
+export function pickItem(t: TableSession | null, itemId: number): 'right' | 'wrong' | null {
+  const it = t?.items.find(i => i.id === itemId)
+  if (!t || !it || it.picked || it.swept) return null
+  const steps = RECIPES[t.recipe].steps
+  const right = TIER[t.tier].ordered ? steps[t.picked.length] === it.item : steps.includes(it.item)
+  if (!right) {
+    t.mistakes++
+    t.time -= PACE.mistakeSeconds
+    return 'wrong'
+  }
+  it.picked = true
+  t.picked.push(it.item)
+  return 'right'
+}
+const isDone = (t: TableSession) => t.picked.length === RECIPES[t.recipe].steps.length
+
+export interface ShiftOptions {
+  stands?: Stands
+  /** Each player's own choice of tiers; the saved choice applies where missing. */
+  tiers?: Partial<Record<RecipeId, Tier>>[]
+}
+
+export class Shift implements ShiftSource {
   timeLeft = PACE.shiftLength
   orders: Order[] = []
   plates: Plate[] = []
-  carrying: Plate[] = []
-  player: Point = { ...STAND.start }
-  queue: Target[] = []
-  table: TableSession | null = null
-  /** The player stands at the table deciding what to cook. */
-  choosing = false
+  readonly players: Player[]
   over = false
   /** Seconds of espresso left. */
   espresso = 0
@@ -63,14 +137,26 @@ export class Shift {
   private ids = 0
   private events: GameEvent[] = []
 
-  constructor(readonly save: Save, private rng: () => number = Math.random) {
+  private stands: Stands
+  private tiers: Partial<Record<RecipeId, Tier>>[]
+
+  constructor(readonly save: Save, private rng: () => number = Math.random, { stands = SOLO, tiers = [] }: ShiftOptions = {}) {
     this.menu = menuOf(save)
+    this.stands = stands
+    this.tiers = tiers
+    this.players = stands.start.map((at, spot) => ({
+      at: { ...at }, queue: [], carrying: [], table: null, choosing: false, spot, cooked: 0, served: 0,
+    }))
   }
+
+  // Shortcuts to the first player, who is the only one in a game for one.
+  get queue() { return this.players[0].queue }
+  get table() { return this.players[0].table }
+  get carrying() { return this.players[0].carrying }
 
   get seats() { return 3 + this.save.upgrades.seat }
   get hands() { return 1 + this.save.upgrades.tray }
   get speed() { return PACE.walkSpeed * (1 + 0.2 * this.save.upgrades.boots) * (this.espresso > 0 ? POWER.espressoSpeed : 1) }
-  get busy() { return this.table !== null || this.choosing }
   /** The doors are shut and only waiting customers remain. */
   get closing() { return this.timeLeft <= 0 }
 
@@ -83,70 +169,62 @@ export class Shift {
   // ---- Commands
 
   /** Queues a walk. Clicks add up, so a whole trip can be planned at once. */
-  send(target: Target): boolean {
-    if (this.over || this.queue.length >= QUEUE_LIMIT) return false
-    const last = this.queue.at(-1)
-    const repeatable = target.kind === 'crate'
-    if (!repeatable && last && sameTarget(last, target)) return false
-    if ((target.kind === 'plate' || target.kind === 'table') && this.queue.some(q => sameTarget(q, target))) return false
-    this.queue.push(target)
-    return true
+  send(target: Target, who = 0): boolean {
+    return !this.over && enqueue(this.players[who].queue, target)
   }
-  clearQueue() { this.queue = [] }
 
-  cook(recipe: RecipeId): boolean {
-    if (this.over || this.table) return false
-    this.choosing = false
-    if (this.plates.length >= PACE.counterSlots) return this.refuse('counterFull')
+  cook(recipe: RecipeId, who = 0, order?: number): boolean {
+    const me = this.players[who]
+    if (this.over || me.table) return false
+    me.choosing = false
+    // A dish being cooked already has its place on the counter.
+    const taken = this.plates.length + this.players.filter(p => p.table).length
+    if (taken >= PACE.counterSlots) return this.refuse('counterFull', who)
     if (portions(this.save, recipe) < 1) {
-      this.events.push({ type: 'refused', why: 'missing', missing: portionOf(recipe).filter(i => this.save.stock[i] < 1) })
+      this.events.push({ type: 'refused', why: 'missing', missing: portionOf(recipe).filter(i => this.save.stock[i] < 1), who })
       return false
     }
     for (const i of portionOf(recipe)) this.save.stock[i]--
-    const { tier } = this.save.recipes[recipe]
+    const tier = this.tiers[who]?.[recipe] ?? this.save.recipes[recipe].tier
     const steps = RECIPES[recipe].steps
     const maxTime = (PACE.cookBase + steps.length * PACE.cookPerStep) * (1 + 0.15 * this.save.upgrades.clock)
     const slots = this.shuffle(Array.from({ length: PACE.tableSlots }, (_, i) => i))
     const items = this.shuffle([...steps, ...this.decoys(steps, tier)])
       .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false, swept: false }))
-    this.table = {
+    me.table = {
+      id: ++this.ids, order: order ?? this.unclaimed(recipe),
       recipe, tier, items, picked: [], time: maxTime, maxTime, mistakes: 0,
       peeked: false, peekLeft: 0, swapIn: PACE.swapEvery,
     }
     return true
   }
+  /** The most urgent order for this dish that nobody is cooking yet. */
+  private unclaimed(recipe: RecipeId): number | undefined {
+    return this.orders.filter(o => o.recipe === recipe && !this.players.some(p => p.table?.order === o.id))
+      .sort((a, b) => a.patience - b.patience)[0]?.id
+  }
 
-  pick(itemId: number): boolean {
-    const t = this.table
-    const it = t?.items.find(i => i.id === itemId)
-    if (!t || !it || it.picked || it.swept) return false
-    const steps = RECIPES[t.recipe].steps
-    const right = TIER[t.tier].ordered ? steps[t.picked.length] === it.item : steps.includes(it.item)
-    if (!right) {
-      t.mistakes++
-      t.time -= PACE.mistakeSeconds
-      this.events.push({ type: 'mistake' })
-      return false
-    }
-    it.picked = true
-    t.picked.push(it.item)
-    this.events.push({ type: 'pick' })
-    if (t.picked.length === steps.length) this.finishDish(t)
-    return true
+  pick(itemId: number, who = 0): boolean {
+    const me = this.players[who]
+    const result = pickItem(me.table, itemId)
+    if (!result) return false
+    this.events.push({ type: result === 'right' ? 'pick' : 'mistake', who })
+    if (isDone(me.table!)) this.finishDish(me)
+    return result === 'right'
   }
 
   /** Shows the recipe for a moment; the dish then pays like tier 1. */
-  peek() {
-    const t = this.table
+  peek(who = 0) {
+    const t = this.players[who].table
     if (!t || TIER[t.tier].hint) return
     t.peeked = true
     t.peekLeft = PACE.peekSeconds
   }
 
   /** Leaves the table. Ingredients already used are lost, the rest goes back. */
-  leaveTable() {
-    this.choosing = false
-    const t = this.table
+  leaveTable(who = 0) {
+    const me = this.players[who], t = me.table
+    me.choosing = false
     if (!t) return
     for (const i of portionOf(t.recipe)) this.save.stock[i]++
     for (const p of t.picked) {
@@ -154,18 +232,18 @@ export class Shift {
       if (p === 'bunTop' && t.picked.includes('bunBottom')) continue
       this.save.stock[used]--
     }
-    this.table = null
+    me.table = null
   }
 
   /** Uses up one powerup, unless it would do nothing right now. */
-  use(p: PowerupId): boolean {
+  use(p: PowerupId, who = 0): boolean {
     if (this.over || !this.save.loadout.includes(p) || this.save.powerups[p] < 1) return false
-    if (!this.applyPowerup(p)) return this.refuse('noUse')
+    if (!this.applyPowerup(p, who)) return this.refuse('noUse', who)
     this.save.powerups[p]--
     this.events.push({ type: 'powerup', powerup: p })
     return true
   }
-  private applyPowerup(p: PowerupId): boolean {
+  private applyPowerup(p: PowerupId, who: number): boolean {
     switch (p) {
       case 'espresso':
         if (this.espresso > 0) return false
@@ -177,7 +255,7 @@ export class Shift {
         for (const o of this.orders) o.patience = Math.min(o.maxPatience, o.patience + o.maxPatience * POWER.pretzelsShare)
         return true
       case 'broom': {
-        const t = this.table
+        const t = this.players[who].table
         const junk = t?.items.filter(i => !i.swept && !RECIPES[t.recipe].steps.includes(i.item)) ?? []
         for (const i of junk) i.swept = true
         return junk.length > 0
@@ -203,8 +281,10 @@ export class Shift {
     if (wasOpen && this.closing) this.events.push({ type: 'closing' })
     this.espresso = Math.max(0, this.espresso - dt)
     this.tickOrders(dt)
-    this.tickTable(dt)
-    this.tickPlayer(dt)
+    this.players.forEach((p, who) => {
+      this.tickTable(p, who, dt)
+      this.tickPlayer(p, who, dt)
+    })
     if (this.closing && this.orders.length === 0) this.finish()
   }
 
@@ -240,18 +320,19 @@ export class Shift {
 
   /** Word gets around: more shifts and a longer menu bring customers faster. */
   private orderGap() {
-    return Math.max(7.5, 15 - 0.4 * Math.min(this.save.shifts, 10) - 0.7 * this.menu.length)
+    const alone = Math.max(7.5, 15 - 0.4 * Math.min(this.save.shifts, 10) - 0.7 * this.menu.length)
+    return alone * (this.players.length > 1 ? PACE.duoGap : 1)
   }
 
-  private tickTable(dt: number) {
-    const t = this.table
+  private tickTable(me: Player, who: number, dt: number) {
+    const t = me.table
     if (!t) return
     t.time -= dt
     t.peekLeft = Math.max(0, t.peekLeft - dt)
     if (t.time <= 0) {
-      this.table = null
+      me.table = null
       this.stats.ruined++
-      this.events.push({ type: 'ruined' })
+      this.events.push({ type: 'ruined', who })
       return
     }
     if (!TIER[t.tier].swaps) return
@@ -261,65 +342,74 @@ export class Shift {
     const [a, b] = this.shuffle(t.items.filter(i => !i.picked && !i.swept))
     if (!a || !b) return
     ;[a.slot, b.slot] = [b.slot, a.slot]
-    this.events.push({ type: 'swap' })
+    this.events.push({ type: 'swap', who })
   }
 
-  private tickPlayer(dt: number) {
-    if (this.busy) return
-    const target = this.queue[0]
+  private tickPlayer(me: Player, who: number, dt: number) {
+    if (isBusy(me)) return
+    const target = me.queue[0]
     if (!target) return
-    const stand = this.standFor(target)
-    if (!stand) { this.queue.shift(); return }
-    if (!walk(this.player, stand, this.speed * dt)) return
-    this.queue.shift()
-    this.arrive(target)
+    if (target.kind === 'table') me.spot = this.freeTable(me, target.spot)
+    const stand = this.standFor(target, me.spot)
+    if (!stand) { me.queue.shift(); return }
+    if (!walk(me.at, stand, this.speed * dt)) return
+    me.queue.shift()
+    this.arrive(target, me, who)
+  }
+  /** There are as many tables as players, so one is always free. */
+  private freeTable(me: Player, wanted?: number): number {
+    const free = this.stands.tables.map((_, i) => i).filter(i => !this.players.some(p => p !== me && isBusy(p) && p.spot === i))
+    if (wanted !== undefined && free.includes(wanted)) return wanted
+    const far = (i: number) => Math.hypot(this.stands.tables[i].x - me.at.x, this.stands.tables[i].y - me.at.y)
+    return free.sort((a, b) => far(a) - far(b))[0]
   }
 
-  private standFor(t: Target): Point | null {
+  private standFor(t: Target, spot: number): Point | null {
+    if (t.kind === 'table') return this.stands.tables[spot]
     if (t.kind === 'plate') {
       const plate = this.plates.find(p => p.id === t.id)
-      return plate ? STAND.plate(plate.slot) : null
+      return plate ? this.stands.plate(plate.slot) : null
     }
-    return STAND[t.kind]
+    return this.stands[t.kind]
   }
 
-  private arrive(target: Target) {
+  private arrive(target: Target, me: Player, who: number) {
     switch (target.kind) {
       case 'table':
-        if (target.recipe) this.cook(target.recipe)
-        else if (this.menu.length === 1) this.cook(this.menu[0])
-        else this.choosing = true
+        if (target.recipe) this.cook(target.recipe, who, target.order)
+        else if (this.menu.length === 1) this.cook(this.menu[0], who)
+        else me.choosing = true
         return
       case 'plate': {
-        if (this.carrying.length >= this.hands) { this.refuse('handsFull'); return }
+        if (me.carrying.length >= this.hands) { this.refuse('handsFull', who); return }
         const i = this.plates.findIndex(p => p.id === target.id)
-        this.carrying.push(...this.plates.splice(i, 1))
-        this.events.push({ type: 'take' })
+        me.carrying.push(...this.plates.splice(i, 1))
+        this.events.push({ type: 'take', who })
         return
       }
-      case 'pass': return this.deliver()
+      case 'pass': return this.deliver(me, who)
       case 'bin':
-        if (!this.carrying.length) { this.refuse('emptyHands'); return }
-        this.carrying = []
-        this.events.push({ type: 'binned' })
+        if (!me.carrying.length) { this.refuse('emptyHands', who); return }
+        me.carrying = []
+        this.events.push({ type: 'binned', who })
         return
       case 'crate': {
         const price = emergencyPrice(target.stock)
-        if (this.save.coins < price) { this.refuse('noMoney'); return }
+        if (this.save.coins < price) { this.refuse('noMoney', who); return }
         this.save.coins -= price
         this.save.stock[target.stock]++
         this.stats.emergency += price
-        this.events.push({ type: 'bought', stock: target.stock, price })
+        this.events.push({ type: 'bought', stock: target.stock, price, who })
       }
     }
   }
 
   // ---- Outcomes
 
-  private deliver() {
-    if (!this.carrying.length) { this.refuse('emptyHands'); return }
+  private deliver(me: Player, who: number) {
+    if (!me.carrying.length) { this.refuse('emptyHands', who); return }
     const kept: Plate[] = []
-    for (const plate of this.carrying) {
+    for (const plate of me.carrying) {
       const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
       if (!order) { kept.push(plate); continue }
       const bonus = order.bonusLeft > 0 ? Math.round(plate.pay * PACE.bonusShare) : 0
@@ -328,15 +418,17 @@ export class Shift {
       this.orders = this.orders.filter(o => o !== order)
       this.save.coins += earned
       this.stats.served++
+      me.served++
       this.stats.earned += earned
       this.stats.bonus += bonus
       this.events.push({ type: 'served', order, plate, earned, bonus })
     }
-    if (kept.length === this.carrying.length) this.refuse('notOrdered')
-    this.carrying = kept
+    if (kept.length === me.carrying.length) this.refuse('notOrdered', who)
+    me.carrying = kept
   }
 
-  private finishDish(t: TableSession) {
+  private finishDish(me: Player) {
+    const t = me.table!
     const perfect = t.mistakes === 0 && !t.peeked
     const bonus = t.peeked ? 1 : TIER[t.tier].pay
     const used = this.plates.map(p => p.slot)
@@ -345,7 +437,8 @@ export class Shift {
       pay: Math.round(RECIPES[t.recipe].price * bonus * (perfect ? 1.1 : 1)),
       slot: [0, 1, 2].find(s => !used.includes(s))!,
     }
-    this.table = null
+    me.table = null
+    me.cooked++
     this.plates.push(plate)
     this.events.push({ type: 'cooked', plate })
     if (!t.peeked && addMastery(this.save, t.recipe, t.tier)) {
@@ -357,15 +450,14 @@ export class Shift {
 
   private finish() {
     if (this.over) return
-    this.leaveTable()
-    this.queue = []
+    this.players.forEach((p, who) => { this.leaveTable(who); p.queue = [] })
     this.over = true
     this.save.shifts++
     this.events.push({ type: 'end' })
   }
 
-  private refuse(why: Refusal): false {
-    this.events.push({ type: 'refused', why })
+  private refuse(why: Refusal, who: number): false {
+    this.events.push({ type: 'refused', why, who })
     return false
   }
 

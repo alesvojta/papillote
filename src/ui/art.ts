@@ -169,7 +169,7 @@ export function crateBox(i: number, count: number) {
 export const SEAT_X = [290, 430, 570, 710]
 
 /** The static kitchen, painted once. */
-export function kitchenArt(): string {
+export function kitchenArt(forTwo = false): string {
   const r = (x: number, y: number, w: number, h: number, f: string, rx = 0, s = true) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"${s ? ' filter="url(#s)"' : ''}/>`
   let b = r(0, 0, 1280, 720, '#d9b98f', 0, false)
@@ -178,22 +178,36 @@ export function kitchenArt(): string {
   }
   // Wall and pass
   b += r(-10, -10, 1020, 190, '#55796f') + r(200, 40, 600, 130, '#f0dfbf', 10) + r(215, 55, 570, 115, '#2f4a52', 6)
-  // Stove and fridge
-  b += r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
-  for (const [y, c] of [[295, '#c9604b'], [395, '#dfa050']] as const) {
-    b += r(46, y - 40, 86, 80, '#4f4a50', 8) + `<circle cx="89" cy="${y}" r="27" fill="#7b747a"/><circle cx="89" cy="${y}" r="17" fill="${c}"/>`
-  }
-  b += r(42, 465, 94, 130, '#a9c8c6', 10) + r(54, 478, 70, 104, '#7ba6a8', 8)
-  // Bin
-  b += `<path d="M176 292H232L225 352H183Z" fill="#7d8a86" filter="url(#s)"/>` + r(170, 282, 68, 13, '#94a19c', 6) + r(194, 274, 20, 9, '#94a19c', 4)
-  // Counter with chopping board
-  b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
-  for (let i = 0; i < 3; i++) b += `<ellipse cx="${456 + i * 66}" cy="545" rx="31" ry="31" fill="#dcc398"/>`
+  b += forTwo ? duoFurniture(r) : soloFurniture(r)
   // Pantry shelf
   b += r(670, 280, 290, 350, '#8a5a3c', 12) + r(664, 270, 290, 344, '#efdcb8', 12)
   // Notice board
   b += r(1000, -10, 300, 740, '#a9744f')
   return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${SHADOW}${b}</svg>`)
+}
+type Rect = (x: number, y: number, w: number, h: number, f: string, rx?: number, s?: boolean) => string
+const binArt = (r: Rect, x: number, y: number) =>
+  `<path d="M${x + 6} ${y + 18}H${x + 62}L${x + 55} ${y + 78}H${x + 13}Z" fill="#7d8a86" filter="url(#s)"/>` + r(x, y + 8, 68, 13, '#94a19c', 6) + r(x + 24, y, 20, 9, '#94a19c', 4)
+
+function soloFurniture(r: Rect): string {
+  // Stove and fridge
+  let b = r(30, 250, 130, 390, '#8a5a3c', 10) + r(24, 240, 130, 380, '#efdcb8', 10)
+  for (const [y, c] of [[295, '#c9604b'], [395, '#dfa050']] as const) {
+    b += r(46, y - 40, 86, 80, '#4f4a50', 8) + `<circle cx="89" cy="${y}" r="27" fill="#7b747a"/><circle cx="89" cy="${y}" r="17" fill="${c}"/>`
+  }
+  b += r(42, 465, 94, 130, '#a9c8c6', 10) + r(54, 478, 70, 104, '#7ba6a8', 8)
+  b += binArt(r, 170, 274)
+  // Counter with chopping board
+  b += r(236, 482, 402, 162, '#8a5a3c', 12) + r(230, 470, 402, 156, '#efdcb8', 12) + r(246, 486, 162, 124, '#c08c5a', 14)
+  for (let i = 0; i < 3; i++) b += `<ellipse cx="${456 + i * 66}" cy="545" rx="31" ry="31" fill="#dcc398"/>`
+  return b
+}
+function duoFurniture(r: Rect): string {
+  const block = (x: number, y: number, w: number, h: number) => r(x + 6, y + 10, w, h + 8, '#8a5a3c', 12) + r(x, y, w, h, '#efdcb8', 12)
+  let b = binArt(r, 568, 566) + block(268, 556, 280, 98)
+  for (const y of [246, 472]) b += block(24, y - 16, 182, 168) + r(40, y, 150, 136, '#c08c5a', 14)
+  for (let i = 0; i < 3; i++) b += `<circle cx="${320 + i * 88}" cy="605" r="31" fill="#dcc398"/>`
+  return b
 }
 export function awningArt(): string {
   let d = 'M10 6H630V38'

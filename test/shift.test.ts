@@ -112,7 +112,7 @@ describe('shift', () => {
     save.stock.patty = 0
     s.drain()
     expect(s.cook('burger')).toBe(false)
-    expect(s.drain()).toContainEqual({ type: 'refused', why: 'missing', missing: ['patty'] })
+    expect(s.drain()).toContainEqual({ type: 'refused', why: 'missing', missing: ['patty'], who: 0 })
   })
 
   describe('powerups', () => {

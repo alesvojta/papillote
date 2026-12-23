@@ -129,4 +129,6 @@ export const PACE = {
   peekSeconds: 2,
   swapEvery: 3.5,
   emergencyMarkup: 3,
+  /** Two players get customers this much sooner, which keeps each about as busy as one player alone. */
+  duoGap: 0.5,
 }

@@ -1,17 +1,35 @@
 /**
- * Where the player character stands to use each part of the kitchen, and how it gets there.
+ * Where characters stand to use each part of the kitchen, and how they get there.
  * All stands share one open aisle, so straight lines never cross furniture.
  * Coordinates are in the 1280×720 stage.
  */
 export interface Point { x: number; y: number }
 
-export const STAND = {
-  start: { x: 420, y: 350 },
-  table: { x: 325, y: 405 },
-  plate: (slot: number): Point => ({ x: 456 + slot * 66, y: 405 }),
+/** One kitchen; the number of starting points says how many players it is for. */
+export interface Stands {
+  start: Point[]
+  tables: Point[]
+  plate(slot: number): Point
+  pass: Point
+  bin: Point
+  crate: Point
+}
+export const SOLO: Stands = {
+  start: [{ x: 420, y: 350 }],
+  tables: [{ x: 325, y: 405 }],
+  plate: slot => ({ x: 456 + slot * 66, y: 405 }),
   pass: { x: 500, y: 272 },
   bin: { x: 285, y: 325 },
   crate: { x: 620, y: 370 },
+}
+/** Two tables above each other on the left, plates below, an open floor in the middle. */
+export const DUO: Stands = {
+  start: [{ x: 380, y: 340 }, { x: 380, y: 440 }],
+  tables: [{ x: 256, y: 300 }, { x: 256, y: 480 }],
+  plate: slot => ({ x: 320 + slot * 88, y: 484 }),
+  pass: { x: 500, y: 272 },
+  bin: { x: 602, y: 484 },
+  crate: { x: 612, y: 370 },
 }
 
 /** Moves `from` toward `to` by at most `step`. Returns true on arrival. */

@@ -91,6 +91,17 @@ export const t = {
     tierUp: (r: string, tier: string) => `${r}: odemčeno „${tier}“`, ruined: 'Čas vypršel, suroviny jsou pryč',
     buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
   },
+  duo: {
+    cooks: (name: string) => `vaří ${name}`, youCook: 'vaříš',
+    doing: {
+      idle: 'čeká', cooking: 'vaří', choosing: 'vybírá jídlo', table: 'jde vařit', plate: 'jde pro talíř',
+      crate: 'jde nakoupit', pass: 'nese na výdej', bin: 'jde ke koši',
+    },
+    pausedBy: (name: string) => `Hru zastavuje ${name}`, hidden: (name: string) => `${name} má hru skrytou`,
+    waitFor: (name: string) => `Čeká se na: ${name}`, offline: 'Připojování…', replaced: 'Hraje se jinde',
+    replacedText: 'Tuhle postavičku ovládá jiné okno.', lost: 'Směna počká, dokud se spojení neobnoví.', leave: 'Odejít',
+    share: (cooked: number, served: number) => `uvařeno ${cooked}, vydáno ${served}`,
+  },
   summary: {
     title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla',
     earned: 'Tržba', bonus: 'z toho za rychlost', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',

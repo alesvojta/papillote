@@ -1,6 +1,6 @@
 import { RECIPES, TIER, type ItemId } from '../game/content'
 import { portions } from '../game/save'
-import type { Shift, TableItem, TableSession } from '../game/shift'
+import type { ShiftSource, TableItem, TableSession } from '../game/shift'
 import { t } from '../i18n/cs'
 import { dishArt, itemArt } from './art'
 import { el, img, Keyed, place } from './dom'
@@ -8,22 +8,23 @@ import { el, img, Keyed, place } from './dom'
 /** The open cookbook: recipe on the left page, ingredients laid out on the right. */
 export class BookView {
   readonly root = el('book-layer')
-  private session: TableSession | null = null
+  /** The dish on the page; the object itself may be replaced by an update from the other player. */
+  private session: number | undefined
   private choosing = false
   private items: Keyed<TableItem> | null = null
   private bar: HTMLElement | null = null
   private list: HTMLElement | null = null
   private listState = ''
 
-  constructor(private shift: Shift) {}
+  constructor(private shift: ShiftSource, private who = 0) {}
 
   update() {
-    const { table, choosing } = this.shift
-    if (table !== this.session || choosing !== this.choosing) {
-      this.session = table
+    const { table, choosing } = this.shift.players[this.who]
+    if (table?.id !== this.session || choosing !== this.choosing) {
+      this.session = table?.id
       this.choosing = choosing
       this.root.innerHTML = ''
-      this.root.classList.toggle('open', this.shift.busy)
+      this.root.classList.toggle('open', !!table || choosing)
       if (table) this.openRecipe(table)
       else if (choosing) this.openChooser()
     }

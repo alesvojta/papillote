@@ -98,8 +98,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .hit { position: absolute; border-radius: 12px; }
 .hit:hover { background: #ffffff1c; }
 .hit.pass { left: 180px; top: 26px; width: 640px; height: 190px; }
-.hit.bin { left: 160px; top: 264px; width: 88px; height: 98px; }
-.cook-board { position: absolute; left: 246px; top: 486px; width: 162px; height: 124px; font-size: 38px; color: var(--paper); border-radius: 14px; }
+.cook-board { position: absolute; font-size: 38px; color: var(--paper); border-radius: 14px; }
 .cook-board::before { content: ''; position: absolute; inset: 34px 14px; background: var(--red); border-radius: 10px; box-shadow: var(--lift); z-index: -1; }
 .cook-board { isolation: isolate; }
 .cook-board:hover { background: #ffffff22; }
@@ -110,7 +109,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .crate.empty img { opacity: .35; }
 .crate.empty b { display: none; }
 .crate.empty small { display: block; bottom: 0; }
-.plate { position: absolute; top: 500px; width: 88px; height: 88px; }
+.plate { position: absolute; width: 88px; height: 88px; }
 .plate img { width: 88px; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
 .plate:hover img { filter: brightness(1.08); }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
@@ -124,6 +123,40 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .held img { width: 76px; }
 .mark { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 50%; background: #2f4a52; color: var(--paper); text-align: center; line-height: 32px; pointer-events: none; }
 .note { position: absolute; left: 640px; top: 640px; width: 340px; text-align: center; color: #7a4a2c; }
+
+/* Two players */
+.who0 { --who: #2f4a52; }
+.who1 { --who: #8d4f86; }
+.duo .mark, .duo .slip em:not(.ready) { background: var(--who); }
+.duo .cook-board.taken::before { display: none; }
+.duo .cook-board.taken img { width: 78px; margin: -8px auto 0; }
+.duo .cook-board.taken span { display: block; font-size: 22px; line-height: 1; white-space: nowrap; }
+.duo .cook-board.taken .bar { position: absolute; left: 20px; right: 20px; bottom: 8px; height: 9px; }
+.player .name { position: absolute; top: -78px; transform: translateX(-50%); padding: 1px 11px; border-radius: 12px; font-size: 21px; color: var(--paper); background: var(--who); box-shadow: var(--lift); white-space: nowrap; }
+.mate { position: absolute; left: 14px; top: 24px; width: 152px; height: 132px; background: var(--paper); border-radius: 10px; box-shadow: var(--lift); text-align: center; border-top: 8px solid var(--who); }
+.mate .face { position: absolute; left: 6px; top: 6px; width: 66px; height: 66px; border-radius: 50%; overflow: hidden; background: #d9b98f; }
+.mate .face img { width: 94px; margin: -4px 0 0 -14px; }
+.mate .dish { position: absolute; right: 2px; top: 2px; width: 74px; }
+.mate .dish img { width: 74px; }
+.mate span { position: absolute; left: 0; right: 0; bottom: 6px; line-height: 1; font-size: 22px; white-space: nowrap; }
+.mate small { display: block; font-size: 19px; opacity: .8; }
+.slip .cook { position: absolute; left: -26px; top: 50px; display: flex; align-items: center; padding: 2px 9px 2px 3px; gap: 4px; border-radius: 18px; font-size: 19px; color: var(--paper); background: var(--who); box-shadow: var(--lift); white-space: nowrap; }
+.slip .cook u { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: #d9b98f; }
+.slip .cook u img { width: 44px; margin: -3px 0 0 -7px; }
+.slip.cooking > img { margin-left: 74px; }
+.duo .overlay p { font-size: 25px; margin-top: 10px; }
+.duo .round.small { width: 56px; height: 56px; top: 10px; }
+.duo .mute { left: 1100px; }
+.duo .mute[data-channel='effects'] { left: 1159px; }
+.duo .pause { left: 1218px; }
+.duo .clock.closed { left: 1012px; font-size: 25px; }
+.duo .receipt { width: 580px; padding-block: 24px; }
+/* A smaller book leaves both tables and the other player in sight. */
+.duo .book-layer { left: 300px; top: 340px; width: 700px; height: 380px; }
+.duo .book-layer.open { background: none; }
+.duo .book { left: 16px; top: 16px; transform: scale(.7); transform-origin: 0 0; animation-name: open-small; }
+@keyframes open-small { from { transform: scale(.6); opacity: 0; } }
+.duo .book .close { width: 82px; height: 82px; font-size: 34px; right: -20px; top: -20px; }
 
 /* Notice board */
 .clock { position: absolute; left: 1020px; top: 14px; font-size: 44px; color: var(--paper); }

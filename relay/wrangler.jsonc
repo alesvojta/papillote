@@ -1,0 +1,11 @@
+{
+  "name": "undercooked-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  // The trial page only; the game itself is not uploaded.
+  "assets": { "directory": "site" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // The free plan only offers rooms with SQLite storage; the relay does not use it.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

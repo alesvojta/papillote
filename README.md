@@ -18,6 +18,9 @@ npm run build    # statické soubory do dist/
 - `src/game`: pravidla bez vykreslování. Ceny, recepty a tempo jsou v `content.ts`, pohyb postavičky v `movement.ts`.
 - `src/ui`: obrazovky, kresby a zvuky.
 - `src/music`: hudba počítaná přímo v prohlížeči. Noty a nástup nástrojů jsou v `tunes.ts`, nástroje v `band.ts`.
+- `src/net`: hra ve dvou. Směnu počítá prohlížeč jednoho hráče (`hostShift.ts`), druhý ji sleduje a posílá příkazy (`guestShift.ts`).
+- `relay`: prostředník na Cloudflare, který mezi nimi předává zprávy. Doma ho spustí `npm install && npm run dev` v této složce.
+- `duo.html`, `src/duo`: zkušební směna ve dvou, zatím bez ukládání.
 - `src/i18n`: texty.
 - `test/balance.test.ts`: simulovaný hráč odehraje 15 směn a hlídá tempo postupu.
 - `GLOSSARY.md`: pojmy, které v projektu používáme.
