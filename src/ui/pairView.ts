@@ -1,4 +1,4 @@
-import { t } from '../i18n/cs'
+import { t } from '../i18n'
 import type { Link } from '../net/link'
 import { el } from './dom'
 import { sound, unlock } from './sound'

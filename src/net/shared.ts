@@ -25,10 +25,11 @@ export interface Shared extends Copy {
 export const secret = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('')
 const isSecret = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{32}$/.test(x)
 
-export const nameless = (seat: number): Person => ({ name: `Hráč ${seat + 1}`, look: newSave().look })
+/** Before the other player comes. An empty name is shown as the seat, in the language of each device. */
+const nameless = (): Person => ({ name: '', look: newSave().look })
 
 export function found(me: Person): Shared {
-  return { id: secret(), room: secret(), seat: 0, people: [readPerson(me, 0), nameless(1)], save: newSharedSave(), tiers: [{}, {}], changes: 0 }
+  return { id: secret(), room: secret(), seat: 0, people: [readPerson(me), nameless()], save: newSharedSave(), tiers: [{}, {}], changes: 0 }
 }
 
 /** The copy with more shifts wins, then the one with more changes since. */
@@ -40,9 +41,10 @@ export const mate = (s: Shared) => s.people[1 - s.seat]
 
 // ---- Reading what came from a file or from the other browser
 
-export function readPerson(x: any, seat: number): Person {
+export function readPerson(x: any): Person {
   const { name, look } = parseSave(JSON.stringify({ ...newSave(), name: x?.name, look: x?.look }))!
-  return { name: name.trim() || nameless(seat).name, look }
+  // Restaurants from before the English version have the Czech default stored as a name.
+  return { name: name.trim().replace(/^Hráč [12]$/, ''), look }
 }
 export function readCopy(x: any): Copy | null {
   const save = parseSave(JSON.stringify(x?.save ?? null))
@@ -61,7 +63,7 @@ export function readCopy(x: any): Copy | null {
 export function readShared(x: any): Shared | null {
   const copy = readCopy(x)
   if (!copy || !isSecret(x.id) || !isSecret(x.room) || (x.seat !== 0 && x.seat !== 1)) return null
-  return { ...copy, id: x.id, room: x.room, seat: x.seat, people: [readPerson(x.people?.[0], 0), readPerson(x.people?.[1], 1)] }
+  return { ...copy, id: x.id, room: x.room, seat: x.seat, people: [readPerson(x.people?.[0]), readPerson(x.people?.[1])] }
 }
 export function parseShared(json: string | null): Shared | null {
   try { return json ? readShared(JSON.parse(json)) : null } catch { return null }

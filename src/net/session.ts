@@ -49,7 +49,7 @@ export class Session {
   }
   private greet(m: Message) {
     const other = 1 - this.shared.seat as Seat
-    this.shared.people[other] = readPerson(m.me, other)
+    this.shared.people[other] = readPerson(m.me)
     this.hidden[other] = m.hidden === true
     if (this.shared.seat === 1) {
       this.screens.store()

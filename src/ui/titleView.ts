@@ -1,5 +1,6 @@
 import { newSave, starCount, type Look, type Save } from '../game/save'
-import { t } from '../i18n/cs'
+import { language, setLanguage, t } from '../i18n'
+import { LANGUAGES, type Language } from '../i18n/language'
 import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
 import { found, readPerson, type Shared } from '../net/shared'
@@ -8,6 +9,7 @@ import { dishArt, LOOKS, playerArt } from './art'
 import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
+import { nameOf } from './names'
 import { sound, unlock } from './sound'
 
 export interface TitleActions {
@@ -83,9 +85,10 @@ export class TitleView {
         if (game) this.editing = { goal: 'editShared', slot, ...game.people[game.seat] }
         break
       case 'delete': void this.remove(slot); return
-      case 'export': if (save ?? game) exportGame((save ?? game)!, game ? 'papillote-ve-dvou' : 'papillote'); return
+      case 'export': if (save ?? game) exportGame((save ?? game)!, game ? t.pair.fileName : 'papillote'); return
       case 'cancel': this.editing = null; break
       case 'done': this.finish(); return
+      case 'language': this.keepTexts(); setLanguage(node.dataset.language as Language); break
       case 'how': this.showHow = !this.showHow; break
       case 'look': {
         const part = node.dataset.part as keyof Look
@@ -121,14 +124,14 @@ export class TitleView {
         return this.root.querySelector<HTMLInputElement>('.code-input')!.focus()
       }
       sound.page()
-      return this.actions.join(code, readPerson({ name, look }, 1))
+      return this.actions.join(code, readPerson({ name, look }))
     }
     this.editing = null
     sound.page()
     if (e.goal === 'found') return this.actions.invite(e.slot, found({ name, look }))
     if (e.goal === 'editShared') {
       const game = shared.load(e.slot)!
-      game.people[game.seat] = readPerson({ name, look }, game.seat)
+      game.people[game.seat] = readPerson({ name, look })
       shared.store(e.slot, game)
     } else {
       const save = e.goal === 'new' ? newSave() : solo.load(e.slot)!
@@ -156,13 +159,17 @@ export class TitleView {
   }
 
   private render() {
-    this.root.innerHTML = this.editing ? this.editor(this.editing) : `
+    this.root.innerHTML = this.languages() + (this.editing ? this.editor(this.editing) : `
       <h1>Papillote</h1><p>${t.title.tagline}</p>
       <div class="kinds"><button data-do="one" aria-pressed="${!forTwo}">${t.pair.solo}</button><button data-do="two" aria-pressed="${forTwo}">${t.pair.duo}</button></div>
       <div class="slots">${SLOTS.map(s => forTwo ? this.sharedSlot(s) : this.slot(s)).join('')}</div>
       <button class="plain" data-do="how">${t.title.howTitle}</button>
       ${img(dishArt('cheeseburger'), 'hero')}
-      ${this.showHow ? `<div class="overlay" data-do="how"><div class="card">${this.how(t.title.how)}<button class="big" data-do="how">${t.title.gotIt}</button></div></div>` : ''}`
+      ${this.showHow ? `<div class="overlay" data-do="how"><div class="card">${this.how(t.title.how)}<button class="big" data-do="how">${t.title.gotIt}</button></div></div>` : ''}`)
+  }
+  private languages() {
+    return `<div class="languages" role="group" aria-label="${t.title.language}">${Object.entries(LANGUAGES).map(([id, name]) =>
+      `<button data-do="language" data-language="${id}" lang="${id}" aria-pressed="${id === language}">${name}</button>`).join('')}</div>`
   }
   private how(lines: string[]) {
     return `<h2>${t.title.howTitle}</h2><ol>${lines.map(h => `<li>${h}</li>`).join('')}</ol>`
@@ -183,7 +190,7 @@ export class TitleView {
     }
     return this.game(slot, this.names(game), `<div class="couple">${game.people.map(p => img(playerArt(p.look))).join('')}</div>`, game.save)
   }
-  private names({ people: [a, b] }: Shared) { return t.pair.names(a.name, b.name) }
+  private names({ people }: Shared) { return t.pair.names(nameOf(people, 0), nameOf(people, 1)) }
   private game(slot: Slot, name: string, picture: string, save: Save): string {
     const on = `data-slot="${slot}"`
     return `<div class="slot"><h2 class="${name.length > 16 ? 'long' : ''}">${escapeHtml(name)}</h2>

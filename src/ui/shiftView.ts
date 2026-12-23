@@ -1,13 +1,14 @@
 import { COOKS, PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
 import { emergencyPrice, type Save } from '../game/save'
 import { isBusy, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
-import { t } from '../i18n/cs'
+import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoShift, Halt, Person } from '../net/protocol'
 import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, escapeHtml, img, Keyed, place } from './dom'
 import { money } from './money'
+import { nameOf } from './names'
 import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
 const CHANNELS: Channel[] = ['music', 'effects']
@@ -78,9 +79,9 @@ export class ShiftView {
       ${this.shift.cooks.map(c => `<div class="hired" style="left:${COOK_SPOTS[c.who].x}px;top:${COOK_SPOTS[c.who].y}px">
         <div class="body">${img(cookArt(c.who))}</div><div class="job">${img(dishArt(c.recipe))}<div class="bar"><i></i></div></div></div>`).join('')}
       <div class="figures">${people.map((p, i) => `<div class="player who${i}"><div class="body">${img(playerArt(p.look))}</div><div class="hands"></div>${
-        duo ? `<div class="name">${escapeHtml(p.name)}</div>` : ''}</div>`).join('')}</div>
+        duo ? `<div class="name">${escapeHtml(nameOf(people, i))}</div>` : ''}</div>`).join('')}</div>
       ${duo ? `<div class="mate who${1 - this.me}"><div class="face">${img(playerArt(people[1 - this.me].look))}</div><div class="dish"></div><span>${
-        escapeHtml(people[1 - this.me].name)}<small></small></span></div>` : ''}
+        escapeHtml(nameOf(people, 1 - this.me))}<small></small></span></div>` : ''}
       <div class="marks who${this.me}"></div>
       <div class="note"></div>
       <div class="book-slot"></div>
@@ -241,7 +242,7 @@ export class ShiftView {
   /** The overlay of a shared shift; it changes only when its text does. */
   private shownHalt = ''
   private showHalt(halt: Halt) {
-    const name = (who: number) => escapeHtml(this.duo!.people[who].name)
+    const name = (who: number) => escapeHtml(nameOf(this.duo!.people, who))
     const [title, text, resume, leave] = !halt ? ['', '', false, false]
       : halt.why === 'count' ? [String(Math.ceil(halt.left)), '', false, false]
       : halt.why === 'paused' ? [t.shift.paused, t.duo.pausedBy(name(halt.who)), true, true]
@@ -365,7 +366,7 @@ export class ShiftView {
       if ((node.dataset.state ?? '') !== state) {
         node.dataset.state = state
         node.classList.toggle('taken', !!user)
-        const name = escapeHtml(this.duo!.people[who]?.name ?? '')
+        const name = escapeHtml(nameOf(this.duo!.people, who))
         node.innerHTML = !user ? t.shift.cook : dish
           ? `${img(dishArt(dish.recipe))}<span>${who === this.me ? t.duo.youCook : t.duo.cooks(name)}</span><div class="bar"><i></i></div>` : `<span>${name}</span>`
       }
@@ -384,7 +385,7 @@ export class ShiftView {
     if (node.classList.contains('cooking') === on) return
     node.classList.toggle('cooking', on)
     if (!on) return node.querySelector('.cook')?.remove()
-    const [face, name] = hired ? [cookArt(hired.who), t.cooks.names[hired.who]] : [playerArt(this.duo!.people[mate].look), escapeHtml(this.duo!.people[mate].name)]
+    const [face, name] = hired ? [cookArt(hired.who), t.cooks.names[hired.who]] : [playerArt(this.duo!.people[mate].look), escapeHtml(nameOf(this.duo!.people, mate))]
     node.append(el(`cook ${hired ? '' : `who${mate}`}`, `<u>${img(face)}</u>${t.duo.cooks(name)}`))
   }
   private setText(node: Element, text: string) {
@@ -443,7 +444,7 @@ export class ShiftView {
       ${stats.bonus ? row(t.summary.bonus, money(stats.bonus), 'sub') : ''}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}
       ${row(t.summary.total, money(stats.earned - stats.emergency), 'total')}
-      ${this.duo ? this.shift.players.map((p, i) => row(escapeHtml(this.duo!.people[i].name), t.duo.share(p.cooked, p.served), 'sub')).join('') : ''}
+      ${this.duo ? this.shift.players.map((p, i) => row(escapeHtml(nameOf(this.duo!.people, i)), t.duo.share(p.cooked, p.served), 'sub')).join('') : ''}
       ${stats.tierUps.map(u => `<p>★ ${t.shift.tierUp(t.recipe[u.recipe], t.tier[u.tier])}</p>`).join('')}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
   }

@@ -85,6 +85,11 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .choice .chosen { outline: 4px solid var(--red); outline-offset: 2px; }
 .editor .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
 
+/* Language */
+.languages { position: absolute; top: 10px; right: 14px; display: flex; gap: 4px; }
+.languages button { min-height: 44px; padding: 4px 14px; font-size: 22px; border-radius: 10px; color: #ffe9b8; }
+.languages [aria-pressed='true'] { background: #41605a; color: var(--paper); }
+
 /* Two players on the title screen */
 .kinds { display: inline-flex; gap: 6px; padding: 5px; margin-top: 10px; border-radius: 16px; background: #41605a; }
 .kinds button { min-width: 210px; min-height: 46px; font-size: 26px; border-radius: 12px; }

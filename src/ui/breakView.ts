@@ -1,13 +1,14 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
 import { COOKS, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
 import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
-import { t } from '../i18n/cs'
+import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoBreak, News } from '../net/duoBreak'
 import { mate } from '../net/shared'
 import { audioIcon, cookArt, dishArt, gramophoneArt, itemArt, playerArt, powerupArt, recordArt } from './art'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
+import { nameOf } from './names'
 import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
 const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire']
@@ -91,7 +92,7 @@ export class BreakView {
     this.shownNews = news
     if ('gift' in news) this.notice = t.duo.rescue(money(news.gift))
     else if ('lostShift' in news) this.notice = t.duo.lostShift
-    else if (news.who !== this.duo!.me) this.notice = `${escapeHtml(mate(this.duo!.shared).name)}: ${this.told(news.action)}`
+    else if (news.who !== this.duo!.me) this.notice = `${this.mateName()}: ${this.told(news.action)}`
   }
   private told(a: SharedAction): string {
     const s = this.save
@@ -115,7 +116,7 @@ export class BreakView {
   private waitCard(): string {
     const why = this.shownWait
     if (!why) return ''
-    const name = escapeHtml(mate(this.duo!.shared).name)
+    const name = this.mateName()
     const [title, text] = why === 'replaced' ? [t.duo.replaced, t.duo.replacedText]
       : why === 'offline' ? [t.duo.offline, t.duo.offlineText] : [t.duo.waitFor(name), t.duo.waitText]
     return `<div class="overlay wait"><div class="card"><h1>${title}</h1><p>${text}</p>
@@ -248,13 +249,14 @@ export class BreakView {
 
   private openButton(): string {
     const { duo } = this, ready = !!duo?.ready[duo.me]
-    return `<button class="big ${ready ? 'agreed' : ''}" data-do="open" ${duo ? `aria-pressed="${ready}"` : ''}>${ready ? t.duo.waitFor(escapeHtml(mate(duo!.shared).name)) : t.break.open}</button>`
+    return `<button class="big ${ready ? 'agreed' : ''}" data-do="open" ${duo ? `aria-pressed="${ready}"` : ''}>${ready ? t.duo.waitFor(this.mateName()) : t.break.open}</button>`
   }
+  private mateName() { return escapeHtml(nameOf(this.duo!.shared.people, 1 - this.duo!.me)) }
   private mateFace(): string {
     const { duo } = this
     if (!duo) return ''
-    const { name, look } = mate(duo.shared), ready = duo.ready[1 - duo.me]
-    return `<div class="partner ${ready ? 'ready' : ''}"><div class="me">${img(playerArt(look))}</div><span>${escapeHtml(name)}<small>${ready ? t.duo.ready : t.duo.shopping}</small></span></div>`
+    const { look } = mate(duo.shared), ready = duo.ready[1 - duo.me]
+    return `<div class="partner ${ready ? 'ready' : ''}"><div class="me">${img(playerArt(look))}</div><span>${this.mateName()}<small>${ready ? t.duo.ready : t.duo.shopping}</small></span></div>`
   }
 
   /** A recipe that is not offered: still to be learnt, or resting. */

@@ -24,7 +24,7 @@ export class Inviter {
     this.finished = true
     const seat = 1 - this.shared.seat as Seat
     const people: Shared['people'] = [...this.shared.people]
-    people[seat] = readPerson(m.me, seat)
+    people[seat] = readPerson(m.me)
     // A new room shuts out the device that sat here before.
     const shared: Shared = { ...this.shared, people, room: secret() }
     this.send({ t: 'welcome', shared: { ...copyOf(shared), id: shared.id, room: shared.room, people, seat } })

@@ -1,35 +1,56 @@
 # Papillote
 
-**Restaurace, kde se nestíhá.**
+**The restaurant that can't keep up: an incremental cooking game against the clock, playable in the browser.** Cook what the guests order, carry it to the pass while it still earns the bonus, and spend each break turning a tiny kitchen into a better one. Play alone, or share one kitchen with a friend.
 
-Inkrementální hra o vaření na čas pro prohlížeč (počítač a tablet). Na směnách plníš objednávky, o přestávkách rozvíjíš restauraci.
+### [▶ Play Papillote](https://alesvojta.github.io/papillote/)
 
-*An incremental time-management cooking game for the browser. Currently in Czech; English is planned.*
+Free, no account, no download. In English and Czech.
 
-**[Hrát](https://alesvojta.github.io/papillote/)**
+![A shift in full swing: two hired cooks at their boards, four guests waiting and a finished milkshake on the counter](docs/images/kitchen.jpg)
 
-## Spuštění
+## How it plays
+
+- **Cook against the clock.** Click an order, and the cookbook opens. Pick the right ingredients from the table before the time runs out, and mind the lookalikes.
+- **Be quick.** A dish served while its slip is still golden pays 30% more. Guests who wait too long leave hungry.
+- **Learn it by heart.** Every recipe has four tiers, from Apprentice to Master. The higher ones pay more, but they want the right order, or hide the recipe altogether.
+- **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades and power-ups.
+- **Hire cooks.** They make their own dish and bring in more guests. You still carry the plates.
+- **Put a record on.** The gramophone plays three tunes, all computed live in your browser.
+
+| Cookbook | Break | Two players |
+|---|---|---|
+| [![The cookbook open at the Farm Burger, with ingredients laid out on the right page](docs/images/cookbook.jpg)](docs/images/cookbook.jpg) | [![The break with the menu, the stock, upgrades and power-ups](docs/images/break.jpg)](docs/images/break.jpg) | [![Alex and Robin cooking in one kitchen](docs/images/two-players.jpg)](docs/images/two-players.jpg) |
+
+## Two players, one kitchen
+
+Each of you plays on your own device, and you work on the same orders together. One starts a shared restaurant and sends the other a four-letter code or a link. The code is needed only the first time; after that, you both just open the restaurant.
+
+The shared restaurant is separate from your own games and belongs to both of you equally. Each player can use a different language. There are no hired cooks in it: you have each other.
+
+## Good to know
+
+- Best on a computer; it also runs on a tablet.
+- Progress is saved in your browser. The title screen can save a game to a file and load it back.
+- The game for two needs an internet connection throughout.
+- Keys: `1` and `2` use power-ups, `Esc` closes the cookbook or pauses.
+
+## Vibe coded
+
+This project was entirely vibe coded. All of the code was written by an AI ([Claude Code](https://claude.com/claude-code)). The human author directed the game design, played and tested it, and decided on its look, its sound and its words.
+
+## Development
+
+Requires Node.js and npm.
 
 ```sh
 npm install
-npm run dev      # hra běží na http://localhost:5173, vypíše i adresu pro tablet ve stejné síti
-npm test         # pravidla hry a simulace balancu
-npm run build    # statické soubory do dist/
+npm run dev      # dev server
+npm test         # tests, including a simulated player who guards the balance
+npm run build    # typecheck + production build into dist/
 ```
 
-## Struktura
+How the code is organised and how to run the relay for two players is in [docs/development.md](docs/development.md). The project vocabulary is in [GLOSSARY.md](GLOSSARY.md) and the design decisions in [docs/adr/](docs/adr/), both in Czech.
 
-- `src/game`: pravidla bez vykreslování. Ceny, recepty a tempo jsou v `content.ts`, pohyb postavičky v `movement.ts`.
-- `src/ui`: obrazovky, kresby a zvuky.
-- `src/music`: hudba počítaná přímo v prohlížeči. Noty a nástup nástrojů jsou v `tunes.ts`, nástroje v `band.ts`.
-- `src/net`: hra ve dvou. Směnu počítá prohlížeč jednoho hráče (`hostShift.ts`), druhý ji sleduje a posílá příkazy (`guestShift.ts`). První spojení je v `pairing.ts`, společná přestávka v `duoBreak.ts` a střídání směn a přestávek v `session.ts`.
-- `relay`: prostředník na Cloudflare, který mezi nimi předává zprávy. Doma ho spustí `npm install && npm run dev` v této složce. `npm run deploy` ho nahraje na Cloudflare. Stránky, ze kterých se smí hrát, patří do `GAME_HOSTS` ve `wrangler.jsonc`, adresa prostředníka do `src/net/relay.ts`.
-- `src/i18n`: texty.
-- `test/balance.test.ts`: simulovaný hráč odehraje 25 směn a hlídá tempo postupu i to, že se vyplatí najmout kuchaře.
-- `GLOSSARY.md`: pojmy, které v projektu používáme.
+## License
 
-Vizuální prototypy jsou ve větvi `prototype/visual-styles`. Ukázky, ze kterých se vybírala hudba, jsou ve větvi `prototype/music`.
-
-## Licence
-
-[MIT](LICENSE). Písmo Patrick Hand má vlastní licenci SIL Open Font License.
+[MIT](LICENSE). The Patrick Hand font has its own license, the SIL Open Font License.

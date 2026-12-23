@@ -1,0 +1,23 @@
+# Development
+
+`npm run dev` serves the game at http://localhost:5173 and also prints an address for a tablet on the same network. Every push to `main` publishes the game to GitHub Pages.
+
+## Structure
+
+- `src/game`: the rules, without any drawing. Prices, recipes and pace are in `content.ts`, the movement of the player character in `movement.ts`.
+- `src/ui`: screens, drawings and sounds.
+- `src/music`: music computed right in the browser. Notes and the entry of instruments are in `tunes.ts`, the instruments in `band.ts`.
+- `src/net`: the two-player game. One player's browser computes the shift (`hostShift.ts`); the other one follows it and sends commands (`guestShift.ts`). The first meeting is in `pairing.ts`, the shared break in `duoBreak.ts`, and the alternation of shifts and breaks in `session.ts`.
+- `src/i18n`: the texts. English (`en.ts`) is the source of truth, and the build fails when another language lacks a text. The browser's language decides at first; the player can switch on the title screen.
+- `relay`: the relay on Cloudflare that passes messages between the two players.
+- `test/balance.test.ts`: a simulated player plays 25 shifts and guards the pace of progress, and that hiring cooks pays off.
+
+## The relay for two players
+
+Run it locally with `npm install && npm run dev` in the `relay` folder. `npm run deploy` uploads it to Cloudflare. It is deployed separately from the game.
+
+The pages allowed to use the relay belong in `GAME_HOSTS` in `relay/wrangler.jsonc`, and the address of the relay in `src/net/relay.ts`.
+
+## Prototypes
+
+The author's local branches, not published on GitHub: `prototype/visual-styles` holds the visual prototypes, `prototype/music` the samples from which the music was chosen.

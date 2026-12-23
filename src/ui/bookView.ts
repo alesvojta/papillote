@@ -1,7 +1,7 @@
 import { RECIPES, TIER, type ItemId } from '../game/content'
 import { portions } from '../game/save'
 import type { ShiftSource, TableItem, TableSession } from '../game/shift'
-import { t } from '../i18n/cs'
+import { t } from '../i18n'
 import { dishArt, itemArt } from './art'
 import { el, img, Keyed, place } from './dom'
 

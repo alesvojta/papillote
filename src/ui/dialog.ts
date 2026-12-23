@@ -1,5 +1,5 @@
 /** The game's own message and question windows, drawn inside the stage so they scale with it. */
-import { t } from '../i18n/cs'
+import { t } from '../i18n'
 import { el, escapeHtml } from './dom'
 import { sound } from './sound'
 

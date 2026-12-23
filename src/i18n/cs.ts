@@ -1,5 +1,6 @@
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
+import type { Dictionary } from './en'
 
 const item: Record<ItemId, string> = {
   bunBottom: 'spodní houska', bunTop: 'vrchní houska', patty: 'maso', lettuce: 'salát', cheese: 'sýr',
@@ -36,7 +37,8 @@ const refused: Record<Refusal, string> = {
   notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
 
-export const t = {
+export const cs: Dictionary = {
+  thousands: '\u202f',
   item, stock, recipe, upgrade, powerup, record, refused,
   audio: {
     music: { on: 'Hudba hraje', off: 'Hudba je vypnutá' },
@@ -62,6 +64,7 @@ export const t = {
     4: 'bez receptu, správné pořadí, prohazování',
   },
   title: {
+    language: 'Jazyk',
     tagline: 'restaurace, kde se nestíhá',
     how: [
       '<b>Klikni na lístek</b> s objednávkou. Dojdeš ke stolu a otevře se kuchařka.',
@@ -116,6 +119,7 @@ export const t = {
   },
   pair: {
     solo: 'Hra pro jednoho', duo: 'Hra ve dvou', found: 'Založit společnou restauraci', join: 'Připojit se s kódem', names: (a: string, b: string) => `${a} a ${b}`,
+    player: (n: number) => `Hráč ${n}`, fileName: 'papillote-ve-dvou',
     how: [
       'Každý hraje na svém zařízení, vaříte v <b>jedné kuchyni</b>.',
       'Dostaneš <b>kód a odkaz</b>. Pošli je druhému hráči.',
