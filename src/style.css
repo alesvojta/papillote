@@ -170,7 +170,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .receipt p { color: #5d8543; margin-top: 8px; }
 
 /* Break */
-.break { background: #55796f; padding: 14px 18px; display: grid; grid-template: 66px 1fr / 510px 372px 1fr; gap: 12px 14px; }
+.break { background: #55796f; padding: 14px 18px; display: grid; grid-template: 66px 1fr / 504px 410px 1fr; gap: 12px 14px; }
 .break header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; color: var(--paper); }
 .break header h1 { font-size: 50px; }
 .break header p { flex: 1; text-align: center; color: #ffe9b8; }
@@ -206,8 +206,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .row b { font-size: 28px; min-width: 34px; text-align: right; margin-right: 5px; }
 .row b.zero { color: var(--red); }
 .break .row button { width: 84px; padding: 2px; }
-.break .row button[data-count='5'] { width: 104px; }
-.break .row button { display: inline-flex; align-items: center; justify-content: space-between; padding: 2px 9px; }
+.break .row button[data-count='5'] { width: 98px; }
+.break .row button { display: inline-flex; align-items: center; justify-content: space-between; flex: none; padding: 2px 9px; }
 .break .row button small { font-size: 21px; opacity: 1; color: #a3541f; }
 .upgrade { display: flex; align-items: center; justify-content: space-between; border-top: 2px dashed #d9c49a; height: 108px; }
 .upgrade b, .upgrade small { display: block; }
