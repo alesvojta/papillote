@@ -4,7 +4,7 @@
  */
 import { POWERUPS, RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
 import {
-  assignCook, buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, hireWaiter, menuOf, portions, rescue, setWaiter, toggleLoadout, toggleMenu, type Save,
+  assignCook, buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleLoadout, toggleMenu, type Save,
 } from './save'
 
 /** Portions bought at once. */
@@ -18,11 +18,10 @@ export type SharedAction =
   | { do: 'record'; record: RecordId }
   | { do: 'play'; record: RecordId | 'mix' }
   | { do: 'tier'; recipe: RecipeId; tier: Tier }
-/** The staff stands in for a second player, so a game for two has none. */
-export type SoloAction = { do: 'hire' | 'hireWaiter' } | { do: 'waiter'; waiter: 'working' | 'off' } | { do: 'assign'; cook: number; recipe: RecipeId | null }
+/** Cooks stand in for a second player, so a game for two has none. */
+export type SoloAction = { do: 'hire' } | { do: 'assign'; cook: number; recipe: RecipeId | null }
 export type BreakAction = SharedAction | SoloAction
-const SOLO_ONLY: BreakAction['do'][] = ['hire', 'assign', 'hireWaiter', 'waiter'] satisfies SoloAction['do'][]
-export const isShared = (a: BreakAction): a is SharedAction => !SOLO_ONLY.includes(a.do)
+export const isShared = (a: BreakAction): a is SharedAction => a.do !== 'hire' && a.do !== 'assign'
 
 export type Tiers = Partial<Record<RecipeId, Tier>>
 
@@ -38,8 +37,7 @@ export function readAction(x: any): BreakAction | null {
     case 'record': return has(RECORDS, x.record) ? { do: 'record', record: x.record } : null
     case 'play': return x.record === 'mix' || has(RECORDS, x.record) ? { do: 'play', record: x.record } : null
     case 'tier': return has(RECIPES, x.recipe) && TIERS.includes(x.tier) ? { do: 'tier', recipe: x.recipe, tier: x.tier } : null
-    case 'hire': case 'hireWaiter': return { do: x.do }
-    case 'waiter': return x.waiter === 'working' || x.waiter === 'off' ? { do: 'waiter', waiter: x.waiter } : null
+    case 'hire': return { do: 'hire' }
     case 'assign': return Number.isInteger(x.cook) && (x.recipe === 'off' || has(RECIPES, x.recipe)) ? { do: 'assign', cook: x.cook, recipe: x.recipe === 'off' ? null : x.recipe } : null
     default: return null
   }
@@ -58,8 +56,6 @@ export function applyAction(s: Save, a: BreakAction, tiers?: Tiers): boolean {
     case 'record': return buyRecord(s, a.record)
     case 'play': return chooseRecord(s, a.record)
     case 'hire': return hireCook(s)
-    case 'hireWaiter': return hireWaiter(s)
-    case 'waiter': return setWaiter(s, a.waiter)
     case 'assign': return assignCook(s, a.cook, a.recipe)
     case 'tier':
       if (!tiers) return chooseTier(s, a.recipe, a.tier)

@@ -397,9 +397,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .ringing .sill { background: #f5d061; }
 .item.swept { opacity: 0; pointer-events: none; margin-left: 260px; transition: opacity .35s, margin .35s ease-in; }
 
-/* Hired staff */
-/* The plate is held to the side, so that the bow tie shows. */
-.waiter .hands { left: 34px; top: -8px; }
+/* Hired cooks */
 .hired { position: absolute; pointer-events: none; }
 .hired .body { position: absolute; left: -66px; top: -66px; }
 .hired .body img { width: 132px; }
@@ -423,17 +421,17 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .cooks-panel h2 { font-size: 44px; line-height: 1.1; text-align: left; }
 .cooks-panel > .coins { position: absolute; right: 34px; top: 22px; }
 .cooks-panel > p { text-align: left; font-size: 24px; margin: 4px 0 14px; }
-.cook-card { display: flex; align-items: center; gap: 18px; padding: 8px 18px; margin-bottom: 10px; background: #f3e4c6; border-radius: 10px; text-align: left; height: 134px; }
-.cook-card > img { width: 122px; flex: none; }
+.cook-card { display: flex; align-items: center; gap: 18px; padding: 8px 18px; margin-bottom: 12px; background: #f3e4c6; border-radius: 10px; text-align: left; height: 160px; }
+.cook-card > img { width: 140px; flex: none; }
 .cook-card.new > img { opacity: .7; }
 .cook-card b { font-size: 32px; line-height: 1; color: var(--brown); margin-right: 14px; }
 .break .cook-card small { font-size: 22px; }
-.choices { display: flex; gap: 10px; margin-top: 6px; }
-.choices button, .cook-card .buy { height: 68px; min-width: 88px; padding: 2px 10px; background: var(--paper); border-radius: 10px; box-shadow: var(--lift); font-size: 25px; }
-.choices img { width: 60px; margin: 0 auto; }
+.choices { display: flex; gap: 10px; margin-top: 10px; }
+.choices button, .cook-card .buy { height: 74px; min-width: 88px; padding: 2px 10px; background: var(--paper); border-radius: 10px; box-shadow: var(--lift); font-size: 25px; }
+.choices img { width: 66px; margin: 0 auto; }
 .choices [aria-pressed='true'] { background: var(--green); }
 .choices button:disabled, .cook-card .buy:disabled { opacity: .4; box-shadow: none; }
 .cook-card .buy { display: block; height: 54px; margin-top: 12px; padding: 2px 20px; background: var(--gold); }
-.cooks-panel ul { text-align: left; padding-left: 24px; font-size: 22px; float: left; }
+.cooks-panel ul { text-align: left; padding-left: 24px; font-size: 23px; float: left; }
 .cooks-panel li b { color: var(--red); }
 .cooks-panel .big { float: right; margin-top: 14px; }

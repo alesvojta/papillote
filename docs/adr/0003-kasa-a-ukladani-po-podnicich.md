@@ -1,0 +1,18 @@
+# Každý podnik má vlastní kasu a další podniky se do uložené hry přidávají
+
+Hráč může mít víc podniků a v každém začíná od začátku. Mince, směny, zásoby, recepty a vylepšení proto patří podniku a mezi podniky se nepřevádějí. Jméno, vzhled a koupené desky patří hráči. Co hraje na gramofonu, si pamatuje každý podnik zvlášť.
+
+Uložená hra zůstává ve verzi 3. Její nejvyšší úroveň je dál hráč a burgrárna, bistro je v novém poli `bistro`, které je `null`, dokud ho hráč neotevře. Bistro má vlastní suroviny, recepty a vylepšení i vlastní čtení ze souboru. Jeho pravidla dostanou jen data bistra, takže na kasu burgrárny nedosáhnou.
+
+## Zvažované možnosti
+
+- **Nová verze se seznamem rovnocenných podniků**: vypadá souměrněji, ale musela by se převést každá uložená hra, soubor i společná restaurace. Dosud zveřejněná hra by nový formát nepřečetla a pozici by ukázala jako prázdnou.
+- **Každý podnik pod vlastním klíčem v úložišti**: export, import a mazání by musely držet víc částí pohromadě a mohly by se rozejít.
+- **Společná kasa**: s mincemi z burgrárny by hráč v novém podniku přeskočil celý začátek.
+
+## Důsledky
+
+- Starší uložené hry se načtou beze změny. Když starší verze hry otevře novější pozici, bistro nevidí a při uložení ho zahodí.
+- Společná restaurace používá stejná data jako burgrárna. Bistro se z ní při čtení vždy odstraní.
+- Další podnik přidá další pole. Koupě placená z více kas je možná, musí ale vzniknout jako výslovná akce nad celou uloženou hrou.
+- Směna v bistru připíše tržbu do kasy až na konci, takže předčasně opuštěná směna nic nezmění.

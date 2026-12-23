@@ -49,13 +49,12 @@ export const en = {
     title: 'Gramophone', mix: 'A different record each shift', mixLocked: 'Two records needed to alternate', chosen: 'now playing', choose: 'Play',
     sample: 'Sample', stopSample: 'Stop', buy: 'Buy', close: 'Close',
   },
-  staff: {
-    title: 'Staff', names: ['Vendy', 'Sasha'], hire: 'Hire', hired: (name: string) => `${name} joins the kitchen.`,
-    about: 'They help in the kitchen, and each of them brings in <b>more guests</b>.',
-    rules: ['Cooks are slower than you, cook <b>for the basic price</b> and use <b>your stock</b>.', 'René carries <b>one plate at a time</b> and leaves you any plate you click.'],
+  cooks: {
+    title: 'Cooks', names: ['Vendy', 'Sasha'], hire: 'Hire', hired: (name: string) => `${name} joins the kitchen.`,
+    about: 'They cook on their own when someone orders their dish. You carry the plate.',
+    rules: ['Each cook brings in <b>more guests</b>.', 'They cook slower than you and <b>for the basic price</b>.', 'They use <b>ingredients from your stock</b>.'],
     price: 'You pay only once.', dayOff: 'Day off', resting: 'has a day off', cooking: (dish: string) => `cooks: ${dish}`, later: (name: string) => `Hire ${name} first`,
     busy: (name: string) => `${name} cooks this`, share: 'Made by cooks',
-    waiter: { name: 'René', job: 'carries plates to the pass', waits: 'comes when at least one cook is working', work: 'At work', share: 'Served by the waiter' },
   },
   tier: { 1: 'Apprentice', 2: 'By the Book', 3: 'By Heart', 4: 'Master' },
   tierInfo: {

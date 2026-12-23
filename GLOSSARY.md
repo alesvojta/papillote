@@ -41,7 +41,7 @@ Jednotlivá složka receptu, kterou hráč nakupuje a při vaření spotřebuje.
 _Avoid_: Ingredience, položka
 
 **Stůl** (Table):
-Minihra, ve které hráč na čas vybírá z rozložených surovin ty, které patří do receptu.
+Minihra v burgrárně, ve které hráč na čas vybírá z rozložených surovin ty, které patří do receptu. V bistru se stejnému výběru říká balení a slovo stůl tam znamená stůl hostů.
 _Avoid_: Modal, okno, minihra
 
 **Talíř** (Plate):
@@ -53,16 +53,8 @@ Místo v kuchyni, kde postavička předá talíř a splní tím objednávku.
 _Avoid_: Okénko, pult
 
 **Kuchař** (Cook):
-Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Hotová jídla nechává na pultu; hráč sám kuchařem není.
+Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Talíře nosí hráč, který sám kuchařem není.
 _Avoid_: Zaměstnanec, automatizace, bot
-
-**Číšník** (Waiter):
-Najatý pomocník, který ve hře pro jednoho nosí objednané talíře k výdeji, po jednom, a přivádí víc zákazníků. Pracuje jen ve směně, kde vaří aspoň jeden kuchař. Talíř, pro který jde hráč, nechá hráči.
-_Avoid_: Obsluha, servírka, nosič
-
-**Personál** (Staff):
-Kuchaři a číšník dohromady. Ve společné restauraci žádný není.
-_Avoid_: Zaměstnanci, tým
 
 **Menu** (Menu):
 Nejvýš čtyři recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.
@@ -73,7 +65,7 @@ Suroviny nakoupené předem, ze kterých se při vaření ubírá.
 _Avoid_: Sklad, inventář
 
 **Mince** (Coins):
-Jediné platidlo ve hře, za které se nakupuje a kterým platí zákazníci.
+Jediné platidlo ve hře, za které se nakupuje a kterým platí zákazníci. Každý podnik má vlastní kasu a mince se mezi nimi nepřevádějí.
 _Avoid_: Koruny, dolary, peníze
 
 **Nouzový nákup** (Emergency purchase):
@@ -89,19 +81,35 @@ Místo, kde hráč o přestávce vybírá hudbu: jednu desku, nebo každou směn
 _Avoid_: Přehrávač, jukebox, rádio
 
 **Deska** (Record):
-Skladba koupená pro gramofon. Mění jen hudbu, nikdy pravidla hry.
+Skladba koupená pro gramofon. Patří hráči, takže hraje ve všech jeho podnicích. Mění jen hudbu, nikdy pravidla hry.
 _Avoid_: Skladba, soundtrack, vylepšení
 
 **Podnik** (Venue):
-Samostatná restaurace s vlastní kuchyní, recepty a surovinami, kterou hráč na své cestě otevírá.
+Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhé bistro U Reného.
 _Avoid_: Level, svět, restaurace
+
+**Stůl hostů** (Dining table):
+V bistru jeden až tři hosté, kteří si objednají společně. Když dostanou všechna jídla naráz a včas, zaplatí víc.
+_Avoid_: Skupina, místo, zákazník
+
+**Balení** (Packing):
+V bistru výběr surovin na čas, ze kterého vznikne balíček.
+_Avoid_: Vaření, stůl
+
+**Balíček** (Parcel):
+V bistru jídlo zabalené v papíru. Peče se samo, hráč ho musí včas vyndat z trouby, jinak vyschne.
+_Avoid_: Papilota, talíř
+
+**René** (René):
+Číšník, který v bistru od začátku a zadarmo pracuje. Jen on nosí jídla ke stolům hostů, a to když na něj hráč zazvoní.
+_Avoid_: Obsluha, najatý pomocník, kuchař
 
 **Dvojník** (Lookalike):
 Surovina na stole, která do receptu nepatří a je snadno zaměnitelná s tou, která do něj patří.
 _Avoid_: Falešná surovina, past
 
 **Pozice** (Save slot):
-Uložený postup jednoho hráče, oddělený od ostatních.
+Uložený postup jednoho hráče ve všech jeho podnicích, oddělený od ostatních hráčů.
 _Avoid_: Profil, účet
 
 **Postavička** (Player character):

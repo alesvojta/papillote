@@ -1,4 +1,4 @@
-/** PROTOTYPE: the bistro on screen. Texts are only in Czech until the game itself gets it. */
+/** The bistro on screen. Texts are only in Czech until the game itself gets it. */
 import { cs } from '../i18n/cs'
 import type { ItemId } from '../game/content'
 import { faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
@@ -7,6 +7,8 @@ import { money } from '../ui/money'
 import { sound, unlock } from '../ui/sound'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt } from './art'
 import { DISHES, PACE, type BistroItem, type DishId, type Setup } from './content'
+import type { Look } from '../game/save'
+import type { BistroSave } from './save'
 import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place, type Refusal } from './shift'
 
 const NEW: Record<Exclude<BistroItem, ItemId>, string> = { salmon: 'losos', lemon: 'citron', dill: 'kopr', chicken: 'kuře', zucchini: 'cuketa', pear: 'hruška', honey: 'med' }
@@ -22,6 +24,7 @@ const STROLL = { speed: 520, stay: 0.35 }
 export class BistroView {
   readonly root = el('shift bistro')
   private shift: BistroShift
+  private setup: Setup
   private paused = false
   private ended = false
   /** The player's own figure: where it is, where it heads and how long it stays there before going back to packing. */
@@ -33,12 +36,13 @@ export class BistroView {
   private carried: Keyed<Parcel>
   private q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!
 
-  constructor(private setup: Setup, private onDone: () => void) {
-    this.shift = new BistroShift(setup)
+  constructor(save: BistroSave, look: Look, private onDone: () => void, private onLeave: () => void) {
+    this.shift = new BistroShift(save)
+    const setup = this.setup = this.shift.setup
     const bg = roomArt(setup)
     this.root.innerHTML = `${img(bg, 'backdrop')}
       <div class="room"></div>
-      <div class="player me-here"><div class="body">${img(playerArt({ skin: 0, hair: 0, cut: 0, scarf: 0, shirt: 0 }))}</div></div>
+      <div class="player me-here"><div class="body">${img(playerArt(look))}</div></div>
       <div class="player waiter"><div class="body">${img(waiterArt())}</div><div class="hands"></div></div>
       <div class="worktop"><img src="${bg}" alt="" draggable="false"></div>
       <button class="pack" data-do="any"><span class="waiting"></span><b>balit</b></button>
@@ -125,12 +129,13 @@ export class BistroView {
       case 'pause': this.pause(true); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
+      case 'exit': this.onLeave(); break
     }
   }
   private pause(on: boolean) {
     this.paused = on
     this.q('.overlay').hidden = !on
-    if (on) this.q('.overlay').innerHTML = '<div class="card"><h1>Pauza</h1><button class="big" data-do="resume">Pokračovat</button><br><button class="plain" data-do="done">Skončit</button></div>'
+    if (on) this.q('.overlay').innerHTML = '<div class="card"><h1>Pauza</h1><button class="big" data-do="resume">Pokračovat</button><br><button class="plain" data-do="exit">Skončit</button></div>'
   }
   private shake(node: HTMLElement) {
     node.querySelector('img')?.animate([0, -9, 9, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 220 })

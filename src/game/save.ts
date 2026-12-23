@@ -1,7 +1,9 @@
 import {
-  COOKS, WAITER, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
+import { int } from './int'
+import { newBistro, readBistro, type BistroSave } from '../bistro/save'
 
 export interface RecipeProgress {
   owned: boolean
@@ -15,7 +17,20 @@ export interface RecipeProgress {
 }
 /** How the player character looks: an index into each list of options. */
 export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number }
-export interface Save {
+/** What each venue's gramophone remembers. The records themselves belong to the player. */
+export interface Gramophone {
+  /** What it should play each shift: one record, or a different one every time. */
+  gramophone: RecordId | 'mix'
+  /** The record on it now, from the latest shift. */
+  playing: RecordId
+}
+/** The bistro the player has opened, with a gramophone of its own. */
+export type Bistro = BistroSave & Gramophone
+/**
+ * One player's game. The name, look and records belong to the player; everything else at the
+ * top level belongs to the burger bar, the first venue. A shared restaurant is a burger bar too.
+ */
+export interface Save extends Gramophone {
   version: 3
   name: string
   look: Look
@@ -27,16 +42,12 @@ export interface Save {
   powerups: Record<PowerupId, number>
   /** Kinds taken to the next shift; the position is the key that uses it. */
   loadout: PowerupId[]
-  /** Records owned. */
+  /** Records owned, playable in every venue. */
   records: RecordId[]
-  /** What the gramophone should play each shift: one record, or a different one every time. */
-  gramophone: RecordId | 'mix'
-  /** The record on the gramophone now, from the latest shift. */
-  playing: RecordId
   /** Hired cooks, each with the recipe they cook, or null for a day off. Always empty in a shared restaurant. */
   cooks: (RecipeId | null)[]
-  /** The hired waiter, working or on a day off; null before hiring. Always null in a shared restaurant. */
-  waiter: 'working' | 'off' | null
+  /** Null until the player opens it. Always null in a shared restaurant. */
+  bistro: Bistro | null
 }
 
 export function newSave(): Save {
@@ -53,8 +64,13 @@ export function newSave(): Save {
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
     records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
-    cooks: [], waiter: null,
+    cooks: [], bistro: null,
   }
+}
+
+/** The player opens the bistro. It starts from scratch and an open one is never replaced. */
+export function openBistro(s: Save): Bistro {
+  return s.bistro ??= { ...newBistro(), gramophone: 'tiptoe', playing: 'tiptoe' }
 }
 
 /** A restaurant for two gets more customers, so it starts with twice the stock. */
@@ -71,8 +87,6 @@ export const menuFull = (s: Save) => menuOf(s).length >= MENU_SIZE
 export const portions = (s: Save, r: RecipeId) => Math.min(...portionOf(r).map(i => s.stock[i]))
 /** Whether this cook has something to do; a recipe taken off the menu means a day off. */
 export const isWorking = (s: Save, cook: number) => { const r = s.cooks[cook]; return !!r && s.recipes[r].onMenu }
-/** The waiter comes only when a cook works too; carrying just the player's dishes would be no help. */
-export const waiterWorks = (s: Save) => s.waiter === 'working' && s.cooks.some((_, i) => isWorking(s, i))
 /** What the next cook costs, or null when there is nobody left to hire. */
 export const cookPrice = (s: Save): number | null => COOKS.prices[s.cooks.length] ?? null
 /** Stars earned across all known recipes. */
@@ -83,7 +97,7 @@ export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u
 
 // ---- Break actions. Each returns whether it happened.
 
-function pay(s: Save, price: number): boolean {
+function pay(s: { coins: number }, price: number): boolean {
   if (s.coins < price) return false
   s.coins -= price
   return true
@@ -130,42 +144,31 @@ export function assignCook(s: Save, cook: number, r: RecipeId | null): boolean {
   s.cooks[cook] = r
   return true
 }
-/** Needs a hired cook, who makes the dishes to carry. */
-export function hireWaiter(s: Save): boolean {
-  if (s.waiter || !s.cooks.length || !pay(s, WAITER.price)) return false
-  s.waiter = 'working'
-  return true
-}
-export function setWaiter(s: Save, waiter: 'working' | 'off'): boolean {
-  if (!s.waiter) return false
-  s.waiter = waiter
-  return true
-}
 /** Takes a kind to the next shift or leaves it home. A new one replaces the oldest choice. */
 export function toggleLoadout(s: Save, p: PowerupId): boolean {
   if (s.loadout.includes(p)) s.loadout = s.loadout.filter(x => x !== p)
   else s.loadout = [...s.loadout, p].slice(-POWER.kinds)
   return true
 }
-/** Plays the new record right away, unless the records take turns. */
-export function buyRecord(s: Save, r: RecordId): boolean {
-  if (s.records.includes(r) || !pay(s, RECORDS[r].price)) return false
+/** Paid from the purse of the venue `at`. Plays there right away, unless the records take turns. */
+export function buyRecord(s: Save, r: RecordId, at: Save | Bistro = s): boolean {
+  if (s.records.includes(r) || !pay(at, RECORDS[r].price)) return false
   s.records = RECORD_IDS.filter(x => x === r || s.records.includes(x))
-  if (s.gramophone !== 'mix') chooseRecord(s, r)
+  if (at.gramophone !== 'mix') chooseRecord(s, r, at)
   return true
 }
-export function chooseRecord(s: Save, choice: RecordId | 'mix'): boolean {
+export function chooseRecord(s: Save, choice: RecordId | 'mix', at: Gramophone = s): boolean {
   if (choice === 'mix' ? s.records.length < 2 : !s.records.includes(choice)) return false
-  s.gramophone = choice
-  if (choice !== 'mix') s.playing = choice
+  at.gramophone = choice
+  if (choice !== 'mix') at.playing = choice
   return true
 }
 /** Puts on the record for the next shift. Taking turns never repeats the previous one. */
-export function nextRecord(s: Save, random = Math.random): RecordId {
-  const others = s.records.filter(r => r !== s.playing)
-  if (s.gramophone !== 'mix') s.playing = s.gramophone
-  else if (others.length) s.playing = others[Math.floor(random() * others.length)]
-  return s.playing
+export function nextRecord(s: Save, random = Math.random, at: Gramophone = s): RecordId {
+  const others = s.records.filter(r => r !== at.playing)
+  if (at.gramophone !== 'mix') at.playing = at.gramophone
+  else if (others.length) at.playing = others[Math.floor(random() * others.length)]
+  return at.playing
 }
 export function toggleMenu(s: Save, r: RecipeId): boolean {
   const p = s.recipes[r]
@@ -203,9 +206,9 @@ export function rescue(s: Save): number {
 /** Version 2 briefly used Czech crowns, about 14 to a coin. */
 const CROWNS_PER_COIN = 14
 
-/** A whole number within bounds, whatever the file contained. */
-function int(value: unknown, fallback: number, max = 1e9, min = 0): number {
-  return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.floor(value))) : fallback
+function readGramophone(s: Save, raw: any, at: Gramophone) {
+  chooseRecord(s, raw.gramophone, at)
+  if (s.records.includes(raw.playing)) at.playing = raw.playing
 }
 
 /** Reads a save field by field, since it may come from an older version or an imported file. */
@@ -224,8 +227,12 @@ export function parseSave(json: string | null): Save | null {
     for (const p of POWERUP_IDS) s.powerups[p] = int(raw.powerups?.[p], s.powerups[p], POWER.pieces)
     if (Array.isArray(raw.loadout)) s.loadout = POWERUP_IDS.filter(p => raw.loadout.includes(p)).sort((a, b) => raw.loadout.indexOf(a) - raw.loadout.indexOf(b)).slice(0, POWER.kinds)
     if (Array.isArray(raw.records)) s.records = RECORD_IDS.filter(r => s.records.includes(r) || raw.records.includes(r))
-    chooseRecord(s, raw.gramophone)
-    if (s.records.includes(raw.playing)) s.playing = raw.playing
+    readGramophone(s, raw, s)
+    const bistro = readBistro(raw.bistro)
+    if (bistro) {
+      s.bistro = { ...bistro, gramophone: 'tiptoe', playing: 'tiptoe' }
+      readGramophone(s, raw.bistro, s.bistro)
+    }
     for (const r of RECIPE_IDS) {
       const p = s.recipes[r], q = raw.recipes?.[r]
       if (!q) continue
@@ -239,7 +246,6 @@ export function parseSave(json: string | null): Save | null {
     if (Array.isArray(raw.cooks)) {
       for (const r of raw.cooks.slice(0, COOKS.prices.length)) s.cooks.push(RECIPE_IDS.includes(r) && s.recipes[r as RecipeId].owned && !s.cooks.includes(r) ? r : null)
     }
-    if (raw.waiter === 'working' || raw.waiter === 'off') s.waiter = raw.waiter
     if (menuOf(s).length === 0) s.recipes.burger.onMenu = true
     return s
   } catch {

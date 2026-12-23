@@ -1,6 +1,7 @@
-/** PROTOTYPE: one shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
+/** One shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
 import { walk, type Point } from '../game/movement'
-import { DECOYS, DISHES, PACE, type BistroItem, type DishId, type Setup } from './content'
+import { DECOYS, DISHES, PACE, uses, type BistroItem, type DishId, type Setup } from './content'
+import { setupOf, type BistroSave } from './save'
 
 /** One dish somebody ordered. */
 export interface Wish { id: number; dish: DishId; served: boolean }
@@ -42,6 +43,8 @@ const byTable = (tables: number, i: number): Point => ({ x: TABLE_X[tables][i] +
 export class BistroShift {
   timeLeft = PACE.shiftLength
   over = false
+  readonly setup: Setup
+  /** Earned so far; the purse gets it when the shift ends, so a shift left early changes nothing. */
   coins = 0
   parties: Party[] = []
   packing: Packing | null = null
@@ -60,9 +63,10 @@ export class BistroShift {
   private nextIn = 1
   private events: BistroEvent[] = []
 
-  constructor(readonly setup: Setup, private rng: () => number = Math.random) {
-    this.oven = Array(setup.oven).fill(null)
-    this.pass = Array(setup.pass).fill(null)
+  constructor(private save: BistroSave, private rng: () => number = Math.random) {
+    this.setup = setupOf(save)
+    this.oven = Array(this.setup.oven).fill(null)
+    this.pass = Array(this.setup.pass).fill(null)
   }
   drain() {
     const out = this.events
@@ -101,7 +105,7 @@ export class BistroShift {
   pick(id: number): boolean {
     const p = this.packing, it = p?.items.find(i => i.id === id)
     if (!p || !it || it.picked) return false
-    if (!DISHES[p.dish].steps.includes(it.item)) {
+    if (!uses(p.dish, it.item)) {
       p.time -= PACE.mistakeSeconds
       this.events.push({ type: 'mistake' })
       return false
@@ -242,7 +246,7 @@ export class BistroShift {
     const { steps } = DISHES[dish]
     const time = PACE.packBase + PACE.packPerStep * steps.length
     const slots = this.shuffle(Array.from({ length: 15 }, (_, i) => i))
-    const items = [...steps, ...this.shuffle(DECOYS.filter(d => !steps.includes(d))).slice(0, PACE.decoys)]
+    const items = [...steps, ...this.shuffle(DECOYS.filter(d => !uses(dish, d))).slice(0, PACE.decoys)]
       .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false }))
     this.packing = { id: ++this.ids, wish, dish, time, maxTime: time, items: this.shuffle(items) }
   }
@@ -316,6 +320,8 @@ export class BistroShift {
     if (this.over) return
     for (const p of [...this.parties]) this.leave(p)
     this.over = true
+    this.save.coins += this.coins
+    this.save.shifts++
     this.packing = null
     this.events.push({ type: 'end' })
   }

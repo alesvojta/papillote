@@ -4,7 +4,7 @@ import { isBusy, Shift, type GameEvent, type Order, type Plate, type Player, typ
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoShift, Halt, Person } from '../net/protocol'
-import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X, waiterArt } from './art'
+import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, escapeHtml, img, Keyed, place } from './dom'
 import { money } from './money'
@@ -52,7 +52,6 @@ export class ShiftView {
   private plates: Keyed<Plate>
   private marks: Keyed<{ n: number; x: number; y: number }>
   private figures: { node: HTMLElement; carried: Keyed<Plate> }[]
-  private waiter: { node: HTMLElement; carried: Keyed<Plate> } | null = null
   private clock: HTMLElement
   private coins: HTMLElement
 
@@ -79,7 +78,7 @@ export class ShiftView {
       <div class="plates"></div>
       ${this.shift.cooks.map(c => `<div class="hired" style="left:${COOK_SPOTS[c.who].x}px;top:${COOK_SPOTS[c.who].y}px">
         <div class="body">${img(cookArt(c.who))}</div><div class="job">${img(dishArt(c.recipe))}<div class="bar"><i></i></div></div></div>`).join('')}
-      <div class="figures">${this.shift.waiter ? `<div class="player waiter"><div class="body">${img(waiterArt())}</div><div class="hands"></div></div>` : ''}${people.map((p, i) => `<div class="player who${i}"><div class="body">${img(playerArt(p.look))}</div><div class="hands"></div>${
+      <div class="figures">${people.map((p, i) => `<div class="player who${i}"><div class="body">${img(playerArt(p.look))}</div><div class="hands"></div>${
         duo ? `<div class="name">${escapeHtml(nameOf(people, i))}</div>` : ''}</div>`).join('')}</div>
       ${duo ? `<div class="mate who${1 - this.me}"><div class="face">${img(playerArt(people[1 - this.me].look))}</div><div class="dish"></div><span>${
         escapeHtml(nameOf(people, 1 - this.me))}<small></small></span></div>` : ''}
@@ -99,11 +98,9 @@ export class ShiftView {
       <div class="overlay" hidden></div>`
     this.book = new BookView(this.shift, this.me)
     this.q('.book-slot').append(this.book.root)
-    this.figures = [...this.root.querySelectorAll<HTMLElement>('.player:not(.waiter)')].map(node => ({
+    this.figures = [...this.root.querySelectorAll<HTMLElement>('.player')].map(node => ({
       node, carried: new Keyed(node.querySelector<HTMLElement>('.hands')!, (p: Plate) => p.id, p => el('held', img(dishArt(p.recipe)))),
     }))
-    const waiter = this.root.querySelector<HTMLElement>('.waiter')
-    if (waiter) this.waiter = { node: waiter, carried: new Keyed(waiter.querySelector<HTMLElement>('.hands')!, (p: Plate) => p.id, p => el('held', img(dishArt(p.recipe)))) }
     // Whoever plays here is drawn on top.
     this.q('.figures').append(this.figures[this.me].node)
     this.clock = this.q('.clock')
@@ -130,7 +127,7 @@ export class ShiftView {
       bar.className = o.bonusLeft > 0 ? 'gold' : left < 0.3 ? 'low' : left < 0.6 ? 'mid' : ''
       node.classList.toggle('angry', o.patience < 12)
       const step = this.mine.queue.findIndex(q => q.kind === 'table' && q.order === o.id)
-      const ready = [...this.shift.plates, ...this.shift.players.flatMap(p => p.carrying), this.shift.waiter?.carrying].some(p => p?.recipe === o.recipe)
+      const ready = [...this.shift.plates, ...this.shift.players.flatMap(p => p.carrying)].some(p => p.recipe === o.recipe)
       const mark = step >= 0 ? String(step + 1) : ready ? '✓' : ''
       const badge = node.querySelector('em')!
       if (badge.textContent !== mark) { badge.textContent = mark; badge.className = mark === '✓' ? 'ready' : '' }
@@ -315,11 +312,6 @@ export class ShiftView {
       node.classList.toggle('boosted', s.espresso > 0)
       place(node, p.at.x, p.at.y)
     })
-    if (this.waiter && s.waiter) {
-      this.waiter.carried.sync(s.waiter.carrying ? [s.waiter.carrying] : [])
-      this.waiter.node.classList.toggle('walking', s.waiter.walking && !this.halted)
-      place(this.waiter.node, s.waiter.at.x, s.waiter.at.y)
-    }
     this.root.querySelectorAll<HTMLElement>('.hired').forEach((node, i) => {
       const { dish } = s.cooks[i]
       node.classList.toggle('working', !!dish && !this.halted)
@@ -393,7 +385,7 @@ export class ShiftView {
     if (node.classList.contains('cooking') === on) return
     node.classList.toggle('cooking', on)
     if (!on) return node.querySelector('.cook')?.remove()
-    const [face, name] = hired ? [cookArt(hired.who), t.staff.names[hired.who]] : [playerArt(this.duo!.people[mate].look), escapeHtml(nameOf(this.duo!.people, mate))]
+    const [face, name] = hired ? [cookArt(hired.who), t.cooks.names[hired.who]] : [playerArt(this.duo!.people[mate].look), escapeHtml(nameOf(this.duo!.people, mate))]
     node.append(el(`cook ${hired ? '' : `who${mate}`}`, `<u>${img(face)}</u>${t.duo.cooks(name)}`))
   }
   private setText(node: Element, text: string) {
@@ -447,8 +439,7 @@ export class ShiftView {
     o.hidden = false
     o.innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
       ${row(t.summary.served, stats.served)}${row(t.summary.lost, stats.lost)}${row(t.summary.ruined, stats.ruined)}
-      ${this.shift.cooks.length ? row(t.staff.share, this.shift.cooks.reduce((n, c) => n + c.cooked, 0)) : ''}
-      ${this.shift.waiter ? row(t.staff.waiter.share, this.shift.waiter.served) : ''}
+      ${this.shift.cooks.length ? row(t.cooks.share, this.shift.cooks.reduce((n, c) => n + c.cooked, 0)) : ''}
       ${row(t.summary.earned, money(stats.earned), 'line')}
       ${stats.bonus ? row(t.summary.bonus, money(stats.bonus), 'sub') : ''}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}

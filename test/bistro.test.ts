@@ -1,18 +1,22 @@
 import { expect, it } from 'vitest'
-import { DISHES, PACE, SETUPS, type SetupId } from '../src/bistro/content'
+import { DISHES, PACE, uses } from '../src/bistro/content'
+import { grownBistro, newBistro, setupOf } from '../src/bistro/save'
 import { BistroShift, doneness, type Party } from '../src/bistro/shift'
 import { seeded } from './seeded'
+
+const BISTROS = { start: newBistro, grown: grownBistro }
+type SetupId = keyof typeof BISTROS
 
 const run = (s: BistroShift, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) s.tick(0.05) }
 /** Packs one dish without a mistake. */
 function pack(s: BistroShift, wish: number) {
   s.want(wish)
-  while (s.packing?.wish === wish) s.pick(s.packing.items.find(i => !i.picked && DISHES[s.packing!.dish].steps.includes(i.item))!.id)
+  while (s.packing?.wish === wish) s.pick(s.packing.items.find(i => !i.picked && uses(s.packing!.dish, i.item))!.id)
 }
 /** A shift whose first party has the wanted number of guests. */
 function withParty(size: number, setup: SetupId = 'start'): [BistroShift, Party] {
   for (let seed = 1; ; seed++) {
-    const s = new BistroShift(SETUPS[setup], seeded(seed))
+    const s = new BistroShift(BISTROS[setup](), seeded(seed))
     run(s, 1.2)
     if (s.parties[0]?.wishes.length === size) return [s, s.parties[0]]
   }
@@ -72,7 +76,7 @@ it('a dish whose guests left goes to the next ones who order it, or to the bin',
 
 /** `delay` = seconds between clicks: a beginner about 1.4, a practised player 0.8. */
 function play(setup: SetupId, delay: number, seed: number) {
-  const rng = seeded(seed), s = new BistroShift(SETUPS[setup], rng)
+  const rng = seeded(seed), s = new BistroShift(BISTROS[setup](), rng)
   let wait = 0, idle = 0, open = 0
   for (let t = 0; t < 400 && !s.over; t += 0.05) {
     s.tick(0.05)
@@ -92,8 +96,8 @@ function act(s: BistroShift, rng: () => number): boolean {
   if (!s.calls.length && s.parties.some(p => s.ready(p) && p.wishes.some(w => s.placeOf(w) === 'pass'))) { s.call(); return true }
   if (!s.pass.includes(null) && !s.calls.length && !s.rene.carrying.length) { s.call(); return true }
   if (s.packing) {
-    const { steps } = DISHES[s.packing.dish], wrong = rng() < 0.06
-    const it = s.packing.items.find(i => !i.picked && steps.includes(i.item) !== wrong)
+    const { dish } = s.packing, wrong = rng() < 0.06
+    const it = s.packing.items.find(i => !i.picked && uses(dish, i.item) !== wrong)
     if (it) s.pick(it.id)
     return true
   }
@@ -110,4 +114,9 @@ it.each([['start', 1.4], ['start', 0.8], ['grown', 1.4], ['grown', 0.8]] as cons
   console.log(setup, delay, JSON.stringify(a))
   expect(a.lost).toBeLessThan(a.guests * 0.25)
   expect(a.idle).toBeLessThan(0.45)
+})
+
+it('grows from two tables to three with everything bought', () => {
+  expect(setupOf(newBistro())).toEqual({ tables: 2, oven: 3, pass: 3, hands: 2, mains: ['salmon', 'vegetables'], dessert: null })
+  expect(setupOf(grownBistro())).toEqual({ tables: 3, oven: 4, pass: 4, hands: 3, mains: ['salmon', 'vegetables', 'chicken'], dessert: 'pear' })
 })
