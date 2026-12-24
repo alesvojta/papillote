@@ -2,6 +2,7 @@ import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
+import type { SushiStockId, SushiUpgradeId } from '../sushi/content'
 import type { Dictionary } from './en'
 
 const item: Record<ItemId, string> = {
@@ -55,6 +56,13 @@ const bistroUpgrade: Record<BistroUpgradeId, [name: string, effect: string]> = {
 }
 const bistroRefused: Record<BistroRefusal, string> = {
   passFull: 'Na lince není místo, zavolej Reného', notDone: 'Ještě se peče', nothingReady: 'René nemá co odnést', nothingWanted: 'Teď není co balit', noMoney: refused.noMoney,
+}
+const sushiItem: Record<SushiStockId, string> = { rice: 'rýže', nori: 'řasa', cucumber: 'okurka', salmon: 'losos', avocado: 'avokádo', shrimp: 'kreveta', tuna: 'tuňák' }
+const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
+  belt: ['Delší pás', 'vejdou se na něj 2 talířky navíc'],
+  stools: ['Další stolička', 'o jednoho hosta víc naráz'],
+  covers: ['Poklopy', 'čerstvé o kolečko déle'],
+  knife: ['Ostřejší nůž', 'odpustí ti i méně přesný řez'],
 }
 
 export const cs: Dictionary = {
@@ -163,9 +171,16 @@ export const cs: Dictionary = {
       'Kdo dostane všechno, přidá bonus, <b>větší za vyšší komínek</b>.',
       '<b>Došly suroviny?</b> Klepni na červenou kartu a dokoupíš je za trojnásobek.',
     ],
+    start: 'Otevřít sushi bar', day: (n: number) => `Kolem dokola, ${n}. směna`, rolls: 'Druhy', stock: 'Zásoby', yours: 'Tvůj sushi bar',
+    item: sushiItem, upgrade: sushiUpgrade,
+    perPlate: (sum: string) => `talířek za ${sum}`,
+    pace: { cucumber: 'nůž se loudá', salmon: 'nůž jde klidně', avocado: 'nůž přidává', shrimp: 'nůž spěchá', tuna: 'nůž letí' },
+    addRolls: (n: number, price: string) => `+${n} rolek za ${price}`,
+    learned: (k: string) => `Nová rolka: ${k}. Dokup suroviny.`,
+    empty: 'Nejdřív nakup suroviny aspoň na jednu rolku.',
     kind: { cucumber: 'Okurka', salmon: 'Losos', avocado: 'Avokádo', shrimp: 'Kreveta', tuna: 'Tuňák' },
     choose: 'Co nakrájíš teď?', cut: 'říznout', pick: 'vyber rolku', cutsLeft: (n: number) => n === 1 ? 'zbývá 1 řez' : `zbývají ${n} řezy`,
-    stockFor: (n: number) => `zásoby na ${n} ${n === 1 ? 'rolku' : n < 5 ? 'rolky' : 'rolek'}`, buyFor: (sum: string) => `dokoupit za ${sum}`, noMoney: refused.noMoney,
+    stockFor: (n: number) => `zásoby na ${n} ${n === 1 ? 'rolku' : n > 1 && n < 5 ? 'rolky' : 'rolek'}`, buyFor: (sum: string) => `dokoupit za ${sum}`, noMoney: refused.noMoney,
     onBoard: 'na prkénku', planned: 'potom', later: 'potom', yum: 'mňam', precise: 'přesně!', crooked: 'křivě', full: 'Pás je plný, talířky čekají',
     summary: {
       plates: 'Snědené talířky', whole: 'Spokojení hosté', lost: 'Odešli dřív', crooked: 'Křivě nakrájené', spoiled: 'Propadlé talířky',

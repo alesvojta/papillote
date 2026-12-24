@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { beltPoint, PACE, ROLLS, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, type Kind } from '../src/sushi/content'
-import { buyRolls, grownSushi, newSushi, rescueSushi, rollCost, rollsLeft } from '../src/sushi/save'
+import { beltPoint, KINDS, PACE, ROLLS, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, type Kind } from '../src/sushi/content'
+import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, grownSushi, learnKind, newSushi, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
 import { play, PLAYERS, STEP } from './sushiPlayer'
@@ -171,6 +171,33 @@ describe('ingredients', () => {
     expect(save.coins).toBe(7 + gift)
     expect([buyRolls(save, 'cucumber', 4), buyRolls(save, 'tuna', 1), rollsLeft(save.stock, 'cucumber')]).toEqual([true, false, 4])
     expect([rescueSushi(save), rescueSushi(newSushi())]).toEqual([0, 0])
+  })
+})
+
+describe('the break', () => {
+  it('sells rolls, upgrades and ingredients only for the coins of the sushi bar', () => {
+    const s = { ...newSushi(), coins: 0 }
+    expect([learnKind(s, 'tuna'), buySushiUpgrade(s, 'covers'), buyRolls(s, 'salmon', 1), buySushiItem(s, 'rice', 1)]).toEqual([false, false, false, false])
+    expect(s).toEqual({ ...newSushi(), coins: 0 })
+    s.coins = ROLLS.tuna.cost + sushiUpgradePrice(s, 'covers')! + rollCost('tuna') * 5 + SUSHI_STOCK_PRICE.nori * 5
+    expect([buyRolls(s, 'tuna', 1), learnKind(s, 'tuna'), learnKind(s, 'tuna'), buySushiUpgrade(s, 'covers'), buySushiUpgrade(s, 'covers'), buyRolls(s, 'tuna', 5), buySushiItem(s, 'nori', 5)])
+      .toEqual([false, true, false, true, false, true, true])
+    expect(s).toMatchObject({ coins: 0, kinds: ['cucumber', 'salmon', 'tuna'], upgrades: { covers: 1 }, stock: { rice: 25, nori: 30, tuna: 5, avocado: 0 } })
+  })
+  it('leads to the grown sushi bar by buying everything, in any order', () => {
+    const s = { ...newSushi(), coins: 1e6 }
+    for (const k of [...KINDS].reverse()) learnKind(s, k)
+    for (const u of SUSHI_UPGRADE_IDS) while (buySushiUpgrade(s, u));
+    expect(setupOf(s)).toEqual(setupOf(grownSushi()))
+  })
+  it('cannot end without a single roll, and what is needed for one can be bought', () => {
+    const s = newSushi()
+    s.stock.nori = 0
+    expect(canOpenSushi(s)).toBe(false)
+    // Tuna alone is of no use to somebody who cannot cut it.
+    Object.assign(s.stock, { nori: 5, cucumber: 0, salmon: 0, tuna: 5 })
+    expect(canOpenSushi(s)).toBe(false)
+    expect([buySushiItem(s, 'cucumber', 1), canOpenSushi(s)]).toEqual([true, true])
   })
 })
 

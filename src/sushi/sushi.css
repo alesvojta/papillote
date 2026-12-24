@@ -3,6 +3,7 @@
 .sushi .plates .plate { position: absolute; left: -38px; top: -44px; width: 76px; will-change: transform; pointer-events: none; }
 .sushi .plate > div { animation: land .3s ease-out; }
 .sushi .plate img { width: 76px; }
+.sushi .plate img + img { position: absolute; left: 0; top: 0; }
 /* The last lap: a clock on the rim. The food keeps its colours, because the player still counts on it. */
 .sushi .plate s { display: none; position: absolute; right: -4px; bottom: 9px; width: 27px; height: 27px; border-radius: 50%; border: 4px solid #c8321f; background: #fffaf0; box-shadow: var(--lift); }
 .sushi .plate.last s { display: block; animation: arrive .3s ease-out; }
@@ -84,3 +85,14 @@
 .sushi-intro p { margin: 10px 0 8px; }
 .sushi-intro button { padding: 8px 24px; border-radius: 10px; font-size: 24px; background: var(--cream); box-shadow: var(--lift); }
 .sushi-intro button:disabled { opacity: .5; box-shadow: none; }
+
+/* The break, laid out like the one in the bistro. */
+.sushi-break { background: #2f3d63; }
+.sushi-break .gear { background: #1f2a4a; }
+.sushi-break .recipe { height: 112px; }
+.sushi-break .recipe .dish { margin-top: -16px; }
+.sushi-break .recipe .price { margin: 0; font-size: 23px; }
+.sushi-break .picture .sushi > img { position: absolute; left: 0; top: 0; width: 1280px; }
+.sushi-break .picture .plate > div { animation: none; }
+.sushi-how { width: 940px; }
+.sushi-how ol { font-size: 25px; }

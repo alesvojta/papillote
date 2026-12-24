@@ -95,13 +95,13 @@
 .bistro .missing img { width: 86px; margin: 0 auto; }
 .bistro .missing p { margin-top: 18px; font-size: 24px; }
 
-/* The break: an evening colour instead of the burger bar's green. */
+/* The break: an evening colour instead of the burger bar's green. The sushi bar shares the layout. */
 .bistro-break { background: #6b2f3a; }
-.bistro-break .recipe.locked .dish img { filter: grayscale(.5); opacity: .7; }
-.bistro-break .recipe .needs { display: flex; gap: 2px; margin: 1px 0; }
-.bistro-break .recipe .needs img { width: 38px; }
-.break.bistro-break section .learn { background: var(--gold); padding: 2px 16px; }
-.bistro-break .picture { width: 312px; height: 225px; overflow: hidden; border-radius: 6px; margin-top: 4px; }
-.bistro-break .picture > div { position: relative; width: 1000px; height: 720px; transform: scale(.3125); transform-origin: 0 0; }
-.bistro-break .picture img { max-width: none; }
-.bistro-break .picture .bistro > img { width: 1280px; }
+:is(.bistro-break, .sushi-break) .recipe.locked .dish img { filter: grayscale(.5); opacity: .7; }
+:is(.bistro-break, .sushi-break) .recipe .needs { display: flex; gap: 2px; margin: 1px 0; }
+:is(.bistro-break, .sushi-break) .recipe .needs img { width: 38px; }
+.break:is(.bistro-break, .sushi-break) section .learn { background: var(--gold); padding: 2px 16px; }
+:is(.bistro-break, .sushi-break) .picture { width: 312px; height: 225px; overflow: hidden; border-radius: 6px; margin-top: 4px; }
+:is(.bistro-break, .sushi-break) .picture > div { position: relative; width: 1000px; height: 720px; transform: scale(.3125); transform-origin: 0 0; }
+:is(.bistro-break, .sushi-break) .picture img { max-width: none; }
+:is(.bistro-break, .sushi-break) .picture .bistro > img { width: 1280px; }

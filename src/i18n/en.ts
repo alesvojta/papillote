@@ -3,7 +3,7 @@ import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
-import type { Kind } from '../sushi/content'
+import type { Kind, SushiStockId, SushiUpgradeId } from '../sushi/content'
 
 const item: Record<ItemId, string> = {
   bunBottom: 'bottom bun', bunTop: 'top bun', patty: 'patty', lettuce: 'lettuce', cheese: 'cheese',
@@ -55,6 +55,13 @@ const bistroUpgrade: Record<BistroUpgradeId, [name: string, effect: string]> = {
 }
 const bistroRefused: Record<BistroRefusal, string> = {
   passFull: 'The pass is full, ring for René', notDone: 'Still baking', nothingReady: 'René has nothing to take', nothingWanted: 'Nothing to wrap right now', noMoney: refused.noMoney,
+}
+const sushiItem: Record<SushiStockId, string> = { rice: 'rice', nori: 'seaweed', cucumber: 'cucumber', salmon: 'salmon', avocado: 'avocado', shrimp: 'shrimp', tuna: 'tuna' }
+const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
+  belt: ['Longer Belt', 'holds 2 more plates'],
+  stools: ['Another Stool', 'one more guest at a time'],
+  covers: ['Covers', 'fresh for one more lap'],
+  knife: ['Sharper Knife', 'forgives a less precise cut'],
 }
 
 export const en = {
@@ -163,6 +170,13 @@ export const en = {
       'Guests who get everything add a bonus, <b>bigger for a taller stack</b>.',
       '<b>Out of ingredients?</b> Tap the red card to buy them at triple price.',
     ],
+    start: 'Open the sushi bar', day: (n: number) => `Round & Round, shift ${n}`, rolls: 'Rolls', stock: 'Stock', yours: 'Your sushi bar',
+    item: sushiItem, upgrade: sushiUpgrade,
+    perPlate: (sum: string) => `${sum} a plate`,
+    pace: { cucumber: 'the knife strolls', salmon: 'the knife walks', avocado: 'the knife jogs', shrimp: 'the knife runs', tuna: 'the knife flies' } satisfies Record<Kind, string>,
+    addRolls: (n: number, price: string) => `+${n} rolls for ${price}`,
+    learned: (k: string) => `New roll: ${k}. Stock up on ingredients.`,
+    empty: 'First buy ingredients for at least one roll.',
     kind: { cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp', tuna: 'Tuna' } satisfies Record<Kind, string>,
     choose: 'What will you cut?', cut: 'cut', pick: 'choose a roll', cutsLeft: (n: number) => `${n} ${n === 1 ? 'cut' : 'cuts'} left`,
     stockFor: (n: number) => `stock for ${n} ${n === 1 ? 'roll' : 'rolls'}`, buyFor: (sum: string) => `buy for ${sum}`, noMoney: refused.noMoney,

@@ -2,6 +2,7 @@ import '@fontsource/patrick-hand/latin-400.css'
 import '@fontsource/patrick-hand/latin-ext-400.css'
 import './style.css'
 import './bistro/bistro.css'
+import './sushi/sushi.css'
 import { BistroBreakView } from './bistro/breakView'
 import { BistroView } from './bistro/view'
 import { SoloBreak } from './game/break'
@@ -14,6 +15,8 @@ import { joinInvite, joinRoom } from './net/relay'
 import { Session } from './net/session'
 import { secret, type Shared } from './net/shared'
 import { freeSlot, shared as sharedShelf, slotOf, solo, type Slot } from './slots'
+import { SushiBreakView } from './sushi/breakView'
+import { SushiView } from './sushi/view'
 import { grainArt, prepareKitchen } from './ui/art'
 import { BreakView } from './ui/breakView'
 import { tell } from './ui/dialog'
@@ -69,6 +72,12 @@ function showBreak(slot: Slot, save: Save) {
     show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, street))
     return
   }
+  if (save.venue === 'sushi') {
+    music.play(save.sushi!.playing, 'break')
+    // No street yet: it does not show the sushi bar, so there would be no way back.
+    show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle))
+    return
+  }
   prepareKitchen()
   music.play(save.playing, 'break')
   show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, street))
@@ -78,6 +87,11 @@ function showBistroShift(slot: Slot, save: Save) {
   solo.store(slot, save)
   // Saved again only after the shift, like in the burger bar.
   show(new BistroView(save.bistro!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
+}
+function showSushiShift(slot: Slot, save: Save) {
+  music.play(nextRecord(save, Math.random, save.sushi!), 'shift')
+  solo.store(slot, save)
+  show(new SushiView(save.sushi!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 function showShift(slot: Slot, save: Save) {
   music.play(nextRecord(save), 'shift')

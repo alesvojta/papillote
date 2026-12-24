@@ -4,7 +4,7 @@
  */
 import { int } from '../game/int'
 import {
-  FIRST_KINDS, KINDS, PACE, rollNeeds, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, UPGRADE_STEP,
+  FIRST_KINDS, KINDS, PACE, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, UPGRADE_STEP,
   type Kind, type Setup, type SushiStockId, type SushiUpgradeId,
 } from './content'
 
@@ -50,14 +50,37 @@ export const rollCost = (k: Kind) => costOf(rollNeeds(k))
 export const missingFor = (stock: SushiSave['stock'], k: Kind) => rollNeeds(k).filter(i => !stock[i])
 /** What buying the missing ingredients in the middle of a shift costs. */
 export const emergencyCost = (items: SushiStockId[]) => costOf(items) * PACE.emergencyMarkup
+export const sushiUpgradePrice = (s: SushiSave, u: SushiUpgradeId): number | null => SUSHI_UPGRADES[u][s.upgrades[u]] ?? null
+/** There is something to cut. */
+export const canOpenSushi = (s: SushiSave) => s.kinds.some(k => rollsLeft(s.stock, k) > 0)
 
-// ---- What can be done between shifts
+// ---- What can be done during the break. Each returns whether it happened.
 
-export function buyRolls(s: SushiSave, k: Kind, count: number): boolean {
-  const price = rollCost(k) * count
-  if (!s.kinds.includes(k) || s.coins < price) return false
+function pay(s: SushiSave, price: number): boolean {
+  if (s.coins < price) return false
   s.coins -= price
+  return true
+}
+export function buySushiItem(s: SushiSave, item: SushiStockId, count: number): boolean {
+  if (!pay(s, SUSHI_STOCK_PRICE[item] * count)) return false
+  s.stock[item] += count
+  return true
+}
+export function buyRolls(s: SushiSave, k: Kind, count: number): boolean {
+  if (!s.kinds.includes(k) || !pay(s, rollCost(k) * count)) return false
   for (const i of rollNeeds(k)) s.stock[i] += count
+  return true
+}
+/** Guests crave everything the player can cut; there is no menu to choose from. */
+export function learnKind(s: SushiSave, k: Kind): boolean {
+  if (s.kinds.includes(k) || !pay(s, ROLLS[k].cost)) return false
+  s.kinds = KINDS.filter(x => x === k || s.kinds.includes(x))
+  return true
+}
+export function buySushiUpgrade(s: SushiSave, u: SushiUpgradeId): boolean {
+  const price = sushiUpgradePrice(s, u)
+  if (price === null || !pay(s, price)) return false
+  s.upgrades[u]++
   return true
 }
 /** Tops the coins up to a few rolls of both first kinds, so nobody gets stuck. Returns the gift. */

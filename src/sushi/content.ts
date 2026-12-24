@@ -1,17 +1,19 @@
 /** Everything tunable in the sushi bar Kolem dokola, the third venue. */
 export type Kind = 'cucumber' | 'salmon' | 'avocado' | 'shrimp' | 'tuna'
 
-/** `price` = one plate, `sweep` = seconds the knife takes to cross the roll. */
-export const ROLLS: Record<Kind, { price: number; sweep: number }> = {
-  cucumber: { price: 10, sweep: 4.8 },
-  salmon: { price: 13, sweep: 4.4 },
-  avocado: { price: 16, sweep: 4 },
-  shrimp: { price: 20, sweep: 3.6 },
-  tuna: { price: 25, sweep: 3.2 },
+/**
+ * `price` = one plate, `sweep` = seconds the knife takes to cross the roll,
+ * `cost` = coins to learn it; 0 = known from the start. The costs are not balanced yet.
+ */
+export const ROLLS: Record<Kind, { price: number; sweep: number; cost: number }> = {
+  cucumber: { price: 10, sweep: 4.8, cost: 0 },
+  salmon: { price: 13, sweep: 4.4, cost: 0 },
+  avocado: { price: 16, sweep: 4, cost: 600 },
+  shrimp: { price: 20, sweep: 3.6, cost: 1300 },
+  tuna: { price: 25, sweep: 3.2, cost: 2400 },
 }
 export const KINDS = Object.keys(ROLLS) as Kind[]
-/** Known from the start. */
-export const FIRST_KINDS: Kind[] = ['cucumber', 'salmon']
+export const FIRST_KINDS = KINDS.filter(k => ROLLS[k].cost === 0)
 
 /** Every roll needs rice, seaweed and its own filling. The sushi bar has its own stock. */
 export type SushiStockId = 'rice' | 'nori' | Kind

@@ -7,8 +7,8 @@ import { el, img, Keyed, place } from '../ui/dom'
 import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
-import { barArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
-import { beltPoint, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
+import { barArt, coverArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
+import { beltPoint, PACE, ROLLS, SEATS, START, type Kind, type Setup } from './content'
 import { emergencyCost, missingFor, rollsLeft, type SushiSave } from './save'
 import { SushiShift, type Guest, type Plate, type SushiEvent } from './shift'
 
@@ -37,11 +37,12 @@ export class SushiView {
 
   constructor(save: SushiSave, look: Look, private onDone: () => void) {
     const s = this.shift = new SushiShift(save), setup = this.setup = s.setup
-    this.root.innerHTML = `${img(barArt(), 'backdrop')}
+    const cover = setup.laps > START.laps ? img(coverArt()) : ''
+    this.root.innerHTML = `${img(barArt(setup.seats), 'backdrop')}
       <div class="belt">${s.belt.map(() => '<u class="spot-mark"></u>').join('')}</div>
       <div class="chef"><div>${img(playerArt(look))}</div></div>
       <button class="board" data-do="cut" aria-label="${t.sushi.cut}"><span class="roll-art"></span><span class="marks"></span></button>
-      <div class="knife">${img(knifeArt())}</div>
+      <div class="knife">${img(knifeArt(setup.tolerance > START.tolerance))}</div>
       <div class="waiting"></div>
       <button class="cut" data-do="cut">${t.sushi.cut}</button><div class="cuts-left"></div>
       <div class="plates"></div><div class="guests"></div>
@@ -57,7 +58,7 @@ export class SushiView {
     for (const k of setup.kinds) { plateArt(k, true); emptyPlateArt(k); rollArt(k, []) }
 
     this.plates = new Keyed(this.q('.plates'), x => x.plate.id, ({ plate }) => {
-      const node = el('plate', `<div>${img(plateArt(plate.kind, plate.crooked))}</div><s></s>`)
+      const node = el('plate', `<div>${img(plateArt(plate.kind, plate.crooked))}${cover}</div><s></s>`)
       return node
     }, (node, { plate, at }) => {
       const { x, y } = beltPoint(s.at(at))
