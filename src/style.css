@@ -188,8 +188,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .slip .cook { position: absolute; left: -26px; top: 50px; display: flex; align-items: center; padding: 2px 9px 2px 3px; gap: 4px; border-radius: 18px; font-size: 19px; color: var(--paper); background: var(--who); box-shadow: var(--lift); white-space: nowrap; }
 .slip .cook u { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: #d9b98f; }
 .slip .cook u img { width: 44px; margin: -3px 0 0 -7px; }
-/* Somebody else is on it. */
-.slip.cooking { opacity: .75; }
 .slip.cooking > img { margin-left: 74px; }
 .duo .overlay p { font-size: 25px; margin-top: 10px; }
 .duo .round.small { width: 56px; height: 56px; top: 10px; }
@@ -226,6 +224,12 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .slip strong { display: none; position: absolute; left: -14px; top: 10px; padding: 2px 9px; border-radius: 6px; background: var(--gold); font-weight: 400; box-shadow: var(--lift); transform: rotate(-6deg); }
 .slip.bonus strong { display: block; }
 .float small { display: block; font-size: 24px; color: var(--gold); }
+/* Somebody else is on it: black and white except for the cook. The moving bar gets plain greys, as a filter would redraw it in every frame. */
+.slip.cooking { background: #e4e4e4; box-shadow: var(--lift); }
+.slip.cooking::before, .slip.cooking > :not(.cook, .bar) { filter: grayscale(1); }
+.slip.cooking .bar { background: #c4c4c4; }
+.slip.cooking .bar i { background: #858585; }
+.slip.cooking .bar::after { background: #444; }
 .slip.angry { animation: nag .4s infinite; }
 @keyframes pin { from { transform: translateY(-40px) rotate(8deg); opacity: 0; } }
 @keyframes nag { 25% { transform: rotate(calc(var(--tilt) - 1.5deg)); } 75% { transform: rotate(calc(var(--tilt) + 1.5deg)); } }
