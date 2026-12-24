@@ -72,7 +72,7 @@ export const en = {
     effects: { on: 'Sounds are on', off: 'Sounds are off' },
   },
   dialog: { cancel: 'Back', ok: 'Got it' },
-  settings: { title: 'Settings', language: 'Language', music: 'Music', effects: 'Sounds', done: 'Done' },
+  settings: { title: 'Settings', language: 'Language', music: 'Music', effects: 'Sounds', done: 'Done', version: 'Version' },
   gramophone: {
     title: 'Gramophone', mix: 'A different record each shift', mixLocked: 'Two records needed to alternate', chosen: 'now playing', choose: 'Play',
     sample: 'Sample', stopSample: 'Stop', buy: 'Buy', close: 'Close',

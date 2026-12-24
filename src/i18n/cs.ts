@@ -71,7 +71,7 @@ export const cs: Dictionary = {
     effects: { on: 'Zvuky jsou zapnuté', off: 'Zvuky jsou vypnuté' },
   },
   dialog: { cancel: 'Zpět', ok: 'Rozumím' },
-  settings: { title: 'Nastavení', language: 'Jazyk', music: 'Hudba', effects: 'Zvuky', done: 'Hotovo' },
+  settings: { title: 'Nastavení', language: 'Jazyk', music: 'Hudba', effects: 'Zvuky', done: 'Hotovo', version: 'Verze' },
   gramophone: {
     title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
     sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',

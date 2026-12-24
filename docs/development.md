@@ -2,6 +2,10 @@
 
 `npm run dev` serves the game at http://localhost:5173 and also prints an address for a tablet on the same network. Every push to `main` publishes the game to GitHub Pages.
 
+## Versions
+
+The version is in `package.json` and the settings show it. A new venue raises the first number, a new feature the second, fixes and tuning the third. Raise it with `npm version <number> --no-git-tag-version` before publishing, and tag the published commit `v<number>`.
+
 ## Structure
 
 - `src/game`: the rules, without any drawing. Prices, recipes and pace are in `content.ts`, the movement of the player character in `movement.ts`.

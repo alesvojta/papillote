@@ -115,6 +115,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .settings output { width: 74px; text-align: right; }
 .settings .actions { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 22px; }
 .settings .actions .big { margin: 0; }
+.settings .version { margin: 14px 0 -12px; text-align: center; font-size: 20px; color: #8a5a3c; }
 .settings [data-how] { min-height: 50px; padding: 4px 22px; font-size: 26px; border-radius: 10px; background: var(--cream); box-shadow: var(--lift); }
 .settings input { flex: 1; min-width: 0; height: 48px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: none; --track: linear-gradient(90deg, var(--gold) var(--at), #e0cfae var(--at)); }
 .settings input:focus-visible { outline: 3px solid #2f4a52; border-radius: 10px; }

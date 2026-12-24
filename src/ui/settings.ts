@@ -1,4 +1,5 @@
 /** The settings: language and volume. They belong to this browser, not to a saved game. */
+import { version } from '../../package.json'
 import type { Venue } from '../game/save'
 import { language, setLanguage, t } from '../i18n'
 import { LANGUAGES, type Language } from '../i18n/language'
@@ -31,7 +32,7 @@ export function openSettings({ venue, onLanguage, onClose }: { venue?: Venue; on
   const html = () => `<h2>${w().title}</h2>
     ${onLanguage ? `<div class="setting" role="group" aria-label="${w().language}"><span>${w().language}</span>${Object.entries(LANGUAGES).map(([id, name]) =>
       `<button data-language="${id}" lang="${id}" aria-pressed="${id === language}">${name}</button>`).join('')}</div>` : ''}
-    ${slider('music')}${slider('effects')}<div class="actions">${venue ? `<button data-how>${t.title.howTitle}</button>` : ''}<button class="big" data-close>${w().done}</button></div>`
+    ${slider('music')}${slider('effects')}<div class="actions">${venue ? `<button data-how>${t.title.howTitle}</button>` : ''}<button class="big" data-close>${w().done}</button></div><p class="version">${w().version} ${version}</p>`
   const stage = document.getElementById('stage')!
   let closeHow: (() => void) | null = null
   close = openCard(stage, 'settings', `<div class="content">${html()}</div>`, button => {
