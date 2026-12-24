@@ -53,7 +53,6 @@ export class BistroView {
       ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
       <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
       <div class="coins"></div>
-      <button class="big close-shop" data-do="close" hidden>${t.shift.close}</button>
       <div class="toasts"></div><div class="overlay" hidden></div>`
 
     const x = (p: Party) => TABLE_X[setup.tables][p.table]
@@ -127,7 +126,6 @@ export class BistroView {
       case 'oven': s.takeOut(slot); this.goTo('oven'); break
       case 'plate': s.tapPlate(slot); this.goTo('pass'); break
       case 'bell': s.call(); this.goTo('pass'); break
-      case 'close': s.close(); break
       case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
       case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
@@ -181,7 +179,6 @@ export class BistroView {
       case 'called': sound.powerup.bell(); break
       case 'served': sound.served(); if (e.gold) { sound.bonus(); this.float(t.bistro.allAtOnce, x(e.party)) } break
       case 'paid': sound.buy(); this.float(`+${money(e.sum)}`, x(e.party)); break
-      case 'closing': sound.end(); this.toast(t.shift.lastGuests); break
       case 'refused': sound.refused(); this.toast(t.bistro.refused[e.why], 'bad'); break
       case 'end': this.finish(); break
     }
@@ -217,13 +214,12 @@ export class BistroView {
     const sec = Math.ceil(s.timeLeft)
     if (sec !== this.lastSecond) {
       this.lastSecond = sec
-      this.q('.clock').textContent = s.closing ? t.shift.closed : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+      this.q('.clock').textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
       this.q('.clock').classList.toggle('low', sec <= 10)
-      this.q('.clock').classList.toggle('closed', s.closing)
       if (sec > 0 && sec <= 10) sound.tick()
+      if (sec === PACE.closingSoon) this.toast(t.shift.closingSoon)
     }
     this.html(this.q('.coins'), money(s.purse))
-    this.q('.close-shop').hidden = !s.closing
   }
 
   private drawOven(node: HTMLElement, p: Parcel | null) {

@@ -39,7 +39,7 @@ const record: Record<RecordId, [name: string, effect: string]> = {
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
-  notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
+  notOrdered: 'Tohle si teď nikdo neobjednal, polož to na linku', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
 const shiftCount = (n: number) => `${n} ${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
 
@@ -115,9 +115,9 @@ export const cs: Dictionary = {
     empty: 'Nejdřív nakup suroviny aspoň na jednu porci z menu.',
   },
   shift: {
-    bonus: '+30 %', quick: 'rychlovka!', pass: 'výdej', cook: 'vařit', bin: 'koš', closed: 'zavřeno', close: 'Zavřít podnik', what: 'Co uvaříme?',
+    bonus: '+30 %', quick: 'rychlovka!', pass: 'výdej', cook: 'vařit', bin: 'koš', putDown: 'Položit na linku', what: 'Co uvaříme?',
     anyOrder: 'pořadí je jedno', inOrder: 'pozor na pořadí!', peek: 'Nakouknout', peekCost: 'bez bonusu',
-    paused: 'Pauza', resume: 'Pokračovat', lastGuests: 'Dveře jsou zavřené, obsluž poslední hosty',
+    paused: 'Pauza', resume: 'Pokračovat', closingSoon: 'Za chvíli zavíráme. Co nevydáš, propadne',
     tierUp: (r: string, tier: string) => `${r}: odemčeno „${tier}“`, ruined: 'Čas vypršel, suroviny jsou pryč',
     buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
   },
@@ -156,7 +156,7 @@ export const cs: Dictionary = {
     cooks: (name: string) => `vaří ${name}`, youCook: 'vaříš',
     doing: {
       idle: 'čeká', cooking: 'vaří', choosing: 'vybírá jídlo', table: 'jde vařit', plate: 'jde pro talíř',
-      crate: 'jde nakoupit', pass: 'nese na výdej', bin: 'jde ke koši',
+      crate: 'jde nakoupit', pass: 'nese na výdej', bin: 'jde ke koši', counter: 'vrací talíř na linku',
     },
     pausedBy: (name: string) => `Hru zastavuje ${name}`, hidden: (name: string) => `${name} má hru skrytou`,
     waitFor: (name: string) => `Čeká se na: ${name}`, offline: 'Připojování…', replaced: 'Hraje se jinde',

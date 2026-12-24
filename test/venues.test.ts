@@ -102,8 +102,8 @@ describe('the purse of the bistro', () => {
     s.coins = 60
     s.timeLeft = 0
     expect(save).toEqual(both())
-    s.close()
-    s.close()
+    s.tick(0)
+    s.tick(0)
     expect(save.bistro).toMatchObject({ coins: 183, shifts: 5 })
     expect(burgers(save)).toEqual(burgers(both()))
   })

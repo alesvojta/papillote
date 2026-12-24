@@ -36,14 +36,14 @@ export interface Recipe {
   cost: number
 }
 export const RECIPES: Record<RecipeId, Recipe> = {
-  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 15, cost: 0 },
-  fries: { steps: ['potato', 'oil', 'salt'], price: 10, cost: 0 },
-  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 25, cost: 200 },
-  onionRings: { steps: ['onion', 'flour', 'egg', 'oil', 'salt'], price: 26, cost: 350 },
-  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 30, cost: 500 },
-  milkshake: { steps: ['milk', 'strawberry', 'sugar', 'iceCream'], price: 28, cost: 700 },
-  mushroomburger: { steps: ['bunBottom', 'mushroom', 'garlic', 'cheese', 'lettuce', 'bunTop'], price: 36, cost: 1000 },
-  farmburger: { steps: ['bunBottom', 'patty', 'cheese', 'bacon', 'egg', 'onion', 'bunTop'], price: 48, cost: 1600 },
+  burger: { steps: ['bunBottom', 'patty', 'lettuce', 'bunTop'], price: 16, cost: 0 },
+  fries: { steps: ['potato', 'oil', 'salt'], price: 11, cost: 0 },
+  cheeseburger: { steps: ['bunBottom', 'patty', 'cheese', 'tomato', 'lettuce', 'bunTop'], price: 27, cost: 200 },
+  onionRings: { steps: ['onion', 'flour', 'egg', 'oil', 'salt'], price: 28, cost: 350 },
+  fishburger: { steps: ['bunBottom', 'lettuce', 'fish', 'onion', 'sauce', 'bunTop'], price: 32, cost: 500 },
+  milkshake: { steps: ['milk', 'strawberry', 'sugar', 'iceCream'], price: 30, cost: 700 },
+  mushroomburger: { steps: ['bunBottom', 'mushroom', 'garlic', 'cheese', 'lettuce', 'bunTop'], price: 38, cost: 1000 },
+  farmburger: { steps: ['bunBottom', 'patty', 'cheese', 'bacon', 'egg', 'onion', 'bunTop'], price: 51, cost: 1600 },
 }
 export const RECIPE_IDS = Object.keys(RECIPES) as RecipeId[]
 /** Recipes offered in one shift at most. */
@@ -132,8 +132,13 @@ export const BISTRO_RECORD: RecordId = 'valse'
 
 export const PACE = {
   shiftLength: 150,
-  /** No new customers this close to closing time. */
-  lastCall: 10,
+  /** Seconds before the end when the player is warned. */
+  closingSoon: 20,
+  /**
+   * How long an unhurried player takes over one order: all the walking, a part of it from the counter to the pass,
+   * and each ingredient. A customer comes only when there is time left for them after everybody already waiting.
+   */
+  orderBase: 6, orderCarry: 3, orderPerStep: 1.3,
   walkSpeed: 230,
   counterSlots: 3,
   tableSlots: 15,

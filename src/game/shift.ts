@@ -29,6 +29,8 @@ export type Target =
   | { kind: 'table'; recipe?: RecipeId; order?: number; spot?: number }
   | { kind: 'plate'; id: number }
   | { kind: 'crate'; stock: StockId }
+  /** A place on the counter to put a dish back on; when taken, any free one is used. */
+  | { kind: 'counter'; slot: number }
   | { kind: 'pass' }
   | { kind: 'bin' }
 
@@ -36,15 +38,15 @@ export type Refusal = 'counterFull' | 'handsFull' | 'emptyHands' | 'notOrdered' 
 export type GameEvent =
   | { type: 'orderIn' | 'orderLost'; order: Order }
   | { type: 'served'; order: Order; plate: Plate; earned: number; bonus: number }
-  | { type: 'closing' | 'end' }
-  | { type: 'pick' | 'mistake' | 'swap' | 'ruined' | 'take' | 'binned'; who: number }
+  | { type: 'end' }
+  | { type: 'pick' | 'mistake' | 'swap' | 'ruined' | 'take' | 'putDown' | 'binned'; who: number }
   | { type: 'cooked'; plate: Plate }
   | { type: 'tierUp'; recipe: RecipeId; tier: Tier }
   | { type: 'bought'; stock: StockId; price: number; who: number }
   | { type: 'powerup'; powerup: PowerupId }
   | { type: 'refused'; why: Refusal; missing?: StockId[]; who: number }
 
-/** `ruined` includes the dishes left over at the end, `waste` is the fine paid for those. */
+/** `lost` and `ruined` include the orders and dishes left over at the end, `waste` is the fine paid for those. */
 export interface Stats { served: number; lost: number; ruined: number; waste: number; earned: number; bonus: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
 
 /** What each player has to themselves. */
@@ -78,7 +80,6 @@ export interface ShiftSource {
   readonly menu: RecipeId[]
   readonly seats: number
   readonly timeLeft: number
-  readonly closing: boolean
   readonly orders: Order[]
   readonly plates: Plate[]
   readonly players: Player[]
@@ -92,7 +93,6 @@ export interface ShiftSource {
   peek(): void
   leaveTable(): void
   use(p: PowerupId): void
-  close(): void
   tick(dt: number): void
   drain(): GameEvent[]
 }
@@ -171,8 +171,6 @@ export class Shift implements ShiftSource {
   get seats() { return 3 + this.save.upgrades.seat }
   get hands() { return 1 + this.save.upgrades.tray }
   get speed() { return PACE.walkSpeed * (1 + 0.2 * this.save.upgrades.boots) * (this.espresso > 0 ? POWER.espressoSpeed : 1) }
-  /** The doors are shut and only waiting customers remain. */
-  get closing() { return this.timeLeft <= 0 }
 
   drain(): GameEvent[] {
     const out = this.events
@@ -286,18 +284,11 @@ export class Shift implements ShiftSource {
     }
   }
 
-  /** Ends the shift early, once the doors are shut. */
-  close() {
-    if (this.closing) this.finish()
-  }
-
   // ---- Time
 
   tick(dt: number) {
     if (this.over) return
-    const wasOpen = !this.closing
     this.timeLeft = Math.max(0, this.timeLeft - dt)
-    if (wasOpen && this.closing) this.events.push({ type: 'closing' })
     this.espresso = Math.max(0, this.espresso - dt)
     this.tickOrders(dt)
     this.players.forEach((p, who) => {
@@ -305,7 +296,8 @@ export class Shift implements ShiftSource {
       this.tickPlayer(p, who, dt)
     })
     for (const c of this.cooks) this.tickCook(c, dt)
-    if (this.closing && this.orders.length === 0) this.finish()
+    // With everybody served and no time for another customer, there is nothing to wait for.
+    if (this.timeLeft <= 0 || (!this.orders.length && !this.feasible().length)) this.finish()
   }
 
   private tickOrders(dt: number) {
@@ -319,13 +311,14 @@ export class Shift implements ShiftSource {
     }
     this.orders = this.orders.filter(o => o.patience > 0)
 
-    if (this.timeLeft <= PACE.lastCall) return
     this.nextOrderIn -= dt
     // An empty restaurant is boring: bring the next customer sooner.
     if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 1.5)
     if (this.nextOrderIn > 0 || this.orders.length >= this.seats) return
+    const wishes = this.feasible()
+    if (!wishes.length) return
     this.nextOrderIn = this.orderGap() * (0.8 + this.rng() * 0.4)
-    const recipe = this.nextWish()
+    const recipe = this.nextWish(wishes)
     const maxPatience = (34 + RECIPES[recipe].steps.length * 4) * (1 + 0.15 * this.save.upgrades.stools)
     const taken = this.orders.map(o => o.seat)
     const seat = Array.from({ length: this.seats }, (_, i) => i).find(i => !taken.includes(i))!
@@ -338,11 +331,26 @@ export class Shift implements ShiftSource {
     this.events.push({ type: 'orderIn', order })
   }
 
+  /** Dishes on the menu that can still be served before closing time, after all the orders already waiting. */
+  private feasible(): RecipeId[] {
+    const cooking = (r: RecipeId) => PACE.orderBase - PACE.orderCarry + RECIPES[r].steps.length * PACE.orderPerStep
+    const ready = [...this.plates, ...this.players.flatMap(p => p.carrying)].map(p => p.recipe)
+    let work = 0
+    for (const o of this.orders) {
+      work += PACE.orderCarry
+      const i = ready.indexOf(o.recipe)
+      if (i >= 0) ready.splice(i, 1)
+      else if (!this.cooks.some(c => c.dish?.order === o.id)) work += cooking(o.recipe)
+    }
+    const left = this.timeLeft - work / this.players.length - PACE.orderCarry
+    return this.menu.filter(r => cooking(r) <= left)
+  }
+
   /** Customers rather order what an idle cook can make right away. */
-  private nextWish(): RecipeId {
-    const weights = this.menu.map(r => this.cooks.some(c => c.recipe === r && !c.dish) && !this.open(r).length && portions(this.save, r) > 0 ? COOKS.idleWish : 1)
+  private nextWish(wishes: RecipeId[]): RecipeId {
+    const weights = wishes.map(r => this.cooks.some(c => c.recipe === r && !c.dish) && !this.open(r).length && portions(this.save, r) > 0 ? COOKS.idleWish : 1)
     let at = this.rng() * weights.reduce((sum, w) => sum + w, 0)
-    return this.menu.find((_, i) => (at -= weights[i]) < 0) ?? this.menu.at(-1)!
+    return wishes.find((_, i) => (at -= weights[i]) < 0) ?? wishes.at(-1)!
   }
 
   /** Word gets around: more shifts and a longer menu bring customers faster. */
@@ -382,6 +390,8 @@ export class Shift implements ShiftSource {
       this.serveUp({ recipe: me.recipe, tier: 1, perfect: false, pay: RECIPES[me.recipe].price })
     }
     const order = this.orderFor(me.recipe)
+    // A dish that would not make it to the pass by closing time is left to the player.
+    if (this.timeLeft < COOKS.seconds + PACE.orderCarry) return
     if (!order || this.counterFull || portions(this.save, me.recipe) < 1) return
     for (const i of portionOf(me.recipe)) this.save.stock[i]--
     me.dish = { order: order.id, left: COOKS.seconds }
@@ -421,6 +431,7 @@ export class Shift implements ShiftSource {
       const plate = this.plates.find(p => p.id === t.id)
       return plate ? this.stands.plate(plate.slot) : null
     }
+    if (t.kind === 'counter') return this.stands.plate(t.slot)
     return this.stands[t.kind]
   }
 
@@ -439,6 +450,7 @@ export class Shift implements ShiftSource {
         return
       }
       case 'pass': return this.deliver(me, who)
+      case 'counter': return this.putDown(me, who, target.slot)
       case 'bin':
         if (!me.carrying.length) { this.refuse('emptyHands', who); return }
         me.carrying = []
@@ -478,6 +490,20 @@ export class Shift implements ShiftSource {
     me.carrying = kept
   }
 
+  /** Puts one dish back on the counter, first of all one that nobody has ordered. */
+  private putDown(me: Player, who: number, slot: number) {
+    if (!me.carrying.length) { this.refuse('emptyHands', who); return }
+    if (this.counterFull) { this.refuse('counterFull', who); return }
+    const plate = me.carrying.find(p => !this.orders.some(o => o.recipe === p.recipe)) ?? me.carrying.at(-1)!
+    me.carrying = me.carrying.filter(p => p !== plate)
+    this.plates.push({ ...plate, slot: this.freeSlot(slot) })
+    this.events.push({ type: 'putDown', who })
+  }
+  /** Callers make sure that there is one. */
+  private freeSlot(wanted = 0): number {
+    return [wanted, 0, 1, 2].find(s => !this.plates.some(p => p.slot === s))!
+  }
+
   private finishDish(me: Player) {
     const t = me.table!
     const perfect = t.mistakes === 0 && !t.peeked
@@ -496,8 +522,7 @@ export class Shift implements ShiftSource {
   }
 
   private serveUp(dish: Omit<Plate, 'id' | 'slot'>) {
-    const used = this.plates.map(p => p.slot)
-    const plate: Plate = { ...dish, id: ++this.ids, slot: [0, 1, 2].find(s => !used.includes(s))! }
+    const plate: Plate = { ...dish, id: ++this.ids, slot: this.freeSlot() }
     this.plates.push(plate)
     this.events.push({ type: 'cooked', plate })
   }
@@ -515,13 +540,21 @@ export class Shift implements ShiftSource {
     this.events.push({ type: 'end' })
   }
 
-  /** Finished dishes that nobody got, on the counter or in someone's hands. */
+  /** Orders not served in time, and finished dishes on the counter or in someone's hands. A dish made for a waiting customer is fined once. */
   private writeOff() {
     const left = [...this.plates, ...this.players.flatMap(p => p.carrying)]
     this.plates = []
     for (const p of this.players) p.carrying = []
     this.stats.ruined += left.length
-    this.stats.waste = wasteFine(this.save.coins, left.map(p => portionCost(p.recipe)))
+    this.stats.lost += this.orders.length
+    const fined = this.orders.map(o => o.recipe), ordered = [...fined]
+    for (const { recipe } of left) {
+      const i = ordered.indexOf(recipe)
+      if (i >= 0) ordered.splice(i, 1)
+      else fined.push(recipe)
+    }
+    this.orders = []
+    this.stats.waste = wasteFine(this.save.coins, fined.map(portionCost))
     this.save.coins -= this.stats.waste
   }
 

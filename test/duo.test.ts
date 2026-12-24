@@ -91,7 +91,7 @@ describe('two players', () => {
     s.cook('burger', 0)
     s.cook('fries', 1)
     s.timeLeft = 0
-    s.close()
+    s.tick(0)
     expect(s.over).toBe(true)
     expect(save.stock).toEqual(before)
   })

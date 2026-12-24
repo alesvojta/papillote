@@ -73,7 +73,7 @@ describe('a cook in a shift', () => {
     const save = withCook(), s = new Shift(save, seeded(1))
     run(s, 1.2)
     s.timeLeft = 0
-    s.close()
+    s.tick(0)
     expect(save.stock).toEqual(newSave().stock)
   })
   it('gets orders for its dish more often, unless the ingredients ran out', () => {

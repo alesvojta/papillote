@@ -18,10 +18,10 @@ export const BISTRO_STOCK_IDS = Object.keys(BISTRO_STOCK_PRICE) as BistroStockId
  * `cost` = coins to learn it; 0 = known from the start.
  */
 export const DISHES: Record<DishId, { steps: BistroStockId[]; price: number; bake: number; cost: number }> = {
-  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 30, bake: 11, cost: 0 },
-  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 30, bake: 8, cost: 0 },
-  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 40, bake: 16, cost: 800 },
-  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 24, bake: 7, cost: 1600 },
+  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 32, bake: 11, cost: 0 },
+  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 32, bake: 8, cost: 0 },
+  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 43, bake: 16, cost: 800 },
+  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 26, bake: 7, cost: 1600 },
 }
 /** Whether the item belongs to the dish. */
 export const uses = (d: DishId, item: BistroItem) => (DISHES[d].steps as BistroItem[]).includes(item)
@@ -53,8 +53,13 @@ export const BISTRO_UPGRADE_IDS = Object.keys(BISTRO_UPGRADES) as BistroUpgradeI
 
 export const PACE = {
   shiftLength: 180,
-  /** No new guests this close to closing time. */
-  lastCall: 25,
+  /** Seconds before the end when the player is warned. */
+  closingSoon: 30,
+  /**
+   * How long an unhurried player takes to pack a dish, and to get baked ones from the oven to the table.
+   * Guests order only what there is time for after everybody already waiting.
+   */
+  orderBase: 1.5, orderPerStep: 1.3, orderServe: 6,
   /** Between two arrivals, when a table is free. */
   gap: 7,
   packBase: 5, packPerStep: 1.5, mistakeSeconds: 2, decoys: 5,

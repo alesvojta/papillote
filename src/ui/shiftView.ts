@@ -77,6 +77,7 @@ export class ShiftView {
         <button class="crate" data-do="crate" data-stock="${s}" aria-label="${t.stock[s]}"
           style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">
           ${img(itemArt(s))}<b></b><small>${money(emergencyPrice(s))}</small></button>`).join('')}</div>
+      ${[0, 1, 2].map(i => { const p = this.room.plate(i); return `<button class="put-down" style="left:${p.x - 33}px;top:${p.y - 45}px" data-do="counter" data-slot="${i}" aria-label="${t.shift.putDown}" title="${t.shift.putDown}" hidden></button>` }).join('')}
       <div class="plates"></div>
       ${this.shift.cooks.map(c => `<div class="hired" style="left:${COOK_SPOTS[c.who].x}px;top:${COOK_SPOTS[c.who].y}px">
         <div class="body">${img(cookArt(c.who))}</div><div class="job">${img(dishArt(c.recipe))}<div class="bar"><i></i></div></div></div>`).join('')}
@@ -95,7 +96,6 @@ export class ShiftView {
           ${img(powerupArt(p))}<b>${i + 1}</b><span></span></button>`).join('')}</div>
       <div class="slips who${this.me}"></div>
       <div class="coins"></div>
-      <button class="big close-shop" data-do="close" hidden>${t.shift.close}</button>
       <div class="toasts"></div>
       <div class="overlay" hidden></div>`
     this.book = new BookView(this.shift, this.me)
@@ -216,6 +216,7 @@ export class ShiftView {
       case 'crate': go({ kind: 'crate', stock: d.stock as StockId }); break
       case 'pass': go({ kind: 'pass' }); break
       case 'bin': go({ kind: 'bin' }); break
+      case 'counter': go({ kind: 'counter', slot: Number(d.slot) }); break
       case 'cook': s.cook(d.recipe as RecipeId); break
       case 'pick': {
         const item = this.mine.table?.items.find(i => i.id === Number(d.item))
@@ -225,7 +226,6 @@ export class ShiftView {
       case 'power': s.use(d.power as PowerupId); break
       case 'peek': s.peek(); sound.page(); break
       case 'leave': s.leaveTable(); sound.page(); break
-      case 'close': s.close(); break
       case 'mute': toggleMute(d.channel as Channel); this.showMute(); break
       case 'pause': this.setPaused(true); break
       // Without the language, since a running shift is not drawn again.
@@ -291,12 +291,11 @@ export class ShiftView {
       case 'swap': break
       case 'cooked': sound.cooked(); break
       case 'ruined': sound.ruined(); this.toast(t.shift.ruined, 'bad'); break
-      case 'take': sound.take(); break
+      case 'take': case 'putDown': sound.take(); break
       case 'binned': sound.take(); break
       case 'bought': sound.buy(); break
       case 'tierUp': sound.tierUp(); this.toast(`★ ${t.shift.tierUp(t.recipe[e.recipe], t.tier[e.tier])}`, 'good'); break
       case 'powerup': sound.powerup[e.powerup](); break
-      case 'closing': sound.end(); this.toast(t.shift.lastGuests); break
       case 'refused':
         sound.refused()
         this.toast(t.refused[e.why] + (e.missing ? `: ${e.missing.map(m => t.stock[m]).join(', ')}` : ''), 'bad')
@@ -311,6 +310,9 @@ export class ShiftView {
     this.customers.sync(s.orders)
     this.slips.sync(s.orders)
     this.plates.sync(s.plates)
+    // Free places on the counter are of use only with a dish in hand, or on the way to one.
+    const holds = this.mine.carrying.length > 0 || this.mine.queue.some(q => q.kind === 'plate')
+    this.root.querySelectorAll<HTMLElement>('.put-down').forEach((node, i) => { node.hidden = !holds || s.plates.some(p => p.slot === i) })
     this.marks.sync(this.mine.queue.map((q, i) => ({ n: i + 1, ...this.markAt(q) })))
     s.players.forEach((p, i) => {
       const { node, carried } = this.figures[i]
@@ -330,16 +332,15 @@ export class ShiftView {
     const sec = Math.ceil(s.timeLeft)
     if (sec !== this.lastSecond) {
       this.lastSecond = sec
-      this.clock.textContent = s.closing ? t.shift.closed : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+      this.clock.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
       this.clock.classList.toggle('low', sec <= 10)
-      this.clock.classList.toggle('closed', s.closing)
       if (sec > 0 && sec <= 10) sound.tick()
+      if (sec === PACE.closingSoon) this.toast(t.shift.closingSoon)
     }
     if (this.shownCoins !== this.save.coins) {
       this.shownCoins = this.save.coins
       this.coins.innerHTML = money(this.save.coins)
     }
-    this.q('.close-shop').hidden = !s.closing || isBusy(this.mine)
 
     this.root.classList.toggle('ringing', s.bell > 0)
     this.root.querySelectorAll<HTMLButtonElement>('.power').forEach((node, i) => {
@@ -405,6 +406,10 @@ export class ShiftView {
       case 'plate': {
         const p = this.shift.plates.find(p => p.id === q.id)
         const spot = this.room.plate(p?.slot ?? 0)
+        return { x: spot.x + 26, y: spot.y - 37 }
+      }
+      case 'counter': {
+        const spot = this.room.plate(q.slot)
         return { x: spot.x + 26, y: spot.y - 37 }
       }
       case 'pass': return { x: 806, y: 176 }

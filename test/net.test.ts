@@ -145,7 +145,7 @@ describe('standing still', () => {
 it('tells the guest about the end even when the news itself got lost', () => {
   const p = ready()
   p.host.timeLeft = 0
-  p.host.close()
+  p.host.tick(0)
   p.host.drain()
   p.guest.restart()
   p.host.welcome()
@@ -166,7 +166,7 @@ it('fits every message through the relay', () => {
 
 it('refuses commands that make no sense', () => {
   const p = ready()
-  for (const c of [null, 5, {}, { do: 'cook', recipe: 'toString' }, { do: 'pick', item: 'x' }, { do: 'send', target: { kind: 'plate' } },
+  for (const c of [null, 5, {}, { do: 'cook', recipe: 'toString' }, { do: 'pick', item: 'x' }, { do: 'send', target: { kind: 'plate' } }, { do: 'send', target: { kind: 'counter', slot: 3 } },
     { do: 'send', target: { kind: 'crate', stock: '__proto__' } }, { do: 'use', powerup: 'gun' }, { do: 'over' }]) expect(readCommand(c)).toBeNull()
   expect(readCommand({ do: 'send', target: { kind: 'table', recipe: 'burger', spot: 7, extra: 1 } })).toEqual({ do: 'send', target: { kind: 'table', recipe: 'burger' } })
   // Known, but not on the menu.

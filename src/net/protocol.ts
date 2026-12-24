@@ -17,7 +17,7 @@ export type Command =
   | { do: 'cook'; recipe: RecipeId }
   | { do: 'pick'; item: number }
   | { do: 'use'; powerup: PowerupId }
-  | { do: 'peek' | 'leave' | 'close' }
+  | { do: 'peek' | 'leave' }
 
 /** Everything that changes in steps. Sent whole a few times a second and after every event. */
 export interface State {
@@ -46,6 +46,7 @@ const id = (x: unknown): x is number => Number.isSafeInteger(x)
 function readTarget(x: any): Target | null {
   switch (x?.kind) {
     case 'pass': case 'bin': return { kind: x.kind }
+    case 'counter': return [0, 1, 2].includes(x.slot) ? { kind: 'counter', slot: x.slot } : null
     case 'plate': return id(x.id) ? { kind: 'plate', id: x.id } : null
     case 'crate': return has(STOCK_PRICE, x.stock) ? { kind: 'crate', stock: x.stock as StockId } : null
     case 'table': {
@@ -68,7 +69,7 @@ export function readCommand(x: any): Command | null {
     case 'cook': return has(RECIPES, x.recipe) ? { do: 'cook', recipe: x.recipe } : null
     case 'pick': return id(x.item) ? { do: 'pick', item: x.item } : null
     case 'use': return has(POWERUPS, x.powerup) ? { do: 'use', powerup: x.powerup } : null
-    case 'peek': case 'leave': case 'close': return { do: x.do }
+    case 'peek': case 'leave': return { do: x.do }
     default: return null
   }
 }

@@ -97,7 +97,7 @@ export const cookPrice = (s: Save): number | null => COOKS.prices[s.cooks.length
 export const starCount = (s: Save) => RECIPE_IDS.reduce((n, r) => n + (s.recipes[r].owned ? s.recipes[r].unlocked : 0), 0)
 export const portionCost = (r: RecipeId) => portionOf(r).reduce((sum, i) => sum + STOCK_PRICE[i], 0)
 export const emergencyPrice = (i: StockId) => STOCK_PRICE[i] * PACE.emergencyMarkup
-/** The fine for dishes nobody got by closing time: what their ingredients cost, but never more than there is in the purse. */
+/** The fine for orders and dishes not served by closing time: what their ingredients cost, but never more than there is in the purse. */
 export const wasteFine = (coins: number, costs: number[]) => Math.min(coins, costs.reduce((sum, c) => sum + c, 0))
 /** The house for sale appears once the player knows half of the recipes. Later the street stays open. */
 export const seesStreet = (s: Save) => !!s.bistro || RECIPE_IDS.filter(r => s.recipes[r].owned).length >= BISTRO_HOUSE.recipes

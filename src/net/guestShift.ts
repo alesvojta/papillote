@@ -41,7 +41,6 @@ export class GuestShift implements DuoShift {
   }
 
   get seats() { return 3 + this.save.upgrades.seat }
-  get closing() { return this.known && this.timeLeft <= 0 }
   get halt(): Halt {
     if (this.wire.replaced) return { why: 'replaced' }
     if (!this.wire.online) return { why: 'offline' }
@@ -69,7 +68,6 @@ export class GuestShift implements DuoShift {
   peek() { this.command({ do: 'peek' }) }
   leaveTable() { this.command({ do: 'leave' }) }
   use(powerup: PowerupId) { this.command({ do: 'use', powerup }) }
-  close() { this.command({ do: 'close' }) }
 
   private command(c: Command) {
     const sent = { n: ++this.last, c }

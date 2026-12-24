@@ -17,7 +17,7 @@ Krátký kód nebo odkaz, kterým se druhý hráč poprvé připojí ke společn
 _Avoid_: Přihlášení, heslo
 
 **Směna** (Shift):
-Časově omezený úsek, během kterého přicházejí objednávky a vaří se. Končí vyúčtováním.
+Časově omezený úsek, během kterého přicházejí objednávky a vaří se. Končí vypršením času, nebo o chvíli dřív, když je vše vydané a další objednávka by se už nestihla. Pak následuje vyúčtování.
 _Avoid_: Kolo, level, den
 
 **Přestávka** (Break):
@@ -45,11 +45,11 @@ Minihra v burgrárně, ve které hráč na čas vybírá z rozložených surovin
 _Avoid_: Modal, okno, minihra
 
 **Talíř** (Plate):
-Hotové jídlo čekající v kuchyni na to, až ho postavička odnese k výdeji.
+Hotové jídlo čekající na lince na to, až ho postavička odnese k výdeji. Zvednutý talíř se dá položit zpátky na volné místo na lince.
 _Avoid_: Produkt, výsledek
 
 **Zkažené jídlo** (Ruined dish):
-Jídlo, které hráč nedodělal včas, nebo hotové jídlo, které na konci směny nikdo nedostal. Za nevydané jídlo se navíc platí postih ve výši ceny jeho surovin.
+Jídlo, které hráč nedodělal včas, nebo hotové jídlo, které na konci směny nikdo nedostal. Za nevydané jídlo i za nevyřízenou objednávku se na konci směny platí postih ve výši ceny surovin; za objednávku, jejíž jídlo už je hotové, jen jednou.
 _Avoid_: Odpad, ztráta
 
 **Výdej** (Pass):

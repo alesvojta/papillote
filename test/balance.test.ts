@@ -7,13 +7,14 @@ import { Shift } from '../src/game/shift'
 import { seeded } from './seeded'
 
 /** `clickDelay` = seconds between decisions; a beginner needs about 1.4, a practised player 0.8. */
-function playShift(save: Save, clickDelay: number, seed: number, players: number) {
+function playShift(save: Save, clickDelay: number, seed: number, players: number, watch = (_: Shift) => {}) {
   const rng = seeded(seed)
   const s = new Shift(save, rng, players > 1 ? { stands: DUO } : {})
   const wait = s.players.map(() => 0)
   for (let t = 0; t < 300 && !s.over; t += 0.05) {
     s.tick(0.05)
     s.drain()
+    watch(s)
     s.players.forEach((_, who) => {
       wait[who] -= 0.05
       if (wait[who] > 0) return
@@ -102,6 +103,22 @@ function lateShift(cooks: RecipeId[], delay: number, tier: Tier) {
   }
   return Math.round(sum / shifts)
 }
+it.each([['beginner', 1.4, 1], ['practised player', 0.8, 1], ['pair of beginners', 1.4, 2]] as const)('ends the shift of a %s neither in a rush nor with nothing to do', (_, delay, players) => {
+  let missed = 0, longest = 0
+  for (let n = 1; n <= 40; n++) {
+    let waiting = 0, empty = 0
+    const save = players > 1 ? newSharedSave() : newSave()
+    for (const i of STOCK_IDS) save.stock[i] = 200
+    playShift(save, delay, n * 97, players, s => {
+      if (s.over) { missed += s.timeLeft > 0 ? 0 : waiting; return }
+      waiting = s.orders.length
+      empty = waiting || s.timeLeft > 40 ? 0 : empty + 0.05
+      longest = Math.max(longest, empty)
+    })
+  }
+  expect(missed / 40).toBeLessThan(0.5)
+  expect(longest).toBeLessThan(2)
+})
 it('makes cooks worth hiring for a beginner as well as for a practised player', () => {
   for (const [name, delay] of [['beginner', 1.4], ['practised player', 0.8]] as const) for (const tier of TIERS) {
     const [none, one, two] = [[], ['farmburger'], ['farmburger', 'mushroomburger']].map(c => lateShift(c as RecipeId[], delay, tier))

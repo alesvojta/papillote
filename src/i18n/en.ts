@@ -39,7 +39,7 @@ const record: Record<RecordId, [name: string, effect: string]> = {
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'The counter is full', handsFull: 'Your hands are full', emptyHands: 'You’re not carrying anything',
-  notOrdered: 'Nobody has ordered this right now', noMoney: 'Not enough coins for that', missing: 'Missing', noUse: 'That wouldn’t help right now',
+  notOrdered: 'Nobody has ordered this now, put it on the counter', noMoney: 'Not enough coins for that', missing: 'Missing', noUse: 'That wouldn’t help right now',
 }
 
 const bistroItem: Record<BistroItem, string> = {
@@ -114,9 +114,9 @@ export const en = {
     empty: 'First buy ingredients for at least one dish on the menu.',
   },
   shift: {
-    bonus: '+30%', quick: 'quick!', pass: 'pass', cook: 'cook', bin: 'bin', closed: 'closed', close: 'Close up', what: 'What shall we cook?',
+    bonus: '+30%', quick: 'quick!', pass: 'pass', cook: 'cook', bin: 'bin', putDown: 'Put it on the counter', what: 'What shall we cook?',
     anyOrder: 'in any order', inOrder: 'mind the order!', peek: 'Peek', peekCost: 'no bonus',
-    paused: 'Paused', resume: 'Resume', lastGuests: 'The doors are closed, serve the last guests',
+    paused: 'Paused', resume: 'Resume', closingSoon: 'Closing soon. Whatever is not served will be fined',
     tierUp: (r: string, tier: string) => `${r}: “${tier}” unlocked`, ruined: 'Time ran out, the ingredients are gone',
     buyHint: 'Missing? Click to buy at triple price',
   },
@@ -155,7 +155,7 @@ export const en = {
     cooks: (name: string) => `${name} cooks`, youCook: 'you cook',
     doing: {
       idle: 'waiting', cooking: 'cooking', choosing: 'choosing a dish', table: 'going to cook', plate: 'fetching a plate',
-      crate: 'going to buy', pass: 'taking it to the pass', bin: 'going to the bin',
+      crate: 'going to buy', pass: 'taking it to the pass', bin: 'going to the bin', counter: 'putting a plate back',
     },
     pausedBy: (name: string) => `${name} paused the game`, hidden: (name: string) => `${name} has the game hidden`,
     waitFor: (name: string) => `Waiting for ${name}`, offline: 'Connecting…', replaced: 'Playing elsewhere',
@@ -186,7 +186,7 @@ export const en = {
     exists: 'This restaurant is already here', existsText: 'To replace it with the file, delete it first.',
   },
   summary: {
-    title: 'Closing time!', served: 'Guests served', lost: 'Left hungry', ruined: 'Ruined dishes', waste: 'Dishes left over',
+    title: 'Closing time!', served: 'Guests served', lost: 'Left hungry', ruined: 'Ruined dishes', waste: 'Fine for unserved dishes',
     earned: 'Takings', bonus: 'quick bonuses in that', emergency: 'Emergency purchases', total: 'Total', next: 'Take a break',
   },
 }

@@ -172,13 +172,39 @@ describe('shift', () => {
     })
   })
 
+  it('puts a dish back on the counter, first the one nobody ordered', () => {
+    const save = newSave()
+    save.upgrades.tray = 1
+    const s = new Shift(save, seeded(1))
+    run(s, 1.2)
+    const wanted = s.orders[0].recipe, other = wanted === 'burger' ? 'fries' : 'burger'
+    for (const r of [other, wanted] as const) { s.cook(r); cookAll(s) }
+    s.orders = s.orders.slice(0, 1)
+    for (const p of [...s.plates]) s.send({ kind: 'plate', id: p.id })
+    s.send({ kind: 'counter', slot: 2 })
+    for (let t = 0; t < 4 && s.queue.length; t += 0.05) { s.tick(0.05); s.orders = s.orders.slice(0, 1) }
+    expect(s.plates).toMatchObject([{ recipe: other, slot: 2 }])
+    expect(s.carrying).toMatchObject([{ recipe: wanted }])
+  })
+  it('refuses to put a dish back on a full counter', () => {
+    const s = new Shift(newSave(), seeded(1))
+    for (let i = 0; i < PACE.counterSlots; i++) { s.cook('burger'); cookAll(s) }
+    s.send({ kind: 'plate', id: s.plates[0].id })
+    run(s, 2)
+    s.cook('fries')
+    cookAll(s)
+    s.send({ kind: 'counter', slot: 0 })
+    expect(run(s, 1)).toContainEqual({ type: 'refused', why: 'counterFull', who: 0 })
+    expect(s.carrying).toHaveLength(1)
+  })
+
   it('writes off finished dishes that nobody got, on the counter and in hands', () => {
     const close = (coins: number) => {
       const save = { ...newSave(), coins }, s = new Shift(save, seeded(3))
       for (const r of ['burger', 'fries'] as const) { s.cook(r); cookAll(s) }
       s.players[0].carrying = s.plates.splice(0, 1)
       s.timeLeft = 0
-      s.close()
+      s.tick(0)
       return { coins: save.coins, ruined: s.stats.ruined, waste: s.stats.waste, left: s.plates.length + s.carrying.length }
     }
     const fine = portionCost('burger') + portionCost('fries')
@@ -186,10 +212,37 @@ describe('shift', () => {
     expect(close(2)).toEqual({ coins: 0, ruined: 2, waste: 2, left: 0 })
   })
 
-  it('ends by itself once customers are gone', () => {
+  it('fines orders not served by closing time, but only once when their dish is ready', () => {
+    const close = (cooked: RecipeId[]) => {
+      const save = { ...only(newSave(), 'burger'), coins: 100 }, s = new Shift(save, seeded(1))
+      run(s, 1.2)
+      for (const r of cooked) { s.cook(r); cookAll(s) }
+      s.timeLeft = 0.01
+      run(s, 0.05)
+      return { over: s.over, lost: s.stats.lost, ruined: s.stats.ruined, waste: s.stats.waste, coins: save.coins }
+    }
+    const fine = portionCost('burger')
+    expect(close([])).toEqual({ over: true, lost: 1, ruined: 0, waste: fine, coins: 100 - fine })
+    expect(close(['burger'])).toEqual({ over: true, lost: 1, ruined: 1, waste: fine, coins: 100 - fine })
+    expect(close(['burger', 'burger'])).toMatchObject({ lost: 1, ruined: 2, waste: 2 * fine })
+  })
+
+  it('lets nobody in shortly before the end while others wait, and closes at once when all are served', () => {
+    const s = new Shift(only(newSave(), 'burger'), seeded(1))
+    run(s, 1.2)
+    s.timeLeft = 20
+    expect(run(s, 15).filter(e => e.type === 'orderIn')).toHaveLength(0)
+    expect(s.over).toBe(false)
+    s.orders = []
+    run(s, 0.05)
+    expect(s.over).toBe(true)
+    expect(s.timeLeft).toBeGreaterThan(4)
+  })
+
+  it('ends with the clock even when customers still wait', () => {
     const save = newSave()
     const s = new Shift(save, seeded(8))
-    run(s, PACE.shiftLength + 70)
+    run(s, PACE.shiftLength + 0.1)
     expect(s.over).toBe(true)
     expect(s.stats.lost).toBeGreaterThan(0)
     expect(save.shifts).toBe(1)

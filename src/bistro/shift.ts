@@ -30,13 +30,15 @@ export type Doneness = 'raw' | 'done' | 'dry'
 export type Refusal = 'passFull' | 'notDone' | 'nothingReady' | 'nothingWanted' | 'noMoney'
 export type BistroEvent =
   | { type: 'arrived' | 'lost'; party: Party }
-  | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'bought' | 'closing' | 'end' }
+  | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'bought' | 'end' }
   | { type: 'served'; party: Party; gold: boolean; whole: boolean }
   | { type: 'paid'; party: Party; sum: number }
   | { type: 'refused'; why: Refusal }
 
 export const doneness = (p: Parcel): Doneness =>
   p.baked < DISHES[p.dish].bake ? 'raw' : p.baked < DISHES[p.dish].bake + PACE.juicy ? 'done' : 'dry'
+
+const packTime = (d: DishId) => PACE.orderBase + PACE.orderPerStep * DISHES[d].steps.length
 
 /** Where René stands: at the pass and by each table. */
 export const HOME: Point = { x: 850, y: 392 }
@@ -61,7 +63,7 @@ export class BistroShift {
   readonly rene = { at: { ...HOME }, carrying: [] as Parcel[], walking: false }
   /** Tables René was called for; null leaves the choice to him. */
   calls: (number | null)[] = []
-  /** `ruined` counts dishes not wrapped in time and those left over at the end, `waste` is the fine paid for the latter. */
+  /** `lost` and `ruined` include the orders and dishes left over at the end, `waste` is the fine paid for those. */
   readonly stats = { guests: 0, parties: 0, gold: 0, parts: 0, lost: 0, dry: 0, ruined: 0, earned: 0, extra: 0, emergency: 0, waste: 0 }
 
   private readonly before: number
@@ -83,7 +85,6 @@ export class BistroShift {
   }
   /** Everything there is to spend right now. */
   get purse() { return this.before + this.coins - this.stats.emergency - this.stats.waste }
-  get closing() { return this.timeLeft <= 0 }
 
   partyOf(wish: number | null) { return this.parties.find(p => p.wishes.some(w => w.id === wish)) }
   placeOf(w: Wish): Place {
@@ -172,15 +173,12 @@ export class BistroShift {
     this.calls.push(table)
     this.events.push({ type: 'called' })
   }
-  close() { if (this.closing) this.finish() }
 
   // ---- Time
 
   tick(dt: number) {
     if (this.over) return
-    const wasOpen = !this.closing
     this.timeLeft = Math.max(0, this.timeLeft - dt)
-    if (wasOpen && this.closing) this.events.push({ type: 'closing' })
     this.tickGuests(dt)
     this.tickPacking(dt)
     for (const p of this.oven) if (p) {
@@ -191,7 +189,7 @@ export class BistroShift {
     }
     this.adopt()
     this.tickRene(dt)
-    if (this.closing && !this.parties.length) this.finish()
+    if (this.timeLeft <= 0 || this.allDone()) this.finish()
   }
 
   private tickGuests(dt: number) {
@@ -199,8 +197,9 @@ export class BistroShift {
       if (p.eating !== null) {
         p.eating -= dt
         if (p.eating > 0) continue
-        if (p.course === 'main' && this.setup.dessert && !this.closing && this.rng() < PACE.dessertChance) {
-          this.order(p, 'dessert', p.faces.map(() => this.setup.dessert!))
+        const desserts = this.dessertsOf(p)
+        if (desserts.length && this.fits(desserts) && this.rng() < PACE.dessertChance) {
+          this.order(p, 'dessert', desserts)
         } else this.leave(p)
         continue
       }
@@ -213,19 +212,43 @@ export class BistroShift {
       this.events.push({ type: 'lost', party: p })
       this.leave(p)
     }
-    if (this.timeLeft <= PACE.lastCall) return
     this.nextIn -= dt
     const free = Array.from({ length: this.setup.tables }, (_, i) => i).filter(i => !this.parties.some(p => p.table === i))
     if (this.nextIn > 0 || !free.length) return
+    if (!this.fits([this.quickest])) return
     this.nextIn = PACE.gap * (0.7 + this.rng() * 0.6)
     const size = this.setup.hands - Math.floor(this.rng() ** 1.5 * this.setup.hands)
+    let dishes = Array.from({ length: size }, () => this.setup.mains[Math.floor(this.rng() * this.setup.mains.length)])
+    // Shortly before closing time only a smaller party with a quicker dish comes.
+    while (dishes.length > 1 && !this.fits(dishes)) dishes.pop()
+    if (!this.fits(dishes)) dishes = [this.quickest]
     const party: Party = {
-      id: ++this.ids, table: free[Math.floor(this.rng() * free.length)], faces: this.shuffle([0, 1, 2, 3, 4, 5]).slice(0, size),
+      id: ++this.ids, table: free[Math.floor(this.rng() * free.length)], faces: this.shuffle([0, 1, 2, 3, 4, 5]).slice(0, dishes.length),
       course: 'main', wishes: [], patience: 0, maxPatience: 0, gold: 0, eating: null, bill: 0,
     }
-    this.order(party, 'main', party.faces.map(() => this.setup.mains[Math.floor(this.rng() * this.setup.mains.length)]))
+    this.order(party, 'main', dishes)
     this.parties.push(party)
     this.events.push({ type: 'arrived', party })
+  }
+  private get quickest(): DishId {
+    return [...this.setup.mains].sort((a, b) => packTime(a) + DISHES[a].bake - packTime(b) - DISHES[b].bake)[0]
+  }
+  private dessertsOf(p: Party): DishId[] {
+    const { dessert } = this.setup
+    return p.course === 'main' && dessert ? p.faces.map(() => dessert) : []
+  }
+  /** Whether these dishes could still be served before closing time, when packed after all those already ordered. */
+  private fits(dishes: DishId[], left = this.timeLeft) {
+    const waiting = this.parties.flatMap(p => p.wishes).filter(w => ['wanted', 'queued', 'packing'].includes(this.placeOf(w))).map(w => w.dish)
+    const packing = [...waiting, ...dishes].reduce((sum, d) => sum + packTime(d), 0)
+    return packing + Math.max(...dishes.map(d => DISHES[d].bake)) + PACE.orderServe <= left
+  }
+  /** Everybody has their food and there is no time for another order. */
+  private allDone() {
+    return !this.fits([this.quickest]) && this.parties.every(p => {
+      const desserts = this.dessertsOf(p)
+      return p.eating !== null && !(desserts.length && this.fits(desserts, this.timeLeft - p.eating))
+    })
   }
   private order(p: Party, course: Party['course'], dishes: DishId[]) {
     p.course = course
@@ -357,24 +380,25 @@ export class BistroShift {
 
   private finish() {
     if (this.over) return
-    for (const p of [...this.parties]) this.leave(p)
     this.over = true
-    this.putBack()
-    this.writeOff()
-    this.save.coins = this.purse
-    this.save.stock = this.stock
-    this.save.shifts++
-    this.events.push({ type: 'end' })
-  }
-  /** Everything wrapped that no guest got, wherever it is. */
-  private writeOff() {
+    const missed = this.parties.flatMap(p => p.wishes).filter(w => !w.served)
     const left = [this.board, ...this.oven, ...this.pass, ...this.rene.carrying].filter((p): p is Parcel => !!p)
+    // A dish made for a waiting guest is fined once.
+    const fined = [...missed, ...left.filter(p => !missed.some(w => w.id === p.wish))].map(x => dishCost(x.dish))
+    this.stats.lost += missed.length
+    this.stats.ruined += left.length
+    this.queue = []
+    this.putBack()
+    for (const p of [...this.parties]) this.leave(p)
     this.board = null
     this.oven.fill(null)
     this.pass.fill(null)
     this.rene.carrying = []
-    this.stats.ruined += left.length
-    this.stats.waste = wasteFine(this.purse, left.map(p => dishCost(p.dish)))
+    this.stats.waste = wasteFine(this.purse, fined)
+    this.save.coins = this.purse
+    this.save.stock = this.stock
+    this.save.shifts++
+    this.events.push({ type: 'end' })
   }
   private refuse(why: Refusal) { this.events.push({ type: 'refused', why }) }
   private shuffle<T>(list: T[]): T[] {

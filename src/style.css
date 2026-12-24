@@ -146,6 +146,9 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .crate.empty img { opacity: .35; }
 .crate.empty b { display: none; }
 .crate.empty small { display: block; bottom: 0; }
+.put-down { position: absolute; width: 66px; height: 90px; }
+.put-down::before { content: ''; position: absolute; left: 4px; top: 16px; width: 58px; height: 58px; box-sizing: border-box; border: 3px dashed #a5743f; border-radius: 50%; }
+.put-down:hover::before { background: #ffffff55; }
 .plate { position: absolute; width: 88px; height: 88px; }
 .plate img { width: 88px; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
 .plate:hover img { filter: brightness(1.08); }
@@ -186,7 +189,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .duo .mute { left: 1100px; }
 .duo .mute[data-channel='effects'] { left: 1159px; }
 .duo .pause { left: 1218px; }
-.duo .clock.closed { left: 1012px; font-size: 25px; }
 .duo .receipt { width: 580px; padding-block: 24px; }
 /* A smaller book leaves both tables and the other player in sight. */
 .duo .book-layer { left: 300px; top: 340px; width: 700px; height: 380px; }
@@ -199,7 +201,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .clock { position: absolute; left: 1020px; top: 14px; font-size: 44px; color: var(--paper); }
 .clock.low { color: #ffd9a0; animation: beat 1s infinite; }
 @keyframes beat { 50% { opacity: .55; } }
-.clock.closed { font-size: 30px; top: 22px; animation: none; }
 .mute { left: 1112px; top: 16px; display: grid; place-items: center; }
 .mute[data-channel='effects'] { left: 1166px; }
 .pause { left: 1220px; top: 16px; }
@@ -223,7 +224,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 @keyframes nag { 25% { transform: rotate(calc(var(--tilt) - 1.5deg)); } 75% { transform: rotate(calc(var(--tilt) + 1.5deg)); } }
 .coins { background: var(--gold); border-radius: 28px; font-size: 34px; padding: 6px 24px; box-shadow: var(--lift); text-align: center; white-space: nowrap; }
 .shift .coins { position: absolute; left: 1050px; width: 180px; top: 640px; }
-.close-shop { position: absolute; left: 330px; top: 652px; }
 .toasts { position: absolute; left: 0; width: 1000px; top: 164px; display: grid; justify-items: center; gap: 6px; pointer-events: none; z-index: 40; }
 .toast { background: #2f4a52; color: var(--paper); padding: 8px 22px; border-radius: 20px; font-size: 25px; box-shadow: var(--lift); animation: toast 2.6s forwards; }
 .toast.bad { background: #a8452f; }

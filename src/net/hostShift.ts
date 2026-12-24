@@ -97,7 +97,6 @@ export class HostShift extends Shift implements DuoShift {
       case 'use': this.use(c.powerup, GUEST); break
       case 'peek': this.peek(GUEST); break
       case 'leave': this.leaveTable(GUEST); break
-      case 'close': this.close(); break
     }
     // Answered with the next frame.
     this.stateIn = 0

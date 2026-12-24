@@ -54,7 +54,7 @@ class Table {
   get a() { return this.sides[0] }
   get b() { return this.sides[1] }
   startShift() { this.a.session.rest.setReady(true); this.b.session.rest.setReady(true); this.deliver(); this.run(4) }
-  finishShift() { const s = this.a.session.shift as HostShift; s.save.coins += 50; s.timeLeft = 0; s.close(); this.run(0.2) }
+  finishShift() { const s = this.a.session.shift as HostShift; s.save.coins += 50; s.timeLeft = 0; s.tick(0); this.run(0.2) }
   agree() { expect(readCopy(this.a.stored)).toEqual(readCopy(this.b.stored)) }
 }
 function table(change = (_: Shared) => {}) {
@@ -217,10 +217,10 @@ describe('a shift in a shared restaurant', () => {
   it('reaches a player whose connection failed right at the end', () => {
     const t = table()
     t.startShift()
-    t.cut()
     const s = t.a.session.shift as HostShift
     s.timeLeft = 0
-    s.close()
+    s.tick(0)
+    t.cut()
     t.a.session.tick()
     t.connect()
     expect(t.b.stored.save.shifts).toBe(1)

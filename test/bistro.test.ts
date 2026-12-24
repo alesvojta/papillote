@@ -49,13 +49,35 @@ it('writes off what no guest got by closing time, wherever it is', () => {
     s.board = parcel(1)
     s.oven[0] = parcel(2)
     s.pass[0] = parcel(3)
-    s.rene.carrying = [parcel(4)]
     s.timeLeft = 0
-    s.close()
+    s.tick(0)
     return { coins: save.coins, ruined: s.stats.ruined, waste: s.stats.waste }
   }
-  expect(close(100)).toEqual({ coins: 100 - 4 * dishCost('salmon'), ruined: 4, waste: 4 * dishCost('salmon') })
-  expect(close(10)).toEqual({ coins: 0, ruined: 4, waste: 10 })
+  expect(close(100)).toEqual({ coins: 100 - 3 * dishCost('salmon'), ruined: 3, waste: 3 * dishCost('salmon') })
+  expect(close(10)).toEqual({ coins: 0, ruined: 3, waste: 10 })
+})
+it('fines dishes not served by closing time, once even when René carries them, and the others are paid', () => {
+  const [s, party] = withParty(2)
+  const [first, second] = party.wishes
+  first.served = true
+  party.bill = 30
+  s.rene.carrying = [{ id: 999, dish: second.dish, wish: second.id, baked: 12 }]
+  s.timeLeft = 0.01
+  s.tick(0.05)
+  expect(s.over).toBe(true)
+  expect(s.stats).toMatchObject({ lost: 1, ruined: 1, earned: 30, waste: dishCost(second.dish) })
+})
+it('closes as soon as everybody eats and there is no time for another table', () => {
+  const [s, party] = withParty(1)
+  party.wishes[0].served = true
+  party.eating = PACE.eat
+  s.timeLeft = 60
+  s.tick(0.05)
+  expect(s.over).toBe(false)
+  s.parties = [party]
+  s.timeLeft = 12
+  s.tick(0.05)
+  expect(s.over).toBe(true)
 })
 it('serving in parts calms the guests but loses the bonus', () => {
   const [s, party] = withParty(2)
@@ -104,12 +126,12 @@ function playIn(save: BistroSave, delay: number, seed: number) {
   for (let t = 0; t < 400 && !s.over; t += 0.05) {
     s.tick(0.05)
     s.drain()
-    if (!s.closing) open += 0.05
+    open += 0.05
     wait -= 0.05
     if (wait > 0) continue
     const acted = act(s, rng)
     if (acted) wait = delay * (0.7 + rng() * 0.6)
-    else if (!s.closing) idle += 0.05
+    else idle += 0.05
   }
   return { ...s.stats, idle: idle / open }
 }
@@ -172,7 +194,7 @@ describe('ingredients', () => {
     run(s, 13)
     expect([s.packing, s.stock[first], save.stock[first]]).toEqual([null, 9, 10])
     s.timeLeft = 0
-    s.close()
+    s.tick(0)
     expect(save.stock[first]).toBe(9)
   })
   it('that ran out cost three times as much, and the oven and the bell go on meanwhile', () => {
@@ -191,10 +213,11 @@ describe('ingredients', () => {
     pack(s, wish)
     expect(s.stock.salmon).toBe(0)
     expect(save.coins).toBe(100)
+    const ordered = s.parties.flatMap(p => p.wishes)
     s.timeLeft = 0
-    s.close()
-    // Both the vegetables and the salmon are left over.
-    expect(save.coins).toBe(100 - 3 * dishCost('salmon') + s.coins - dishCost('vegetables') - dishCost('salmon'))
+    s.tick(0)
+    // No table got its order; the vegetables on the pass are meant for one of them.
+    expect(save.coins).toBe(100 - 3 * dishCost('salmon') - ordered.reduce((sum, w) => sum + dishCost(w.dish), 0))
   })
   it('that nobody can pay for leave the dish to be closed, and the rest of the plan stays', () => {
     const { s, wish } = empty(5)

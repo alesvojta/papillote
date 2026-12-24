@@ -78,7 +78,6 @@
 .bistro .book-layer { top: 0; height: 462px; z-index: 5; }
 .bistro .book { left: 64px; top: 24px; transform: scale(.87); transform-origin: 0 0; animation: none; }
 .bistro .toasts { top: 408px; }
-.bistro .close-shop { left: 400px; top: 668px; font-size: 26px; padding: 6px 24px; }
 .bistro .float { top: 130px; width: 260px; margin-left: -130px; }
 
 .bistro-how { position: relative; width: 860px; padding: 26px 48px 30px; color: var(--ink); }
