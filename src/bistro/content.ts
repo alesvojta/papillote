@@ -18,10 +18,10 @@ export const BISTRO_STOCK_IDS = Object.keys(BISTRO_STOCK_PRICE) as BistroStockId
  * `cost` = coins to learn it; 0 = known from the start.
  */
 export const DISHES: Record<DishId, { steps: BistroStockId[]; price: number; bake: number; cost: number }> = {
-  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 32, bake: 11, cost: 0 },
-  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 32, bake: 8, cost: 0 },
-  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 43, bake: 16, cost: 800 },
-  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 26, bake: 7, cost: 1600 },
+  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 32, bake: 8, cost: 0 },
+  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 32, bake: 6, cost: 0 },
+  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 43, bake: 12, cost: 800 },
+  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 26, bake: 5, cost: 1600 },
 }
 /** Whether the item belongs to the dish. */
 export const uses = (d: DishId, item: BistroItem) => (DISHES[d].steps as BistroItem[]).includes(item)
