@@ -100,6 +100,13 @@ export interface ShiftSource {
   drain(): GameEvent[]
 }
 
+/** How many more of this dish the customers need, on top of those finished or being made by anyone. */
+export function toCook(s: Pick<ShiftSource, 'orders' | 'plates' | 'players' | 'cooks'>, recipe: RecipeId): number {
+  const made = [...s.plates, ...s.players.flatMap(p => [...p.carrying, p.table]), ...s.cooks.filter(c => c.dish)]
+  const count = (list: ({ recipe: RecipeId } | null)[]) => list.filter(d => d?.recipe === recipe).length
+  return Math.max(0, count(s.orders) - count(made))
+}
+
 const QUEUE_LIMIT = 6
 const sameTarget = (a: Target, b: Target) => JSON.stringify(a) === JSON.stringify(b)
 

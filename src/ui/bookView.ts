@@ -1,6 +1,6 @@
 import { RECIPES, TIER, type ItemId, type RecipeId } from '../game/content'
 import { portions } from '../game/save'
-import type { ShiftSource, TableItem, TableSession } from '../game/shift'
+import { toCook, type ShiftSource, type TableItem, type TableSession } from '../game/shift'
 import { t } from '../i18n'
 import { dishArt, itemArt } from './art'
 import { el, img, Keyed, place } from './dom'
@@ -102,11 +102,11 @@ export class BookView {
       <button class="round close" data-do="leave" aria-label="✕">✕</button>`))
   }
 
-  /** Orders keep coming and cooks use up stock while the chooser is open. Cards stay in place so that a tap is not lost. */
+  /** Orders keep coming, and cooks take them over and use up stock while the chooser is open. Cards stay in place so that a tap is not lost. */
   private updateChooser() {
     for (const card of this.root.querySelectorAll<HTMLElement>('.dish-card')) {
       const recipe = card.dataset.recipe as RecipeId
-      const waiting = this.shift.orders.filter(o => o.recipe === recipe).length
+      const waiting = toCook(this.shift, recipe)
       const badge = card.querySelector<HTMLElement>('.badge')!, stock = card.querySelector('small')!
       const count = String(waiting), left = t.break.portions(portions(this.shift.save, recipe))
       if (badge.textContent !== count) { badge.textContent = count; badge.hidden = !waiting }

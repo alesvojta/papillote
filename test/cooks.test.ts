@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyAction, readAction } from '../src/game/break'
 import { COOKS, PACE, portionOf, RECIPES, type RecipeId } from '../src/game/content'
 import { assignCook, hireCook, newSave, parseSave, toggleMenu, type Save } from '../src/game/save'
-import { Shift } from '../src/game/shift'
+import { Shift, toCook } from '../src/game/shift'
 import { found, readCopy } from '../src/net/shared'
 import { DuoBreak } from '../src/net/duoBreak'
 import { seeded } from './seeded'
@@ -40,6 +40,18 @@ describe('a cook in a shift', () => {
     run(s, 1.5)
     expect(s.table?.order).toBe(ids(s)[0])
     expect(s.cooks[0].dish?.order).not.toBe(ids(s)[0])
+  })
+  it('takes its order off the count of dishes to cook, also once the dish is finished', () => {
+    const save = withCook(), s = new Shift(save, seeded(1))
+    const alone = new Shift(withCook([null]), seeded(1))
+    run(alone, 1.2)
+    expect(toCook(alone, 'burger')).toBe(alone.orders.length)
+    run(s, 1.2)
+    expect(s.cooks[0].dish).not.toBeNull()
+    expect(toCook(s, 'burger')).toBe(s.orders.length - 1)
+    run(s, COOKS.seconds)
+    expect(s.plates).toHaveLength(1)
+    expect(toCook(s, 'burger')).toBe(Math.max(0, s.orders.length - 1 - (s.cooks[0].dish ? 1 : 0)))
   })
   it('makes no more dishes than customers wait for', () => {
     const save = withCook(), s = new Shift(save, seeded(3))
