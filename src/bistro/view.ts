@@ -16,7 +16,7 @@ const CHANNELS: Channel[] = ['music', 'effects']
 const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
 /** Where the player stands: packing, at the oven, at the pass. Only for show; clicks work at once. */
 const STAND = { board: 129, oven: 467, pass: 715 }
-const STROLL = { speed: 520, stay: 0.35 }
+const STROLL = { speed: 780, stay: 0.35 }
 
 export class BistroView {
   readonly root = el('shift bistro')
