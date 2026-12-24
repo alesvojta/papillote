@@ -3,7 +3,7 @@ import { BISTRO_UPGRADES, DISH_IDS } from '../src/bistro/content'
 import { buyDishPortions, canOpenBistro, grownBistro, newBistro, rescueBistro } from '../src/bistro/save'
 import { BistroShift } from '../src/bistro/shift'
 import { canOpen, SoloBreak } from '../src/game/break'
-import { BISTRO_HOUSE, RECIPE_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
+import { BISTRO_HOUSE, RECIPE_IDS, RECORD_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
 import { masteryOf } from '../src/game/mastery'
 import { buyBistro, buyRecord, buySushiBar, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, offersRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, seesSushiHouse, sushiHouseBill, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
@@ -326,21 +326,25 @@ describe('the records of the sushi bar', () => {
     const silent = { ...three(), records: both().records }
     expect(reload(silent)).toEqual({ ...three(), sushi: { ...three().sushi, gramophone: 'festival', playing: 'festival' } })
   })
-  it('are not there for two players, whatever their file says', () => {
+  it('are all free for two players, also in a restaurant from before that', () => {
     const shared = found({ name: 'A', look: newSave().look })
-    const forged = { ...shared, save: { ...shared.save, coins: 9999, records: ['tiptoe', ...OWN], gramophone: 'festival', playing: 'sticks', bistro: grownBistro(), sushi: grownSushi() } }
-    const { save } = parseShared(JSON.stringify(forged))!
-    expect(save).toMatchObject({ records: ['tiptoe'], gramophone: 'tiptoe', playing: 'tiptoe' })
-    expect(readCopy(forged)!.save.records).toEqual(['tiptoe'])
-    for (const r of OWN) for (const action of ['record', 'play'] as const) expect(new SoloBreak(save, () => {}).act({ do: action, record: r })).toBe(false)
-    expect([save.coins, save.records]).toEqual([9999, ['tiptoe']])
+    expect(shared.save.records).toEqual(RECORD_IDS)
+    const old = { ...shared, save: { ...shared.save, coins: 50, records: ['tiptoe', 'swing'], gramophone: 'swing', playing: 'swing' } }
+    const { save } = parseShared(JSON.stringify(old))!
+    expect(save).toMatchObject({ records: RECORD_IDS, gramophone: 'swing', playing: 'swing' })
+    for (const r of RECORD_IDS) {
+      expect(new SoloBreak(save, () => {}).act({ do: 'play', record: r })).toBe(true)
+      expect(readCopy({ ...shared, save })!.save).toMatchObject({ gramophone: r, playing: r, coins: 50, bistro: null, sushi: null })
+    }
+    // Free music stays in the shared restaurant.
+    expect(newSave().records).toEqual(['tiptoe'])
   })
 })
 
 it('a shared restaurant has no other venue, whatever its file or the other browser says', () => {
   const shared = found({ name: 'A', look: newSave().look })
   expect(shared.save.bistro).toBeNull()
-  const forged = { ...shared, save: { ...shared.save, records: ['tiptoe', 'valse', 'tango'], gramophone: 'valse', bistro: grownBistro(), sushi: grownSushi(), venue: 'sushi' } }
+  const forged = { ...shared, save: { ...shared.save, records: ['tiptoe', 'valse', 'tango'], bistro: grownBistro(), sushi: grownSushi(), venue: 'sushi' } }
   expect(parseShared(JSON.stringify(forged))).toEqual(shared)
   expect(readCopy(forged)!.save).toMatchObject({ bistro: null, sushi: null, venue: 'burgers' })
 })

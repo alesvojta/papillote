@@ -22,7 +22,7 @@ _Avoid_: Kolo, level, den
 
 **Přestávka** (Break):
 Klidový čas mezi směnami bez časového tlaku, kdy hráč nakupuje a plánuje.
-_Avoid_: Obchod, menu, pauza
+_Avoid_: Menu, pauza
 
 **Objednávka** (Order):
 Požadavek jednoho zákazníka na jedno jídlo s omezenou trpělivostí.
@@ -81,8 +81,16 @@ Místo, kde hráč o přestávce vybírá hudbu: jednu desku, nebo každou směn
 _Avoid_: Přehrávač, jukebox, rádio
 
 **Deska** (Record):
-Skladba pro gramofon, koupená nebo získaná s novým podnikem. Patří hráči, takže hraje ve všech jeho podnicích. Mění jen hudbu, nikdy pravidla hry.
+Skladba pro gramofon, koupená nebo získaná s novým podnikem. Patří hráči, takže hraje ve všech jeho podnicích. Společná restaurace má od začátku všechny desky zdarma. Mění jen hudbu, nikdy pravidla hry.
 _Avoid_: Skladba, soundtrack, vylepšení
+
+**Obchod** (Shop):
+Okno se záložkami, které hráč otevře o přestávce ve hře pro jednoho: kuchaři, čepice a vzhled a gramofon. Suroviny, recepty a vylepšení se nakupují přímo na přestávce.
+_Avoid_: Nastavení, tržiště
+
+**Čepice** (Hat):
+Pokrývka hlavy, kterou si hráč koupí pro svou postavičku. Platí se jednou z kasy podniku, kde zrovna je, a nosí se ve všech. Mění jen vzhled, nikdy pravidla hry. Do hry ve dvou se nepřenáší.
+_Avoid_: Vylepšení, skin, kostým
 
 **Podnik** (Venue):
 Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhý bistro U Reného, třetí sushi bar Kolem dokola.

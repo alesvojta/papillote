@@ -1,18 +1,16 @@
 /** The break in the sushi bar: learn rolls, buy ingredients and let the place grow. */
 import { PACK } from '../game/break'
-import type { RecordId, Tier } from '../game/content'
-import { buyRecord, chooseRecord, type Save, type Sushi } from '../game/save'
+import type { Tier } from '../game/content'
+import type { Save, Sushi } from '../game/save'
 import { t } from '../i18n'
-import { music } from '../music/player'
 import { playerArt } from '../ui/art'
 import { el, img } from '../ui/dom'
-import { gramophoneButton, gramophoneCard, gramophoneSwitch } from '../ui/gramophone'
 import { openHow } from '../ui/howTo'
 import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
+import { shopButton, streetButton } from '../ui/shop'
 import { starButtons } from '../ui/stars'
-import { streetButton } from '../ui/street'
 import { barArt, catArt, coverArt, knifeArt, plateArt, ROLL, rollArt, sushiItemArt } from './art'
 import { beltPoint, KINDS, PACE, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, type Kind, type SushiStockId, type SushiUpgradeId } from './content'
 import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, chooseRollTier, learnKind, platePrice, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from './save'
@@ -20,23 +18,18 @@ import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, chooseRollTier, 
 export class SushiBreakView {
   readonly root = el('break sushi-break')
   private notice = ''
-  /** The gramophone is open above the break. */
-  private playing = false
   private save: Sushi
 
   constructor(
-    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void, private onStreet: (over: HTMLElement) => void,
+    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
+    private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void,
   ) {
     this.save = player.sushi!
     this.rescue()
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
-    addEventListener('keydown', this.onKey)
     this.render()
   }
-  destroy() {
-    removeEventListener('keydown', this.onKey)
-    this.root.remove()
-  }
+  destroy() { this.root.remove() }
 
   /** The neighbour helps whoever could not cut anything any more. Returns whether it was needed. */
   private rescue(): boolean {
@@ -46,37 +39,22 @@ export class SushiBreakView {
     this.onChange()
     return true
   }
-  private onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.playing) this.showGramophone(false) }
-  private showGramophone(on: boolean) {
-    this.playing = on
-    if (!on) music.stopSample()
-    sound.page()
-    this.render()
-  }
-
   private act(from: HTMLElement) {
     const node = from.closest<HTMLElement>('[data-do]')
-    // The backdrop closes the gramophone, a click inside its card does not.
-    if (!node || (node.classList.contains('overlay') && from !== node)) return
+    if (!node) return
     unlock()
     const d = node.dataset
-    if (gramophoneSwitch(d, () => { if (this.playing) this.render() })) return
     const s = this.save, kind = d.kind as Kind
     this.notice = ''
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
+      case 'shop': case 'street': sound.page(); return this.onShop(d.do, this.root, () => this.render())
       case 'settings': sound.page(); return openSettings({ venue: 'sushi', onLanguage: () => this.render() })
-      case 'street': sound.page(); return this.onStreet(this.root)
-      case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
         if (canOpenSushi(s)) { sound.page(); return s.shifts ? this.onOpen() : this.explain() }
         // Everything may have been spent on something else since the break began.
         if (!this.rescue()) this.notice = t.sushi.empty
-        break
-      case 'record': case 'play':
-        ok = d.do === 'record' ? buyRecord(this.player, d.record as RecordId, s) : chooseRecord(this.player, d.record as RecordId | 'mix', s)
-        if (ok) music.play(s.playing, 'break')
         break
       case 'stock': ok = buySushiItem(s, d.stock as SushiStockId, Number(d.count)); break
       case 'rolls': ok = buyRolls(s, kind, PACK); break
@@ -87,7 +65,7 @@ export class SushiBreakView {
       case 'tier': ok = chooseRollTier(s, kind, Number(d.tier) as Tier); break
       case 'upgrade': ok = buySushiUpgrade(s, d.upgrade as SushiUpgradeId); break
     }
-    if (ok) { d.do === 'play' || d.do === 'tier' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
+    if (ok) { d.do === 'tier' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
     this.render()
   }
 
@@ -101,7 +79,7 @@ export class SushiBreakView {
     const needed = SUSHI_STOCK_IDS.filter(i => s.kinds.some(k => rollNeeds(k).includes(i)))
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.sushi.day(s.shifts + 1)}</span></div>
-        <p>${this.notice}</p>${streetButton(this.player)}${gramophoneButton()}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
+        <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
       <section class="menu"><h2>${t.sushi.rolls}</h2>${KINDS.map(k => this.kind(k, poor)).join('')}</section>
       <section class="stock"><h2>${t.sushi.stock}</h2><div class="rows">${needed.map(i => `
         <div class="row">${img(sushiItemArt(i))}<span>${t.sushi.item[i]}</span><b class="${s.stock[i] ? '' : 'zero'}">${s.stock[i]}</b>${[1, PACK].map(n => `
@@ -113,7 +91,7 @@ export class SushiBreakView {
         return `<div class="upgrade"><div><b>${t.sushi.upgrade[u][0]}<span class="dots">${dots}</span></b><small>${t.sushi.upgrade[u][1]}</small></div>
           ${price === null ? `<em>${t.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
       }).join('')}
-      <h2>${t.sushi.yours}</h2>${this.picture()}</section>${this.playing ? gramophoneCard(this.player, s) : ''}`
+      <h2>${t.sushi.yours}</h2>${this.picture()}</section>`
   }
 
   private kind(k: Kind, poor: (n: number) => string): string {

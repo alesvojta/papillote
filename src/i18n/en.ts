@@ -77,8 +77,13 @@ export const en = {
     title: 'Gramophone', mix: 'A different record each shift', mixLocked: 'Two records needed to alternate', chosen: 'now playing', choose: 'Play',
     sample: 'Sample', stopSample: 'Stop', buy: 'Buy', close: 'Close',
   },
+  shop: { title: 'Shop' },
+  wardrobe: {
+    title: 'Hats and looks', about: 'Buy a hat once and wear it in all your venues.',
+    hat: { dotted: 'Dotted scarf', baseball: 'Baseball cap', cap: 'Low cap', beret: 'Beret', pillbox: 'Bellhop cap', toque: 'Tall hat' }, wear: 'Wear', worn: 'wearing',
+  },
   cooks: {
-    title: 'Cooks', names: ['Vendy', 'Sasha'], hire: 'Hire', hired: (name: string) => `${name} joins the kitchen.`,
+    title: 'Cooks', names: ['Vendy', 'Sasha'], hire: 'Hire',
     about: 'They cook on their own when someone orders their dish. You carry the plate.',
     rules: ['Each cook brings in <b>more guests</b>.', 'They cook slower than you and <b>for the basic price</b>.', 'They use <b>ingredients from your stock</b>.'],
     price: 'You pay only once.', dayOff: 'Day off', resting: 'has a day off', cooking: (dish: string) => `cooks: ${dish}`, later: (name: string) => `Hire ${name} first`,
@@ -208,7 +213,7 @@ export const en = {
     offlineText: 'The two-player game needs the internet.', inviteAgain: 'Invite again',
     ready: 'ready to open', shopping: 'getting ready', lostShift: 'The shift was cut short, you are back at the break before it.',
     rescue: (sum: string) => `A neighbour gave you both ${sum} for ingredients. No need to pay it back.`,
-    portions: 'portions', newRecipe: 'new recipe:', newRecord: 'new record:', onMenu: 'on the menu:', offMenu: 'off the menu:',
+    portions: 'portions', newRecipe: 'new recipe:', onMenu: 'on the menu:', offMenu: 'off the menu:',
     share: (cooked: number, served: number) => `cooked ${cooked}, served ${served}`,
   },
   pair: {

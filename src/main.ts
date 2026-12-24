@@ -24,7 +24,7 @@ import { el, img } from './ui/dom'
 import { PairView } from './ui/pairView'
 import { closeSettings } from './ui/settings'
 import { ShiftView } from './ui/shiftView'
-import { openStreet } from './ui/street'
+import { openShop } from './ui/shop'
 import { TitleView } from './ui/titleView'
 
 const stage = document.getElementById('stage')!
@@ -66,20 +66,20 @@ function showTitle() {
 
 function showBreak(slot: Slot, save: Save) {
   const store = () => solo.store(slot, save)
-  const street = (over: HTMLElement) => openStreet(over, save, () => { store(); showBreak(slot, save) })
+  const shop = (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => openShop(which, over, save, { store, onMove: () => { store(); showBreak(slot, save) }, onClose: redraw })
   if (save.venue === 'bistro') {
     music.play(save.bistro!.playing, 'break')
-    show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, street))
+    show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, shop))
     return
   }
   if (save.venue === 'sushi') {
     music.play(save.sushi!.playing, 'break')
-    show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle, street))
+    show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle, shop))
     return
   }
   prepareKitchen()
   music.play(save.playing, 'break')
-  show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, street))
+  show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, shop))
 }
 function showBistroShift(slot: Slot, save: Save) {
   music.play(nextRecord(save, Math.random, save.bistro!), 'shift')

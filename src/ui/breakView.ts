@@ -1,6 +1,6 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
-import { COOKS, MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
-import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
+import { MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
+import { isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
 import { DUO, SOLO } from '../game/movement'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -12,20 +12,18 @@ import { gramophoneButton, gramophoneCard, gramophoneSwitch } from './gramophone
 import { money } from './money'
 import { nameOf } from './names'
 import { openSettings, settingsButton } from './settings'
+import { shopButton, streetButton } from './shop'
 import { starButtons } from './stars'
-import { streetButton } from './street'
 import { sound, unlock } from './sound'
 
-const BUYING = ['stock', 'portions', 'recipe', 'record', 'upgrade', 'hire']
-
-type Panel = 'gramophone' | 'cooks'
+const BUYING = ['stock', 'portions', 'recipe', 'upgrade']
 
 /** The calm part between shifts: choose the menu, shop, improve. */
 export class BreakView {
   readonly root = el('break')
   private notice = ''
-  /** The card open above the break. */
-  private panel: Panel | null = null
+  /** The gramophone is open above the break, which only happens in the game for two. */
+  private playing = false
   /** Shows the recipes that are not on the menu. */
   private others = false
 
@@ -40,7 +38,7 @@ export class BreakView {
   /** `onOpen` starts a game for one; two players open together through `duo`. */
   constructor(
     private source: BreakSource, private onOpen: () => void, private onTitle: () => void,
-    private onStreet: (over: HTMLElement) => void, private duo: DuoBreak | null = null, private onInvite = () => {},
+    private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void, private duo: DuoBreak | null = null, private onInvite = () => {},
   ) {
     if (source instanceof SoloBreak && source.gift) this.notice = t.break.rescue(money(source.gift))
     this.shownRecord = source.save.playing
@@ -107,7 +105,6 @@ export class BreakView {
       case 'recipe': return `${t.duo.newRecipe} ${t.recipe[a.recipe]}`
       case 'menu': return `${s.recipes[a.recipe].onMenu ? t.duo.onMenu : t.duo.offMenu} ${t.recipe[a.recipe]}`
       case 'upgrade': return t.upgrade[a.upgrade][0]
-      case 'record': return `${t.duo.newRecord} ${t.record[a.record][0]}`
       case 'play': return `${t.gramophone.title}: ${a.record === 'mix' ? t.gramophone.mix : t.record[a.record][0]}`
       case 'tier': return `${t.recipe[a.recipe]}, ${t.tier[a.tier]}`
     }
@@ -127,11 +124,11 @@ export class BreakView {
   }
 
   private onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && this.panel) this.show(null)
+    if (e.key === 'Escape' && this.playing) this.showGramophone(false)
   }
-  private show(panel: Panel | null) {
-    this.panel = panel
-    if (!panel) music.stopSample()
+  private showGramophone(on: boolean) {
+    this.playing = on
+    if (!on) music.stopSample()
     sound.page()
     this.render()
   }
@@ -159,24 +156,23 @@ export class BreakView {
     }
     if (d.do === 'title') { sound.page(); this.onTitle(); return }
     if (d.do === 'settings') { sound.page(); openSettings({ venue: 'burgers', onLanguage: () => { this.notice = ''; this.render() } }); return }
-    if (d.do === 'street') { sound.page(); this.onStreet(this.root); return }
+    if (d.do === 'shop' || d.do === 'street') { sound.page(); this.onShop(d.do, this.root, () => this.render()); return }
     if (d.do === 'invite') { sound.page(); this.onInvite(); return }
     if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }
-    if (d.do === 'gramophone' || d.do === 'cooks') { this.show(this.panel ? null : d.do); return }
-    if (gramophoneSwitch(d, () => { if (this.panel === 'gramophone') this.render() })) return
-    const action = readAction({ ...d, count: Number(d.count), tier: Number(d.tier), cook: Number(d.cook) })
+    if (d.do === 'gramophone') { this.showGramophone(!this.playing); return }
+    if (gramophoneSwitch(d, () => { if (this.playing) this.render() })) return
+    const action = readAction({ ...d, count: Number(d.count), tier: Number(d.tier) })
     if (!action) return
     const ok = this.source.act(action), s = this.save
     if (!ok) sound.refused()
     else if (BUYING.includes(action.do)) sound.buy()
     else sound.tap()
-    if (ok && (d.do === 'record' || d.do === 'play')) {
+    if (ok && d.do === 'play') {
       this.shownRecord = s.playing
       music.play(s.playing, 'break')
     }
     this.notice = ''
     if (d.do === 'recipe' && ok) this.notice = (s.recipes[r].onMenu ? t.break.learned : t.break.learnedFull)(t.recipe[r])
-    if (d.do === 'hire' && ok) this.notice = t.cooks.hired(t.cooks.names[s.cooks.length - 1])
     if (d.do === 'menu' && !ok) this.notice = s.recipes[r].onMenu ? t.break.lastOne : t.break.menuFull(MENU_SIZE)
     this.render()
   }
@@ -192,7 +188,7 @@ export class BreakView {
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.day(s.shifts + 1)}</span></div>
-        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}${gramophoneButton()}${settingsButton()}
+        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? gramophoneButton() : streetButton(s) + shopButton(s)}${settingsButton()}
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
       <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>
@@ -210,7 +206,7 @@ export class BreakView {
           ${price === null ? `<em>${t.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
       }).join('')}
       <h2>${t.break.yours}</h2>${this.picture(needed)}</section>
-      ${this.panel === 'gramophone' ? gramophoneCard(s, s) : this.panel === 'cooks' ? this.kitchenStaff(poor) : ''}${this.waitCard()}`
+      ${this.playing ? gramophoneCard(s) : ''}${this.waitCard()}`
     this.root.querySelector('.rows')!.scrollTop = scrolled
   }
 
@@ -223,31 +219,6 @@ export class BreakView {
       ${crates.map((i, n) => { const c = crateBox(n, crates.length); return `<div class="crate" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">${img(itemArt(i))}</div>` }).join('')}
       ${s.cooks.map((_, i) => isWorking(s, i) ? `<div class="hired" style="left:${COOK_SPOTS[i].x}px;top:${COOK_SPOTS[i].y}px"><div class="body">${img(cookArt(i))}</div></div>` : '').join('')}
       ${(duo ? DUO : SOLO).start.map(({ x, y }, i) => `<div class="player" style="transform:translate(${x + i * 120}px,${y}px)"><div class="body">${img(playerArt(looks[i]))}</div></div>`).join('')}</div></div>`
-  }
-
-  private cooksButton(): string {
-    const price = cookPrice(this.save), tempting = price !== null && this.save.coins >= price
-    return `<button class="me staff" data-do="cooks" title="${t.cooks.title}" aria-label="${t.cooks.title}">${img(cookArt(0))}${tempting ? '<i></i>' : ''}</button>`
-  }
-  private kitchenStaff(poor: (n: number) => string): string {
-    const s = this.save, menu = menuOf(s)
-    const card = (price: number, i: number) => {
-      const name = t.cooks.names[i], hired = i < s.cooks.length, recipe = isWorking(s, i) ? s.cooks[i] : null
-      const choice = (r: RecipeId | null) => {
-        const other = r ? s.cooks.findIndex((x, k) => x === r && k !== i) : -1, label = r ? t.recipe[r] : t.cooks.dayOff
-        return `<button data-do="assign" data-cook="${i}" data-recipe="${r ?? 'off'}" aria-pressed="${r === recipe}" aria-label="${label}"
-          title="${other >= 0 ? t.cooks.busy(t.cooks.names[other]) : label}" ${other >= 0 ? 'disabled' : ''}>${r ? img(dishArt(r)) : label}</button>`
-      }
-      return `<div class="cook-card ${hired ? '' : 'new'}">${img(cookArt(i))}<div><b>${name}</b>${hired
-        ? `<small>${recipe ? t.cooks.cooking(t.recipe[recipe]) : t.cooks.resting}</small><div class="choices">${[...menu, null].map(choice).join('')}</div>`
-        : `<small>${i > s.cooks.length ? t.cooks.later(t.cooks.names[i - 1]) : t.cooks.price}</small>
-          <button class="buy" data-do="hire" ${i > s.cooks.length ? 'disabled' : poor(price)}>${t.cooks.hire} ${money(price)}</button>`}</div></div>`
-    }
-    return `<div class="overlay" data-do="cooks"><div class="card cooks-panel">
-      <h2>${t.cooks.title}</h2><div class="coins">${money(s.coins)}</div><p>${t.cooks.about}</p>
-      ${COOKS.prices.map(card).join('')}
-      <ul>${t.cooks.rules.map(x => `<li>${x}</li>`).join('')}</ul>
-      <button class="big" data-do="cooks">${t.gramophone.close}</button></div></div>`
   }
 
   private openButton(): string {

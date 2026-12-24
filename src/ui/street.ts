@@ -3,25 +3,15 @@ import { BISTRO_HOUSE, RECIPE_IDS, SUSHI_HOUSE } from '../game/content'
 import { buyBistro, buySushiBar, canBuyBistro, goTo, openVenues, seesStreet, seesSushiHouse, sushiHouseBill, venueOf, type Save, type Venue } from '../game/save'
 import { t } from '../i18n'
 import { playerArt, sprite, waiterArt } from './art'
-import { ask, openCard } from './dialog'
+import { ask } from './dialog'
 import { img } from './dom'
 import { amount, money } from './money'
+import type { Page } from './shop'
 import { sound } from './sound'
 
 const houseArt = () => sprite('house', [
   ['M-34-4H34V44H-34Z', '#fbf3e2'], ['M-44 0L0-40L44 0Z', '#c9604b'], ['M-22 12H-2V44H-22Z', '#8a5a3c', 1], ['M8 10H26V28H8Z', '#ffd98a', 1],
 ])
-
-/** Games in which the player has already looked at the third house. Lasts until the game is loaded again. */
-const looked = new WeakSet<Save>()
-/** Something on the street is worth a look: a house the player can pay for, or a third house that has just appeared. */
-const hasNews = (s: Save) => canBuyBistro(s) || !!sushiHouseBill(s) || (seesSushiHouse(s) && !s.sushi && !looked.has(s))
-
-/** The way to the street in the header of a break; nothing until there is something to see. */
-export function streetButton(s: Save): string {
-  if (!seesStreet(s)) return ''
-  return `<button class="me staff" data-do="street" title="${t.street.title}" aria-label="${t.street.title}">${img(houseArt())}${hasNews(s) ? '<i></i>' : ''}</button>`
-}
 
 /** The house for sale: what the player sees of it and what buying it takes. */
 interface ForSale { price: number; about: string; affordable: boolean; question: { text: string; details?: string }; buy(s: Save): boolean }
@@ -38,8 +28,9 @@ function billTable(burgers: number, bistro: number, bill: { burgers: number; bis
   return `<table class="bill">${purse(w.fromBurgers, burgers, bill.burgers)}${purse(w.fromBistro, bistro, bill.bistro)}${row(w.total, bill.burgers + bill.bistro, '')}</table>`
 }
 
-/** Opens the street over a break. `onMove` follows once the player is in the other venue. */
-export function openStreet(over: HTMLElement, s: Save, onMove: () => void) {
+/** Going between the venues and buying the house for sale. Nothing until there is something to see. */
+export function streetPage(s: Save): Page | null {
+  if (!seesStreet(s)) return null
   const { bistro, sushi } = s, w = t.street, three = seesSushiHouse(s), sale = houseForSale(s)
   const known = RECIPE_IDS.filter(r => s.recipes[r].owned).length
   const venue = (id: Venue) => {
@@ -47,30 +38,31 @@ export function openStreet(over: HTMLElement, s: Save, onMove: () => void) {
     return `<div><span><b>${w[id]}</b><small>${bistro ? w.purse(money(coins), shifts) : w.burgerFacts(shifts, known, RECIPE_IDS.length)}</small></span>
     ${s.venue === id ? `<em>${w.here}</em>` : `<button class="big" data-go="${id}">${w.go}</button>`}</div>`
   }
-  // Whatever is for sale is paid from every purse there is.
-  const coins = !sale ? '' : `<div class="coins">${bistro ? `<small>${w.both}</small>${money(s.coins + bistro.coins)}` : money(s.coins)}</div>`
-  if (three) looked.add(s)
-  if (!hasNews(s)) over.querySelector('[data-do=street] i')?.remove()
-  const close = openCard(over, three ? 'street three' : 'street', `<h2>${w.title}</h2>${coins}
-    <div class="houses">${img(three ? longStreetArt(!!sushi) : streetArt(!!bistro))}
+  return {
+    id: 'street', title: w.title, icon: houseArt(),
+    // The third house is worth a look as soon as it appears.
+    offers: [...(sale && three ? ['third'] : []), ...(sale?.affordable ? [`house${sale.price}`] : [])],
+    // Whatever is for sale is paid from every purse there is.
+    coins: sale && bistro ? `<small>${w.both}</small>${money(s.coins + bistro.coins)}` : undefined,
+    html: `<div class="${three ? 'three' : ''}"><div class="houses">${img(three ? longStreetArt(!!sushi) : streetArt(!!bistro))}
       <div class="sign">${w.burgers}</div>${bistro ? `<div class="sign bistro-sign">${w.bistro}</div>${img(waiterArt(), 'rene')}` : ''}${sushi ? `<div class="sign sushi-sign">${w.sushi}</div>` : ''}${sale
         ? `<div class="sale">${w.sale}<small>${money(sale.price)}</small></div>` : ''}
       ${img(playerArt(s.look), `pin ${s.venue}`)}</div>
     <div class="venues">${openVenues(s).map(venue).join('')}${sale
-      ? `<div class="sold"><span><b>${w.house}</b><small>${sale.about}</small></span><button class="big" data-buy ${sale.affordable ? '' : 'disabled'}>${w.buy} ${money(sale.price)}</button></div>` : ''}</div>`,
-  async button => {
-    if (button.dataset.go) {
-      if (!goTo(s, button.dataset.go as Venue)) return
-      sound.page()
-    } else {
-      if (!sale || !await ask({ title: w.buyTitle, ...sale.question, yes: w.buy }) || !sale.buy(s)) return
+      ? `<div class="sold"><span><b>${w.house}</b><small>${sale.about}</small></span><button class="big" data-buy ${sale.affordable ? '' : 'disabled'}>${w.buy} ${money(sale.price)}</button></div>` : ''}</div></div>`,
+    async act({ dataset: d }) {
+      if (d.go) {
+        if (!goTo(s, d.go as Venue)) return null
+        sound.page()
+        return 'left'
+      }
+      if (!sale || !await ask({ title: w.buyTitle, ...sale.question, yes: w.buy }) || !sale.buy(s)) return null
       sound.tierUp()
       // The second half of a double click must not land on something in the new venue's shop.
       await new Promise(done => setTimeout(done, 400))
-    }
-    close()
-    onMove()
-  })
+      return 'left'
+    },
+  }
 }
 
 const rect = (x: number, y: number, w: number, h: number, f: string, rx = 0, shadow = true) =>

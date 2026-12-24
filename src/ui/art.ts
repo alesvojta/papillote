@@ -1,6 +1,6 @@
 /** Paper cut-out artwork, drawn as SVG and shown as bitmaps. */
 import type { ItemId, RecipeId, RecordId, StockId } from '../game/content'
-import type { Look } from '../game/save'
+import type { Look, LookPart } from '../game/save'
 import { picture } from './picture'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
@@ -111,16 +111,37 @@ function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
     [e(-8, -3, 3, 4) + e(8, -3, 3, 4), '#33202a', 1], [e(-15, 5, 4, 3) + e(15, 5, 4, 3), '#f08a78', 1],
   ]
 }
+/** The tall white hat of a cook. */
+const TOQUE: Layer[] = [['M-22-30Q-40-34-31-47Q-24-57-11-52Q0-62 11-52Q24-57 31-47Q40-34 22-30Z', '#fffdf6'], ['M-22-32H22V-16Q0-22-22-16Z', '#f1e8d6']]
 /** Options for dressing the player character. */
-export const LOOKS: Record<keyof Look, string[]> = {
+export const LOOKS: Record<LookPart, string[]> = {
   skin: ['#f3bf95', '#f9d9bd', '#d99a6c', '#a86b47', '#75482f'],
   hair: ['#6b3a26', '#2b2026', '#e0a03c', '#b5502c', '#b9b2ac'],
   cut: ['short', 'long', 'bun'],
   scarf: ['#c9604b', '#dfb04e', '#6fa35a', '#5b8fc0', '#a96bb0'],
   shirt: ['#3f7f8a', '#c4688c', '#6f8f4e', '#4d5d8f', '#d98a3a'],
 }
+/** A baseball cap with a white front and a peak a shade darker than the rest. */
+function baseballCap(colour: string): Layer[] {
+  const dark = '#' + [1, 3, 5].map(i => Math.round(parseInt(colour.slice(i, i + 2), 16) * 0.78).toString(16).padStart(2, '0')).join('')
+  return [[e(0, -42, 4, 3), dark], ['M-27-12Q-31-42 0-42Q31-42 27-12Q0-24-27-12Z', colour], ['M-14-18Q-15-39 0-40Q15-39 14-18Q0-23-14-18Z', '#fbf5e9', 1],
+    ['M-25-17Q0-29 25-17Q36-9 32-5Q0-19-32-5Q-36-9-25-17Z', dark]]
+}
+/** What the player wears on the head. The chosen colour goes to the scarf, baseball cap, beret or pillbox, otherwise to a neckerchief. */
+function headwear(hat: Look['hat'], colour: string, hair: string): Layer[] {
+  const neck: Layer = ['M-16 12Q0 20 16 12L18 18Q0 27-18 18Z', colour]
+  switch (hat) {
+    case 'baseball': return baseballCap(colour)
+    case 'cap': return [neck, ['M-27-14L-21-38Q0-46 21-38L27-14Q0-23-27-14Z', '#fbf5e9'], ['M-26-16L-25-22Q0-31 25-22L26-16Q0-25-26-16Z', colour, 1]]
+    case 'beret': return [['M-27-17Q-42-28-22-37Q4-48 30-32Q38-22 26-17Q0-26-27-17Z', colour], ['M1-40Q0-47 5-49L8-46Q5-44 6-39Z', colour]]
+    // It is small, so the hair shows around it.
+    case 'pillbox': return [['M-25-5Q-30-33 0-32Q30-33 25-5Q14-14 0-13Q-14-14-25-5Z', hair], ['M-18-45H18L20-24Q0-31-20-24Z', colour], ['M-20-30Q0-37 20-30L20-24Q0-31-20-24Z', '#f0b92e', 1]]
+    case 'toque': return [neck, ...TOQUE]
+    default: return [['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', colour], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1]]
+  }
+}
 function player(look: Look): Layer[] {
-  const of = (k: keyof Look) => LOOKS[k][look[k] % LOOKS[k].length]
+  const of = (k: LookPart) => LOOKS[k][look[k] % LOOKS[k].length]
   const hair = of('hair'), cut = of('cut')
   return [
     ...(cut === 'long' ? [['M-27-14Q-34 14-29 26Q0 34 29 26Q34 14 27-14Z', hair] as Layer] : []),
@@ -128,7 +149,7 @@ function player(look: Look): Layer[] {
     [e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'],
     ['M-28 44Q-32 8 0 8Q32 8 28 44Z', of('shirt')], ['M-15 14H15L20 44H-20Z', '#fffaf0'],
     [e(0, -6, 24, 22), of('skin')], ['M-25-5Q-28-22 0-20Q28-22 25-5Q14-14 0-13Q-14-14-25-5Z', hair],
-    ['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', of('scarf')], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1],
+    ...headwear(look.hat, of('scarf'), hair),
     [e(-8, -2, 3, 4) + e(8, -2, 3, 4), '#33202a', 1], [e(-15, 6, 4, 3) + e(15, 6, 4, 3), '#f08a78', 1],
   ]
 }
@@ -141,7 +162,7 @@ function cook([skin, hair, scarf]: (typeof COOK_FACES)[number]): Layer[] {
     ['M-28 44Q-32 8 0 8Q32 8 28 44Z', '#fffaf0'], [e(-8, 26, 2.5) + e(8, 26, 2.5) + e(-8, 35, 2.5) + e(8, 35, 2.5), '#a89a84', 1],
     [e(0, -4, 24, 22), skin], ['M-16 14Q0 22 16 14L18 20Q0 29-18 20Z', scarf],
     ['M-25-4Q-28-20 0-18Q28-20 25-4Q14-12 0-11Q-14-12-25-4Z', hair],
-    ['M-22-30Q-40-34-31-47Q-24-57-11-52Q0-62 11-52Q24-57 31-47Q40-34 22-30Z', '#fffdf6'], ['M-22-32H22V-16Q0-22-22-16Z', '#f1e8d6'],
+    ...TOQUE,
     [e(-8, 0, 3, 4) + e(8, 0, 3, 4), '#33202a', 1], [e(-15, 8, 4, 3) + e(15, 8, 4, 3), '#f08a78', 1],
   ]
 }
@@ -184,6 +205,13 @@ export const audioIcon = (channel: 'music' | 'effects') => `<svg viewBox="0 0 24
   ? 'M9 4L20 2V16A3.5 3 0 1 1 18 13.4V7L11 8.3V18.5A3.5 3 0 1 1 9 15.9Z' : 'M3 9H7L13 4V20L7 15H3ZM15.5 8.5Q18 12 15.5 15.5L17 16.7Q20.5 12 17 7.3Z'}"/></svg>`
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
+/** A stall with a striped awning. */
+export const shopArt = () => sprite('shop', [
+  ['M-36-10H-29V46H-36ZM29-10H36V46H29Z', '#8a5a3c'], ['M-40 18H40V46H-40Z', '#b98350'], [e(-20, 12, 9) + e(20, 12, 9), '#7fb54a'], [e(0, 10, 10), '#ea463d'],
+  ...[-2, -1, 0, 1, 2].map((i): Layer => [`M${i * 18 - 9}-40H${i * 18 + 9}V-14A9 9 0 0 1 ${i * 18 - 9}-14Z`, i % 2 ? '#fbf3e2' : '#c9604b']),
+])
+/** Just the cap, for its tab in the shop. */
+export const capArt = () => sprite('cap', baseballCap(LOOKS.scarf[0]))
 export const cookArt = (who: number) => sprite(`cook${who}`, cook(COOK_FACES[who]))
 export const waiterArt = () => sprite('waiter', WAITER_ART)
 

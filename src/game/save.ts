@@ -1,6 +1,6 @@
 import {
-  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, UPGRADE_IDS, UPGRADES,
-  type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, HAT_IDS, HATS, MENU_SIZE, PACE, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, UPGRADE_IDS, UPGRADES,
+  type HatId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
 import { choose, newMastery, practise, readMastery, type Mastery } from './mastery'
@@ -12,8 +12,10 @@ export interface RecipeProgress extends Mastery {
   owned: boolean
   onMenu: boolean
 }
-/** How the player character looks: an index into each list of options. */
-export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number }
+/** How the player character looks: an index into each list of options, and a bought hat, if they wear one. */
+export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number; hat?: HatId }
+/** The parts of the look that are free to change. */
+export type LookPart = Exclude<keyof Look, 'hat'>
 /** What each venue's gramophone remembers. The records themselves belong to the player. */
 export interface Gramophone {
   /** What it should play each shift: one record, or a different one every time. */
@@ -28,7 +30,7 @@ export type Bistro = BistroSave & Gramophone
 /** The sushi bar the player has opened, with a gramophone of its own. */
 export type Sushi = SushiSave & Gramophone
 /**
- * One player's game. The name, look and records belong to the player; everything else at the
+ * One player's game. The name, look, hats and records belong to the player; everything else at the
  * top level belongs to the burger bar, the first venue. A shared restaurant is a burger bar too.
  */
 export interface Save extends Gramophone {
@@ -40,8 +42,10 @@ export interface Save extends Gramophone {
   stock: Record<StockId, number>
   recipes: Record<RecipeId, RecipeProgress>
   upgrades: Record<UpgradeId, number>
-  /** Records owned, playable in every venue. */
+  /** Records owned, playable in every venue. A shared restaurant has them all. */
   records: RecordId[]
+  /** Hats bought, worn in every venue. Always empty in a shared restaurant. */
+  hats: HatId[]
   /** Hired cooks, each with the recipe they cook, or null for a day off. Always empty in a shared restaurant. */
   cooks: (RecipeId | null)[]
   /** Null until the player opens it. Always null in a shared restaurant. */
@@ -64,7 +68,7 @@ export function newSave(): Save {
     upgrades: { boots: 0, tray: 0, clock: 0, stools: 0, seat: 0 },
     // One of each to try out.
     records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: FIRST_RECORD, playing: FIRST_RECORD,
-    cooks: [], bistro: null, sushi: null, venue: 'burgers',
+    hats: [], cooks: [], bistro: null, sushi: null, venue: 'burgers',
   }
 }
 
@@ -82,10 +86,11 @@ export function openSushi(s: Save): Sushi | null {
   return s.sushi ??= { ...newSushi(), gramophone: SUSHI_RECORD, playing: SUSHI_RECORD }
 }
 
-/** A restaurant for two gets more customers, so it starts with twice the stock. */
+/** A restaurant for two gets more customers, so it starts with twice the stock. Music costs nothing there. */
 export function newSharedSave(): Save {
   const s = newSave()
   for (const i of STOCK_IDS) s.stock[i] *= 2
+  s.records = [...RECORD_IDS]
   return s
 }
 
@@ -174,6 +179,19 @@ export function buyRecord(s: Save, r: RecordId, at: Save | Bistro | Sushi = s): 
   if (at.gramophone !== 'mix') chooseRecord(s, r, at)
   return true
 }
+/** Paid from the purse of the venue `at` and put on right away. */
+export function buyHat(s: Save, hat: HatId, at: { coins: number } = s): boolean {
+  if (s.hats.includes(hat) || !pay(at, HATS[hat])) return false
+  s.hats = [...s.hats, hat]
+  return wearHat(s, hat)
+}
+/** Without a hat the player wears the dotted scarf. */
+export function wearHat(s: Save, hat: HatId | null): boolean {
+  if (hat && !s.hats.includes(hat)) return false
+  if (hat) s.look.hat = hat
+  else delete s.look.hat
+  return true
+}
 export function chooseRecord(s: Save, choice: RecordId | 'mix', at: Gramophone = s): boolean {
   if (choice === 'mix' ? s.records.length < 2 : !s.records.includes(choice)) return false
   at.gramophone = choice
@@ -233,6 +251,11 @@ export function rescue(s: Save): number {
 /** Version 2 briefly used Czech crowns, about 14 to a coin. */
 const CROWNS_PER_COIN = 14
 
+/** Two players have every record, those of the other venues included, also in a restaurant from before that. */
+export function readSharedRecords(s: Save, raw: any) {
+  s.records = [...RECORD_IDS]
+  readGramophone(s, raw, s)
+}
 function readGramophone(s: Save, raw: any, at: Gramophone) {
   chooseRecord(s, raw.gramophone, at)
   if (s.records.includes(raw.playing)) at.playing = raw.playing
@@ -248,7 +271,9 @@ export function parseSave(json: string | null): Save | null {
     s.name = typeof raw.name === 'string' ? raw.name.slice(0, 14) : ''
     s.coins = int(raw.version === 2 ? Math.round(raw.coins / CROWNS_PER_COIN) : raw.coins, 0)
     s.shifts = int(raw.shifts, 0)
-    for (const k of Object.keys(s.look) as (keyof Look)[]) s.look[k] = int(raw.look?.[k], 0, 20)
+    for (const k of Object.keys(s.look) as LookPart[]) s.look[k] = int(raw.look?.[k], 0, 20)
+    if (Array.isArray(raw.hats)) s.hats = HAT_IDS.filter(h => raw.hats.includes(h))
+    if (s.hats.includes(raw.look?.hat)) s.look.hat = raw.look.hat
     for (const i of STOCK_IDS) s.stock[i] = int(raw.stock?.[i], 0)
     for (const u of UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, UPGRADES[u].length)
     const records: unknown[] = Array.isArray(raw.records) ? raw.records : []

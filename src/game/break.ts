@@ -4,7 +4,7 @@
  */
 import { RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
 import {
-  assignCook, buyPortions, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleMenu, type Save,
+  assignCook, buyPortions, buyRecipe, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleMenu, type Save,
 } from './save'
 
 /** Portions bought at once. */
@@ -14,7 +14,6 @@ export type SharedAction =
   | { do: 'stock'; stock: StockId; count: number }
   | { do: 'portions' | 'recipe' | 'menu'; recipe: RecipeId }
   | { do: 'upgrade'; upgrade: UpgradeId }
-  | { do: 'record'; record: RecordId }
   | { do: 'play'; record: RecordId | 'mix' }
   | { do: 'tier'; recipe: RecipeId; tier: Tier }
 /** Cooks stand in for a second player, so a game for two has none. */
@@ -32,7 +31,6 @@ export function readAction(x: any): BreakAction | null {
     case 'stock': return has(STOCK_PRICE, x.stock) && [1, PACK].includes(x.count) ? { do: 'stock', stock: x.stock, count: x.count } : null
     case 'portions': case 'recipe': case 'menu': return has(RECIPES, x.recipe) ? { do: x.do, recipe: x.recipe } : null
     case 'upgrade': return has(UPGRADES, x.upgrade) ? { do: 'upgrade', upgrade: x.upgrade } : null
-    case 'record': return has(RECORDS, x.record) ? { do: 'record', record: x.record } : null
     case 'play': return x.record === 'mix' || has(RECORDS, x.record) ? { do: 'play', record: x.record } : null
     case 'tier': return has(RECIPES, x.recipe) && TIERS.includes(x.tier) ? { do: 'tier', recipe: x.recipe, tier: x.tier } : null
     case 'hire': return { do: 'hire' }
@@ -49,7 +47,6 @@ export function applyAction(s: Save, a: BreakAction, tiers?: Tiers): boolean {
     case 'recipe': return buyRecipe(s, a.recipe)
     case 'menu': return toggleMenu(s, a.recipe)
     case 'upgrade': return buyUpgrade(s, a.upgrade)
-    case 'record': return buyRecord(s, a.record)
     case 'play': return chooseRecord(s, a.record)
     case 'hire': return hireCook(s)
     case 'assign': return assignCook(s, a.cook, a.recipe)

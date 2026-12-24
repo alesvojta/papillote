@@ -1,7 +1,7 @@
 /** A shared restaurant as each of the two devices keeps it. */
 import { RECIPE_IDS, type Tier } from '../game/content'
 import type { Tiers } from '../game/break'
-import { newSave, newSharedSave, parseSave, type Save } from '../game/save'
+import { newSave, newSharedSave, parseSave, readSharedRecords, type Save } from '../game/save'
 import type { Person } from './protocol'
 
 /** The part both devices must agree on. */
@@ -47,10 +47,11 @@ export function readPerson(x: any): Person {
   return { name: name.trim().replace(/^Hráč [12]$/, ''), look }
 }
 export function readCopy(x: any): Copy | null {
-  // Without the other venues from the start, so that nothing they bring gets in either.
-  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null, sushi: null }))
+  // Without the other venues and hats from the start, so that nothing they bring gets in either.
+  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null, sushi: null, hats: [] }))
   if (!save) return null
   save.cooks = []
+  readSharedRecords(save, x.save)
   const tiers = [0, 1].map(i => {
     const own: Tiers = {}
     for (const r of RECIPE_IDS) {

@@ -120,6 +120,11 @@ export const FIRST_RECORD: RecordId = 'tiptoe'
 export const BISTRO_RECORD: RecordId = 'valse'
 export const SUSHI_RECORD: RecordId = 'festival'
 
+/** Headwear for the player character. It changes nothing but the look. The dotted scarf everybody starts with is not here. */
+export const HATS = { baseball: 300, cap: 800, beret: 1200, pillbox: 1800, toque: 2500 }
+export type HatId = keyof typeof HATS
+export const HAT_IDS = Object.keys(HATS) as HatId[]
+
 export const PACE = {
   shiftLength: 150,
   /** Seconds before the end when the player is warned. */

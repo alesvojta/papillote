@@ -76,8 +76,13 @@ export const cs: Dictionary = {
     title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
     sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',
   },
+  shop: { title: 'Obchod' },
+  wardrobe: {
+    title: 'Čepice a vzhled', about: 'Čepici koupíš jednou a nosíš ji ve všech svých podnicích.',
+    hat: { dotted: 'Puntíkatý šátek', baseball: 'Kšiltovka', cap: 'Nízká čepice', beret: 'Baret', pillbox: 'Čapka poslíčka', toque: 'Vysoká čepice' }, wear: 'Nasadit', worn: 'na hlavě',
+  },
   cooks: {
-    title: 'Kuchaři', names: ['Vendy', 'Saša'], hire: 'Najmout', hired: (name: string) => `${name} nastupuje do kuchyně.`,
+    title: 'Kuchaři', names: ['Vendy', 'Saša'], hire: 'Najmout',
     about: 'Vaří sami, když si jejich jídlo někdo objedná. Talíř odneseš ty.',
     rules: ['S každým kuchařem chodí <b>víc hostů</b>.', 'Vaří pomaleji než ty a <b>za základní cenu</b>.', 'Berou <b>suroviny z tvých zásob</b>.'],
     price: 'Platí se jen jednou.', dayOff: 'Volno', resting: 'má volno', cooking: (dish: string) => `vaří: ${dish}`, later: (name: string) => `Nejdřív najmi: ${name}`,
@@ -207,7 +212,7 @@ export const cs: Dictionary = {
     offlineText: 'Hra ve dvou potřebuje internet.', inviteAgain: 'Pozvat znovu',
     ready: 'může otevřít', shopping: 'chystá se', lostShift: 'Směna se nedohrála, jste zpátky na přestávce před ní.',
     rescue: (sum: string) => `Soused vám půjčil ${sum} na suroviny. Vracet nemusíte.`,
-    portions: 'porcí', newRecipe: 'nový recept', newRecord: 'nová deska', onMenu: 'na menu', offMenu: 'z menu pryč',
+    portions: 'porcí', newRecipe: 'nový recept', onMenu: 'na menu', offMenu: 'z menu pryč',
     share: (cooked: number, served: number) => `uvařeno ${cooked}, vydáno ${served}`,
   },
   pair: {

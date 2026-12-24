@@ -1,10 +1,10 @@
-import { newSave, openVenues, starCount, venueOf, type Look, type Save } from '../game/save'
+import { newSave, openVenues, starCount, venueOf, type LookPart, type Save } from '../game/save'
 import { t } from '../i18n'
 import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
 import { found, readPerson, type Shared } from '../net/shared'
 import { exportGame, freeSlot, shared, slotOf, SLOTS, solo, type Slot } from '../slots'
-import { LOOKS, parcelArt, playerArt } from './art'
+import { parcelArt, playerArt } from './art'
 import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
 import { howList } from './howTo'
@@ -12,6 +12,7 @@ import { money } from './money'
 import { nameOf } from './names'
 import { openSettings, settingsButton } from './settings'
 import { sound, unlock } from './sound'
+import { lookRows } from './wardrobe'
 
 export interface TitleActions {
   play(slot: Slot, save: Save): void
@@ -60,7 +61,8 @@ export class TitleView {
   /** The look from the first game for one; without any, the two players should at least differ. */
   private me(joining = false): Person {
     const save = SLOTS.map(solo.load).find(s => s)
-    return save ? { name: save.name, look: { ...save.look } }
+    // Hats stay in the game for one.
+    return save ? { name: save.name, look: { ...save.look, hat: undefined } }
       : { name: '', look: joining ? { skin: 1, hair: 2, cut: 1, scarf: 3, shirt: 1 } : newSave().look }
   }
 
@@ -90,7 +92,7 @@ export class TitleView {
       case 'done': this.finish(); return
       case 'settings': sound.page(); openSettings({ onLanguage: () => { this.keepTexts(); this.render() } }); return
       case 'look': {
-        const part = node.dataset.part as keyof Look
+        const part = node.dataset.part as LookPart
         this.keepTexts()
         this.editing!.look[part] = Number(node.dataset.value)
       }
@@ -197,9 +199,6 @@ export class TitleView {
     }).join('')}</div>`
   }
   private editor(e: Editing): string {
-    const row = (part: keyof Look, label: string) => `<div class="choice"><span>${label}</span>${LOOKS[part].map((c, i) => `
-      <button class="${e.look[part] === i ? 'chosen' : ''} ${part === 'cut' ? 'word' : ''}" data-do="look" data-part="${part}" data-value="${i}"
-        aria-label="${label} ${i + 1}" style="${part === 'cut' ? '' : `background:${c}`}">${part === 'cut' ? t.title.cuts[i] : ''}</button>`).join('')}</div>`
     const done = { new: t.title.start, edit: t.title.done, editShared: t.title.done, found: t.pair.invite, join: t.pair.connect }[e.goal]
     const side = e.goal === 'new' ? `<h2>${t.title.howTitle}</h2>${howList('burgers')}` : e.goal === 'found' ? `<h2>${t.title.howTitle}</h2><ol>${t.pair.how.map(x => `<li>${x}</li>`).join('')}</ol>`
       : e.goal === 'join' ? `<h2>${t.pair.codeTitle}</h2><input class="code-input" type="text" maxlength="4" placeholder="${t.pair.code}" aria-label="${t.pair.code}"
@@ -207,7 +206,7 @@ export class TitleView {
     return `<div class="card editor"><div class="preview">${img(playerArt(e.look))}</div>
       <div><h2>${t.title.who}</h2>
         <input class="name-input" type="text" maxlength="14" placeholder="${t.title.name}" aria-label="${t.title.name}" value="${escapeHtml(e.name)}">
-        ${row('skin', t.title.skin)}${row('hair', t.title.hair)}${row('cut', t.title.cut)}${row('scarf', t.title.scarf)}${row('shirt', t.title.shirt)}
+        ${lookRows(e.look)}
         <div class="actions"><button class="plain" data-do="cancel">${t.title.cancel}</button>
         <button class="big" data-do="done">${done}</button></div></div>
       ${side ? `<div class="how">${side}</div>` : ''}</div>`
