@@ -14,7 +14,7 @@ import { joinInvite, joinRoom } from './net/relay'
 import { Session } from './net/session'
 import { secret, type Shared } from './net/shared'
 import { freeSlot, shared as sharedShelf, slotOf, solo, type Slot } from './slots'
-import { grainArt } from './ui/art'
+import { grainArt, prepareKitchen } from './ui/art'
 import { BreakView } from './ui/breakView'
 import { tell } from './ui/dialog'
 import { el, img } from './ui/dom'
@@ -69,6 +69,7 @@ function showBreak(slot: Slot, save: Save) {
     show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, street))
     return
   }
+  prepareKitchen()
   music.play(save.playing, 'break')
   show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, street))
 }
@@ -91,6 +92,7 @@ function playShared(slot: Slot, game: Shared) {
   disconnect()
   const link = joinRoom(game, m => here.receive(m))
   const toBreak = () => {
+    prepareKitchen(true)
     music.play(game.save.playing, 'break')
     show(new BreakView(here.rest, () => {}, showTitle, () => {}, here.rest, () => invite(slot, game)))
   }

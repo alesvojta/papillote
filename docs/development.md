@@ -6,7 +6,7 @@
 
 - `src/game`: the rules, without any drawing. Prices, recipes and pace are in `content.ts`, the movement of the player character in `movement.ts`.
 - `src/bistro`: the second venue, the bistro U Reného, with its own rules, content, saved data and screens. The player buys it on the street (`src/ui/street.ts`), which opens from the break and leads between the venues.
-- `src/ui`: screens, drawings and sounds.
+- `src/ui`: screens, drawings and sounds. Drawings are SVG, but `picture.ts` turns each into a bitmap; tablets are too slow to draw the paper shadows again with every move. Whatever moves all the time gets a layer of its own with `will-change`.
 - `src/music`: music computed right in the browser. Notes and the entry of instruments are in `tunes.ts`, the accompaniment in `arranger.ts`, the instruments in `band.ts`. The bistro comes with a record of its own and two more to buy; every record owned plays in both venues.
 - `src/net`: the two-player game. One player's browser computes the shift (`hostShift.ts`); the other one follows it and sends commands (`guestShift.ts`). The first meeting is in `pairing.ts`, the shared break in `duoBreak.ts`, and the alternation of shifts and breaks in `session.ts`.
 - `src/i18n`: the texts. English (`en.ts`) is the source of truth, and the build fails when another language lacks a text. The browser's language decides at first; the player can switch in the settings (`src/ui/settings.ts`), which also hold the volume.

@@ -16,7 +16,9 @@ h1, h2, b { font-weight: 400; }
 #app { position: fixed; inset: 0; overflow: hidden; }
 #stage { position: absolute; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; }
 .screen, .shift, .grain, .overlay, .title, .break { position: absolute; inset: 0; }
-.grain { pointer-events: none; opacity: .5; z-index: 100; }
+.grain { pointer-events: none; opacity: .5; z-index: 100; will-change: transform; }
+/* Bitmaps are as big as the display needs, so everything drawn at full size says how wide it is. */
+.grain img, .backdrop { width: 1280px; }
 
 .big { background: var(--red); color: var(--paper); font-size: 30px; padding: 10px 28px; border-radius: 12px; box-shadow: var(--lift); }
 .big:hover { filter: brightness(1.07); }
@@ -27,6 +29,8 @@ h1, h2, b { font-weight: 400; }
 .round.off { opacity: .45; text-decoration: line-through; }
 .bar { height: 12px; border-radius: 6px; background: #e0cfae; overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 6px; background: var(--green); transform-origin: 0 0; }
+/* Bars move all the time in a shift; as layers of their own they do not repaint what is around them. */
+.shift .bar i { will-change: transform; }
 .bar i.gold { background: #e3a81c; }
 .bar i.mid { background: var(--amber); }
 .bar i.low { background: var(--red); }
@@ -130,7 +134,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 @keyframes arrive { from { transform: translateY(70px); } }
 @keyframes fidget { 25% { transform: translateX(-3px) rotate(-2deg); } 75% { transform: translateX(3px) rotate(2deg); } }
 .sill { position: absolute; left: 180px; top: 164px; width: 640px; height: 46px; border-radius: 8px; background: #e8cfa4; box-shadow: var(--lift); }
-.awning { position: absolute; left: 180px; top: 20px; }
+.awning { position: absolute; left: 180px; top: 20px; width: 640px; }
 .pass-label { position: absolute; left: 180px; width: 640px; top: 27px; text-align: center; font-size: 30px; color: var(--paper); }
 .hit { position: absolute; border-radius: 12px; }
 .hit:hover { background: #ffffff1c; }
@@ -153,7 +157,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .plate img { width: 88px; animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
 .plate:hover img { filter: brightness(1.08); }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
-.player { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* A layer of its own: walking then moves a finished picture instead of repainting the kitchen under it. */
+.player { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .player .body { position: absolute; left: -76px; top: -76px; }
 .player .body img { width: 152px; }
 .player.walking .body { animation: walk .32s infinite; }

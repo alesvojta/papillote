@@ -41,7 +41,7 @@ export class BistroView {
       <div class="room"></div>
       <div class="player me-here"><div class="body">${img(playerArt(look))}</div></div>
       <div class="player waiter"><div class="body">${img(waiterArt())}</div><div class="hands"></div></div>
-      <div class="worktop"><img src="${bg}" alt="" draggable="false"></div>
+      <div class="worktop">${img(bg)}</div>
       <button class="pack" data-do="any"><span class="waiting"></span><b>${t.bistro.wrap}</b></button>
       <div class="oven-name">${t.bistro.oven}</div>
       ${this.shift.oven.map((_, i) => { const p = OVEN(setup.oven, i); return `<button class="oven" data-do="oven" data-slot="${i}" style="left:${p.x}px;top:${p.y}px"><u></u><span></span><i class="bar"><i></i></i><em></em></button>` }).join('')}

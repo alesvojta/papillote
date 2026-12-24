@@ -1,6 +1,7 @@
-/** Paper cut-out artwork. Every sprite becomes one cached SVG image, so moving it is cheap on tablets. */
+/** Paper cut-out artwork, drawn as SVG and shown as bitmaps. */
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId } from '../game/content'
 import type { Look } from '../game/save'
+import { picture } from './picture'
 
 /** Path, colour, and whether it is a flat detail (no paper shadow). Units: -50..50. */
 export type Layer = [d: string, colour: string, flat?: 1]
@@ -160,16 +161,16 @@ function paper(hex: string): string {
   const tint = [236, 217, 186]
   return `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78 + tint[n] * 0.22)).join()})`
 }
-const uri = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
 const cache = new Map<string, string>()
 export function sprite(key: string, layers: Layer[]): string {
-  let url = cache.get(key)
-  if (!url) {
+  let svg = cache.get(key)
+  if (!svg) {
     const body = layers.map(([d, c, flat]) => `<path d="${d}" fill="${paper(c)}"${flat ? '' : ' filter="url(#s)"'}/>`).join('')
-    url = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="240" height="240">${SHADOW}${body}</svg>`)
-    cache.set(key, url)
+    // The size covers the biggest places where sprites are shown.
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120" width="200" height="200">${SHADOW}${body}</svg>`
+    cache.set(key, svg)
   }
-  return url
+  return picture(svg)
 }
 
 export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
@@ -212,7 +213,7 @@ export function kitchenArt(forTwo = false): string {
   b += r(670, 280, 290, 350, '#8a5a3c', 12) + r(664, 270, 290, 344, '#efdcb8', 12)
   // Notice board
   b += r(1000, -10, 300, 740, '#a9744f')
-  return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${SHADOW}${b}</svg>`)
+  return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${SHADOW}${b}</svg>`)
 }
 type Rect = (x: number, y: number, w: number, h: number, f: string, rx?: number, s?: boolean) => string
 const binArt = (r: Rect, x: number, y: number) =>
@@ -244,9 +245,16 @@ function duoFurniture(r: Rect): string {
 export function awningArt(): string {
   let d = 'M10 6H630V38'
   for (let i = 0; i < 10; i++) d += 'q-31 30-62 0'
-  return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 70" width="640" height="70">${SHADOW}<path d="${d}Z" fill="#c9604b" filter="url(#s)"/></svg>`)
+  return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 70" width="640" height="70">${SHADOW}<path d="${d}Z" fill="#c9604b" filter="url(#s)"/></svg>`)
+}
+/** Has the bitmaps for a shift in the burger bar made ahead, during the break. */
+export function prepareKitchen(forTwo = false) {
+  kitchenArt(forTwo)
+  awningArt()
+  FACES.forEach((_, i) => faceArt(i))
+  for (const [key, layers] of Object.entries(ART)) if (!key.startsWith('record_')) sprite(key, layers)
 }
 /** Fine paper grain laid over everything. */
 export function grainArt(): string {
-  return uri(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  .5 0 0 0 -.17"/></filter><rect width="1280" height="720" filter="url(#g)"/></svg>`)
+  return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  .5 0 0 0 -.17"/></filter><rect width="1280" height="720" filter="url(#g)"/></svg>`)
 }

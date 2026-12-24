@@ -2,6 +2,7 @@
 .bistro .waiter .hands { left: 0; top: -2px; transform: none; }
 .bistro .waiter .held { margin: 0 -14px 0 -8px; }
 .bistro .dining { position: absolute; top: 228px; width: 240px; }
+.bistro .dining img { width: 240px; }
 .bistro .dining b { position: absolute; left: 105px; top: 72px; width: 30px; height: 30px; line-height: 30px; border-radius: 50%; text-align: center; background: #2f4a52; color: var(--paper); }
 .bistro .dining u { position: absolute; left: 115px; top: 8px; width: 9px; height: 20px; border-radius: 3px; background: #fffaf0; box-shadow: 0 0 22px 10px #ffd96877; }
 .bistro .dining u::before { content: ''; position: absolute; left: 1px; top: -12px; width: 7px; height: 13px; border-radius: 50% 50% 45% 45%; background: #f5a623; }
@@ -17,7 +18,7 @@
 .bistro .food div { position: absolute; width: 72px; }
 .bistro .food img { width: 72px; }
 .bistro .worktop { position: absolute; left: 0; top: 460px; width: 1000px; height: 260px; overflow: hidden; pointer-events: none; }
-.bistro .worktop img { position: absolute; left: 0; top: -460px; }
+.bistro .worktop img { position: absolute; left: 0; top: -460px; width: 1280px; max-width: none; }
 
 .bistro .pack { position: absolute; left: 33px; top: 493px; width: 192px; height: 158px; border-radius: 8px; }
 .bistro .pack:hover { background: #ffffff22; }
@@ -103,3 +104,4 @@
 .bistro-break .picture { width: 312px; height: 225px; overflow: hidden; border-radius: 6px; margin-top: 4px; }
 .bistro-break .picture > div { position: relative; width: 1000px; height: 720px; transform: scale(.3125); transform-origin: 0 0; }
 .bistro-break .picture img { max-width: none; }
+.bistro-break .picture .bistro > img { width: 1280px; }

@@ -1,5 +1,6 @@
 /** Drawings of the bistro, in the same paper style as the rest of the game. */
 import { itemArt, sprite, type Layer } from '../ui/art'
+import { picture } from '../ui/picture'
 import type { ItemId } from '../game/content'
 import { TABLE_X } from './shift'
 import type { BistroItem, DishId, Setup } from './content'
@@ -46,9 +47,8 @@ export const bistroItemArt = (id: BistroItem) => id in ITEM ? sprite(`bistro_${i
 export const bistroDishArt = (id: DishId) => sprite(`bistro_dish_${id}`, DISH[id])
 export const parcelArt = (look: ParcelLook) => sprite(`parcel_${look}`, PARCEL[look])
 
-const uri = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
 const FILTER = '<filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>'
-export const clothArt = () => uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">${FILTER}<path d="M12 44V74Q24 92 38 84Q54 104 74 94Q94 112 120 100Q146 112 166 94Q186 104 202 84Q216 92 228 74V44Z" fill="#e3d3b4" filter="url(#s)"/><ellipse cx="120" cy="46" rx="108" ry="40" fill="#fbf3e2"/></svg>`)
+export const clothArt = () => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" width="240" height="120">${FILTER}<path d="M12 44V74Q24 92 38 84Q54 104 74 94Q94 112 120 100Q146 112 166 94Q186 104 202 84Q216 92 228 74V44Z" fill="#e3d3b4" filter="url(#s)"/><ellipse cx="120" cy="46" rx="108" ry="40" fill="#fbf3e2"/></svg>`)
 
 /** Positions shared by the painting and the clickable parts. */
 export const OVEN = (n: number, i: number) => ({ x: 467 + (i - (n - 1) / 2) * 98 - 44, y: 526 })
@@ -73,5 +73,5 @@ export function roomArt({ tables, pass }: Setup): string {
   b += r(700, 486, 284, 172, '#c3cbc9', 12) + r(707, 493, 270, 158, '#d9dfdc', 8, false)
   for (let i = 0; i < pass; i++) { const p = PASS(pass, i); b += `<ellipse cx="${p.x}" cy="${p.y + 8}" rx="${pass > 3 ? 30 : 38}" ry="30" fill="#b9c2bf"/>` }
   b += r(1000, -10, 300, 740, '#a9744f')
-  return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${FILTER}${b}</svg>`)
+  return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">${FILTER}${b}</svg>`)
 }
