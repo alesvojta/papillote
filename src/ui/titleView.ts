@@ -4,7 +4,7 @@ import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
 import { found, readPerson, type Shared } from '../net/shared'
 import { exportGame, freeSlot, shared, slotOf, SLOTS, solo, type Slot } from '../slots'
-import { dishArt, LOOKS, playerArt } from './art'
+import { LOOKS, parcelArt, playerArt } from './art'
 import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
@@ -164,7 +164,7 @@ export class TitleView {
       <div class="kinds"><button data-do="one" aria-pressed="${!forTwo}">${t.pair.solo}</button><button data-do="two" aria-pressed="${forTwo}">${t.pair.duo}</button></div>
       <div class="slots">${SLOTS.map(s => forTwo ? this.sharedSlot(s) : this.slot(s)).join('')}</div>
       <button class="plain" data-do="how">${t.title.howTitle}</button>
-      ${img(dishArt('cheeseburger'), 'hero')}
+      ${img(parcelArt(), 'hero')}
       ${this.showHow ? `<div class="overlay" data-do="how"><div class="card">${this.how(t.title.how)}<button class="big" data-do="how">${t.title.gotIt}</button></div></div>` : ''}`)
   }
   private how(lines: string[]) {

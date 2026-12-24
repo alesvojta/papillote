@@ -261,3 +261,26 @@ export function prepareKitchen(forTwo = false) {
 export function grainArt(): string {
   return picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720"><filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3"/><feColorMatrix values="0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .1  .5 0 0 0 -.17"/></filter><rect width="1280" height="720" filter="url(#g)"/></svg>`)
 }
+
+/** The parcel from the game's icon, without its background. The same drawing is in `public/icon.svg`. */
+export const parcelArt = () => picture(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 50 492 385" width="246" height="192">
+  <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="4" dy="9" stdDeviation="7" flood-color="#2b1a10" flood-opacity=".45"/></filter>
+  <g filter="url(#s)" fill="#efdcb8">
+  <path d="M128 288L58 208L46 246L24 262L42 292L26 326L52 338L62 374Z"/>
+  <path d="M384 288L454 208L466 246L488 262L470 292L486 326L460 338L450 374Z"/>
+  </g>
+  <path d="M122 284L62 240L116 290L48 296L116 298L70 342ZM390 284L450 240L396 290L464 296L396 298L442 342Z" fill="#cfb48a"/>
+  <path filter="url(#s)" fill="#fbf3e2" d="M106 290Q150 172 256 172Q362 172 406 290Q362 412 256 412Q150 412 106 290Z"/>
+  <path fill="#6d3f34" d="M146 278Q190 204 256 204Q322 204 366 278Q316 330 256 330Q196 330 146 278Z"/>
+  <g filter="url(#s)">
+  <path fill="#5cb045" d="M172 272Q160 226 206 222Q226 196 256 214Q292 194 308 224Q352 228 340 272Q300 300 256 298Q208 300 172 272Z"/>
+  <path fill="#69b5dd" d="M168 276Q220 222 300 262L344 236V304L300 282Q220 324 168 276Z"/>
+  </g>
+  <path fill="#3f86b8" d="M226 274Q246 288 262 274Q246 258 226 274Z"/>
+  <circle cx="197" cy="269" r="7" fill="#23262e"/>
+  <g filter="url(#s)"><circle cx="292" cy="240" r="31" fill="#f5b52c"/></g>
+  <circle cx="292" cy="240" r="24" fill="#ffe06a"/>
+  <path d="M292 218V262M270 240H314M277 225L307 255M307 225L277 255" stroke="#fff4dc" stroke-width="4"/>
+  <path filter="url(#s)" fill="#fbf3e2" d="M106 290Q146 268 166 292Q184 312 206 304Q230 326 256 312Q282 326 306 304Q328 312 346 292Q366 268 406 290Q362 412 256 412Q150 412 106 290Z"/>
+  <path d="M150 326Q196 372 246 380M362 326Q316 372 266 380" fill="none" stroke="#dcc597" stroke-width="7" stroke-linecap="round"/>
+  <path d="M206 160Q188 138 206 118T206 76M256 146Q238 124 256 104T256 62M306 160Q288 138 306 118T306 76" fill="none" stroke="#fbf3e2" stroke-width="13" stroke-linecap="round" opacity=".85"/></svg>`)
