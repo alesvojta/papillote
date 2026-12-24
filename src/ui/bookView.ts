@@ -1,4 +1,4 @@
-import { RECIPES, TIER, type ItemId } from '../game/content'
+import { RECIPES, TIER, type ItemId, type RecipeId } from '../game/content'
 import { portions } from '../game/save'
 import type { ShiftSource, TableItem, TableSession } from '../game/shift'
 import { t } from '../i18n'
@@ -29,6 +29,7 @@ export class BookView {
       else if (choosing) this.openChooser()
     }
     if (table) this.updateRecipe(table)
+    else if (choosing) this.updateChooser()
   }
 
   shake(itemId: number) {
@@ -95,13 +96,21 @@ export class BookView {
   }
 
   private openChooser() {
-    const cards = this.shift.menu.map(r => {
-      const waiting = this.shift.orders.filter(o => o.recipe === r).length
-      return `<button class="dish-card" data-do="cook" data-recipe="${r}">
-        ${img(dishArt(r))}<b>${t.recipe[r]}</b><small>${t.break.portions(portions(this.shift.save, r))}</small>
-        ${waiting ? `<i class="badge">${waiting}</i>` : ''}</button>`
-    })
+    const cards = this.shift.menu.map(r => `<button class="dish-card" data-do="cook" data-recipe="${r}">
+        ${img(dishArt(r))}<b>${t.recipe[r]}</b><small></small><i class="badge" hidden></i></button>`)
     this.root.append(el('book chooser', `<div class="page wide"><h2>${t.shift.what}</h2><div class="dishes">${cards.join('')}</div></div>
       <button class="round close" data-do="leave" aria-label="✕">✕</button>`))
+  }
+
+  /** Orders keep coming and cooks use up stock while the chooser is open. Cards stay in place so that a tap is not lost. */
+  private updateChooser() {
+    for (const card of this.root.querySelectorAll<HTMLElement>('.dish-card')) {
+      const recipe = card.dataset.recipe as RecipeId
+      const waiting = this.shift.orders.filter(o => o.recipe === recipe).length
+      const badge = card.querySelector<HTMLElement>('.badge')!, stock = card.querySelector('small')!
+      const count = String(waiting), left = t.break.portions(portions(this.shift.save, recipe))
+      if (badge.textContent !== count) { badge.textContent = count; badge.hidden = !waiting }
+      if (stock.textContent !== left) stock.textContent = left
+    }
   }
 }
