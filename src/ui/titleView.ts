@@ -7,6 +7,7 @@ import { exportGame, freeSlot, shared, slotOf, SLOTS, solo, type Slot } from '..
 import { LOOKS, parcelArt, playerArt } from './art'
 import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
+import { howList } from './howTo'
 import { money } from './money'
 import { nameOf } from './names'
 import { openSettings, settingsButton } from './settings'
@@ -29,7 +30,6 @@ let forTwo = false
 export class TitleView {
   readonly root = el('title')
   private editing: Editing | null = null
-  private showHow = false
 
   constructor(private actions: TitleActions) {
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
@@ -89,7 +89,6 @@ export class TitleView {
       case 'cancel': this.editing = null; break
       case 'done': this.finish(); return
       case 'settings': sound.page(); openSettings({ onLanguage: () => { this.keepTexts(); this.render() } }); return
-      case 'how': this.showHow = !this.showHow; break
       case 'look': {
         const part = node.dataset.part as keyof Look
         this.keepTexts()
@@ -163,12 +162,7 @@ export class TitleView {
       <h1>Papillote</h1><p>${t.title.tagline}</p>
       <div class="kinds"><button data-do="one" aria-pressed="${!forTwo}">${t.pair.solo}</button><button data-do="two" aria-pressed="${forTwo}">${t.pair.duo}</button></div>
       <div class="slots">${SLOTS.map(s => forTwo ? this.sharedSlot(s) : this.slot(s)).join('')}</div>
-      <button class="plain" data-do="how">${t.title.howTitle}</button>
-      ${img(parcelArt(), 'hero')}
-      ${this.showHow ? `<div class="overlay" data-do="how"><div class="card">${this.how(t.title.how)}<button class="big" data-do="how">${t.title.gotIt}</button></div></div>` : ''}`)
-  }
-  private how(lines: string[]) {
-    return `<h2>${t.title.howTitle}</h2><ol>${lines.map(h => `<li>${h}</li>`).join('')}</ol>`
+      ${img(parcelArt(), 'hero')}`)
   }
   private fromFile(slot: Slot) {
     return `<label class="plain">${t.title.fromFile}<input type="file" accept=".json,application/json" data-slot="${slot}" hidden></label>`
@@ -207,7 +201,7 @@ export class TitleView {
       <button class="${e.look[part] === i ? 'chosen' : ''} ${part === 'cut' ? 'word' : ''}" data-do="look" data-part="${part}" data-value="${i}"
         aria-label="${label} ${i + 1}" style="${part === 'cut' ? '' : `background:${c}`}">${part === 'cut' ? t.title.cuts[i] : ''}</button>`).join('')}</div>`
     const done = { new: t.title.start, edit: t.title.done, editShared: t.title.done, found: t.pair.invite, join: t.pair.connect }[e.goal]
-    const side = e.goal === 'new' ? this.how(t.title.how) : e.goal === 'found' ? this.how(t.pair.how)
+    const side = e.goal === 'new' ? `<h2>${t.title.howTitle}</h2>${howList('burgers')}` : e.goal === 'found' ? `<h2>${t.title.howTitle}</h2><ol>${t.pair.how.map(x => `<li>${x}</li>`).join('')}</ol>`
       : e.goal === 'join' ? `<h2>${t.pair.codeTitle}</h2><input class="code-input" type="text" maxlength="4" placeholder="${t.pair.code}" aria-label="${t.pair.code}"
         value="${escapeHtml(e.code)}" autocapitalize="characters" autocomplete="off" spellcheck="false"><p>${t.pair.codeText}</p>` : ''
     return `<div class="card editor"><div class="preview">${img(playerArt(e.look))}</div>

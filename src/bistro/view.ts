@@ -128,7 +128,7 @@ export class BistroView {
       case 'bell': s.call(); this.goTo('pass'); break
       case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
-      case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
+      case 'settings': sound.page(); openSettings({ venue: 'bistro', onClose: () => this.showMute() }); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
     }

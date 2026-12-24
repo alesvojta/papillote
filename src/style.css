@@ -81,7 +81,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .title li b { color: var(--red); }
 .title .card { color: var(--ink); }
 .title .card h2 { font-size: 38px; color: var(--brown); }
-.title .overlay .card { width: 660px; }
 .editor { display: inline-flex; gap: 30px; padding: 28px 34px; margin-top: 44px; text-align: left; align-items: center; }
 .editor .preview { width: 260px; background: #d9b98f; border-radius: 10px; }
 .editor .preview img { width: 260px; }
@@ -95,6 +94,13 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .choice .chosen { outline: 4px solid var(--red); outline-offset: 2px; }
 .editor .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
 
+/* The instructions of a venue */
+.how-to { position: relative; width: 860px; padding: 26px 48px 30px; color: var(--ink); }
+.how-to h2 { font-size: 46px; line-height: 1.1; }
+.how-to ol { text-align: left; font-size: 26px; padding-left: 30px; margin-top: 14px; }
+.how-to li { margin-bottom: 8px; }
+.how-to b { color: var(--red); }
+
 /* Settings */
 .gear { display: grid; place-items: center; flex: none; width: 50px; height: 50px; border-radius: 50%; background: #8a5a3c; color: var(--paper); box-shadow: var(--lift); }
 .title > .gear { position: absolute; top: 14px; right: 16px; }
@@ -107,6 +113,9 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .settings label svg { flex: none; width: 30px; height: 30px; color: #8a5a3c; }
 .settings label span { width: 90px; }
 .settings output { width: 74px; text-align: right; }
+.settings .actions { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 22px; }
+.settings .actions .big { margin: 0; }
+.settings [data-how] { min-height: 50px; padding: 4px 22px; font-size: 26px; border-radius: 10px; background: var(--cream); box-shadow: var(--lift); }
 .settings input { flex: 1; min-width: 0; height: 48px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: none; --track: linear-gradient(90deg, var(--gold) var(--at), #e0cfae var(--at)); }
 .settings input:focus-visible { outline: 3px solid #2f4a52; border-radius: 10px; }
 .settings input::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: var(--track); }

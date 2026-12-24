@@ -1,9 +1,11 @@
 /** The settings: language and volume. They belong to this browser, not to a saved game. */
+import type { Venue } from '../game/save'
 import { language, setLanguage, t } from '../i18n'
 import { LANGUAGES, type Language } from '../i18n/language'
 import { music } from '../music/player'
 import { audioIcon } from './art'
 import { openCard } from './dialog'
+import { openHow } from './howTo'
 import { setVolume, sound, unlock, volumeOf, type Channel } from './sound'
 
 const GEAR = `<svg viewBox="-12 -12 24 24" width="30" height="30" fill="currentColor"><path fill-rule="evenodd" d="${
@@ -20,18 +22,24 @@ export const closeSettings = () => close?.()
 
 /**
  * Opens above everything. The screen behind draws itself again in `onLanguage`; one that cannot
- * leaves it out, and the language is not offered there.
+ * leaves it out, and the language is not offered there. `venue` offers its instructions.
  */
-export function openSettings({ onLanguage, onClose }: { onLanguage?: () => void; onClose?: () => void }) {
+export function openSettings({ venue, onLanguage, onClose }: { venue?: Venue; onLanguage?: () => void; onClose?: () => void }) {
   closeSettings()
   const w = () => t.settings
   const slider = (c: Channel) => `<label>${audioIcon(c)}<span>${w()[c]}</span><input type="range" min="0" max="100" step="5" value="${Math.round(volumeOf(c) * 100)}" data-channel="${c}"><output></output></label>`
   const html = () => `<h2>${w().title}</h2>
     ${onLanguage ? `<div class="setting" role="group" aria-label="${w().language}"><span>${w().language}</span>${Object.entries(LANGUAGES).map(([id, name]) =>
       `<button data-language="${id}" lang="${id}" aria-pressed="${id === language}">${name}</button>`).join('')}</div>` : ''}
-    ${slider('music')}${slider('effects')}<button class="big" data-close>${w().done}</button>`
+    ${slider('music')}${slider('effects')}<div class="actions">${venue ? `<button data-how>${t.title.howTitle}</button>` : ''}<button class="big" data-close>${w().done}</button></div>`
   const stage = document.getElementById('stage')!
+  let closeHow: (() => void) | null = null
   close = openCard(stage, 'settings', `<div class="content">${html()}</div>`, button => {
+    if (venue && button.dataset.how !== undefined) {
+      sound.page()
+      closeHow = openHow(stage, venue, t.title.gotIt, () => { sound.page(); closeHow?.() }, () => { closeHow = null })
+      return
+    }
     const next = button.dataset.language as Language
     if (!next || next === language) return
     setLanguage(next)
@@ -42,6 +50,7 @@ export function openSettings({ onLanguage, onClose }: { onLanguage?: () => void;
     content.querySelector<HTMLElement>(`[data-language=${next}]`)!.focus()
   }, () => {
     close = null
+    closeHow?.()
     music.preview(false)
     onClose?.()
   })

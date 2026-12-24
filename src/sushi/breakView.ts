@@ -5,9 +5,9 @@ import { buyRecord, chooseRecord, type Save, type Sushi } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { playerArt } from '../ui/art'
-import { openCard } from '../ui/dialog'
 import { el, img } from '../ui/dom'
 import { gramophoneButton, gramophoneCard, gramophoneSwitch } from '../ui/gramophone'
+import { openHow } from '../ui/howTo'
 import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
@@ -65,7 +65,7 @@ export class SushiBreakView {
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
-      case 'settings': sound.page(); return openSettings({ onLanguage: () => this.render() })
+      case 'settings': sound.page(); return openSettings({ venue: 'sushi', onLanguage: () => this.render() })
       case 'street': sound.page(); return this.onStreet(this.root)
       case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
@@ -91,8 +91,7 @@ export class SushiBreakView {
 
   /** Before the first shift, since the sushi bar works differently from the other venues. */
   private explain() {
-    const close = openCard(this.root, 'bistro-how sushi-how', `<h2>${t.sushi.howTitle}</h2><ol>${t.sushi.how.map(x => `<li>${x}</li>`).join('')}</ol>
-      <button class="big">${t.sushi.start}</button>`, () => { sound.page(); close(); this.onOpen() })
+    const close = openHow(this.root, 'sushi', t.sushi.start, () => { sound.page(); close(); this.onOpen() })
   }
 
   private render() {

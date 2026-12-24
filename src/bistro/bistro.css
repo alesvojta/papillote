@@ -81,12 +81,6 @@
 .bistro .toasts { top: 408px; }
 .bistro .float { top: 130px; width: 260px; margin-left: -130px; }
 
-.bistro-how { position: relative; width: 860px; padding: 26px 48px 30px; color: var(--ink); }
-.bistro-how h2 { font-size: 46px; line-height: 1.1; }
-.bistro-how ol { text-align: left; font-size: 26px; padding-left: 30px; margin-top: 14px; }
-.bistro-how li { margin-bottom: 8px; }
-.bistro-how b { color: var(--red); }
-
 .bistro .ticket .out { color: #a8452f; }
 .bistro .missing { padding: 26px 24px; text-align: center; }
 .bistro .missing h3 { font-size: 36px; font-weight: 400; color: var(--red); }

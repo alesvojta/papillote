@@ -5,9 +5,9 @@ import { buyRecord, chooseRecord, type Bistro, type Save } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { playerArt, waiterArt } from '../ui/art'
-import { openCard } from '../ui/dialog'
 import { el, img } from '../ui/dom'
 import { gramophoneButton, gramophoneCard, gramophoneSwitch } from '../ui/gramophone'
+import { openHow } from '../ui/howTo'
 import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
@@ -62,7 +62,7 @@ export class BistroBreakView {
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
-      case 'settings': sound.page(); return openSettings({ onLanguage: () => this.render() })
+      case 'settings': sound.page(); return openSettings({ venue: 'bistro', onLanguage: () => this.render() })
       case 'street': sound.page(); return this.onStreet(this.root)
       case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
@@ -87,8 +87,7 @@ export class BistroBreakView {
 
   /** Before the first shift, since the bistro works differently from the burger bar. */
   private explain() {
-    const close = openCard(this.root, 'bistro-how', `<h2>${t.bistro.howTitle}</h2><ol>${t.bistro.how.map(x => `<li>${x}</li>`).join('')}</ol>
-      <button class="big">${t.bistro.start}</button>`, () => { sound.page(); close(); this.onOpen() })
+    const close = openHow(this.root, 'bistro', t.bistro.start, () => { sound.page(); close(); this.onOpen() })
   }
 
   private render() {

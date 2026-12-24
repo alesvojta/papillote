@@ -217,7 +217,7 @@ export class ShiftView {
       case 'mute': toggleMute(d.channel as Channel); this.showMute(); break
       case 'pause': this.setPaused(true); break
       // Without the language, since a running shift is not drawn again.
-      case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
+      case 'settings': sound.page(); openSettings({ venue: 'burgers', onClose: () => this.showMute() }); break
       case 'resume': this.setPaused(false); break
       case 'done': this.onDone(); break
       case 'exit': this.onLeave(); break

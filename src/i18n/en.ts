@@ -139,7 +139,7 @@ export const en = {
     fromBurgers: 'Burger bar’s purse', fromBistro: 'Bistro’s purse', left: (sum: string) => `${sum} left`, total: 'Together',
   },
   bistro: {
-    howTitle: 'Welcome to Chez René', start: 'Open the bistro',
+    start: 'Open the bistro',
     how: [
       '<b>Click a dish</b> on a slip and wrap the ingredients in paper. You can click several dishes in a row.',
       'The parcel bakes on its own. When it puffs up, <b>take it out of the oven</b> before it dries out.',
@@ -162,7 +162,6 @@ export const en = {
     summary: { served: 'Dishes served', gold: 'Tables with a bonus', of: (n: number, all: number) => `${n} of ${all}`, dry: 'Dried-out dishes', extra: 'whole-table bonuses in that' },
   },
   sushi: {
-    howTitle: 'Welcome to Round & Round',
     how: [
       '<b>Guests take from the belt</b> whatever they crave right now. The small picture shows what they will want next.',
       '<b>Choose a roll on the right.</b> You can plan the next one while you are still cutting.',

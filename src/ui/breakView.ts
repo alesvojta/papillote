@@ -157,7 +157,7 @@ export class BreakView {
       return
     }
     if (d.do === 'title') { sound.page(); this.onTitle(); return }
-    if (d.do === 'settings') { sound.page(); openSettings({ onLanguage: () => { this.notice = ''; this.render() } }); return }
+    if (d.do === 'settings') { sound.page(); openSettings({ venue: 'burgers', onLanguage: () => { this.notice = ''; this.render() } }); return }
     if (d.do === 'street') { sound.page(); this.onStreet(this.root); return }
     if (d.do === 'invite') { sound.page(); this.onInvite(); return }
     if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }

@@ -138,7 +138,7 @@ export const cs: Dictionary = {
     fromBurgers: 'Z kasy burgrárny', fromBistro: 'Z kasy bistra', left: (sum: string) => `zbude ${sum}`, total: 'Dohromady',
   },
   bistro: {
-    howTitle: 'Vítej U Reného', start: 'Otevřít bistro',
+    start: 'Otevřít bistro',
     how: [
       '<b>Klikni na jídlo</b> na lístku a zabal suroviny do papíru. Můžeš naklikat víc jídel za sebou.',
       'Balíček se peče sám. Až se nafoukne, <b>vyndej ho z trouby</b>, jinak vyschne.',
@@ -161,7 +161,6 @@ export const cs: Dictionary = {
     summary: { served: 'Vydaná jídla', gold: 'Stoly s bonusem', of: (n: number, all: number) => `${n} z ${all}`, dry: 'Vyschlá jídla', extra: 'z toho za stoly naráz' },
   },
   sushi: {
-    howTitle: 'Vítej v Kolem dokola',
     how: [
       '<b>Hosté si berou z pásu</b>, na co mají zrovna chuť. Malý obrázek ukazuje, co budou chtít potom.',
       '<b>Vpravo vyber rolku.</b> Další si můžeš naplánovat, už když krájíš.',

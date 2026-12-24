@@ -119,7 +119,7 @@ export class SushiView {
       case 'choose': this.choose(node.dataset.kind as Kind); break
       case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
-      case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
+      case 'settings': sound.page(); openSettings({ venue: 'sushi', onClose: () => this.showMute() }); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
     }

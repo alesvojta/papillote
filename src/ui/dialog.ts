@@ -49,7 +49,8 @@ export const tell = (title: string, text?: string) => open({ title, text, yes: t
  * button goes to `onButton`. Returns what closes it; `onClose` runs however that happens.
  */
 export function openCard(over: HTMLElement, className: string, html: string, onButton: (button: HTMLElement) => void, onClose = () => {}): () => void {
-  const behind = [...over.children] as HTMLElement[], before = document.activeElement as HTMLElement | null
+  // A card below this one keeps whatever it has already put out of reach.
+  const behind = ([...over.children] as HTMLElement[]).filter(b => !b.inert), before = document.activeElement as HTMLElement | null
   const node = el('overlay', `<div class="card ${className}" role="dialog" aria-modal="true">${html}<button class="round close" data-close aria-label="${t.gramophone.close}">✕</button></div>`)
   const close = () => {
     removeEventListener('keydown', onKey, true)
