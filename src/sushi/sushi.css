@@ -17,7 +17,7 @@
 .sushi .cat { position: absolute; left: 626px; top: 322px; width: 108px; height: 120px; pointer-events: none; }
 .sushi .cat img { position: absolute; left: 0; top: 0; width: 108px; }
 .sushi .cat img:first-child { left: 62px; top: 8px; width: 40px; transform-origin: 50% 78%; transform: rotate(24deg); }
-.sushi .cat.gold img:first-child { animation: wave 1.6s ease-in-out infinite; }
+.sushi .cat.gold img:first-child { animation: wave 1.6s ease-in-out infinite; will-change: transform; }
 @keyframes wave { 0%, 100% { transform: rotate(18deg); } 50% { transform: rotate(40deg); } }
 @media (prefers-reduced-motion: reduce) { .sushi .cat.gold img:first-child { animation: none; } }
 .sushi .board { position: absolute; left: 386px; top: 442px; width: 372px; height: 140px; border-radius: 14px; }
