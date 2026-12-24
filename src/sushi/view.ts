@@ -8,8 +8,8 @@ import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { barArt, catArt, coverArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
-import { beltPoint, PACE, ROLLS, SEATS, START, type Kind, type Setup } from './content'
-import { emergencyCost, missingFor, rollsLeft, type SushiSave } from './save'
+import { beltPoint, PACE, SEATS, START, type Kind, type Setup } from './content'
+import { emergencyCost, missingFor, platePrice, rollsLeft, type SushiSave } from './save'
 import { SushiShift, type Guest, type Plate, type SushiEvent } from './shift'
 
 const CHANNELS: Channel[] = ['music', 'effects']
@@ -48,7 +48,7 @@ export class SushiView {
       <button class="cut" data-do="cut">${t.sushi.cut}</button><div class="cuts-left"></div>
       <div class="plates"></div><div class="guests"></div>
       <h2 class="choose">${t.sushi.choose}</h2>
-      ${setup.kinds.map((k, i) => `<button class="kind" data-do="choose" data-kind="${k}" style="top:${122 + i * 102}px">${img(plateArt(k))}<b>${t.sushi.kind[k]}</b><i>${money(ROLLS[k].price)}</i><span></span><kbd>${i + 1}</kbd><em></em></button>`).join('')}
+      ${setup.kinds.map((k, i) => `<button class="kind" data-do="choose" data-kind="${k}" style="top:${122 + i * 102}px">${img(plateArt(k))}<b>${t.sushi.kind[k]}</b><i>${save.stars[k].tier > 1 ? `<small>${save.stars[k].tier}★</small> ` : ''}${money(platePrice(k, save.stars[k].tier))}</i><span></span><kbd>${i + 1}</kbd><em></em></button>`).join('')}
       <div class="clock"></div>
       ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
       <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
@@ -151,6 +151,7 @@ export class SushiView {
       case 'took': sound.take(); break
       case 'paid': sound.buy(); if (e.bonus) sound.bonus(); this.float(`+${money(e.sum)}`, SEATS[e.guest.seat]); break
       case 'cut': this.chop(e.precise); break
+      case 'tierUp': sound.tierUp(); this.toast(`★ ${t.shift.tierUp(t.sushi.kind[e.kind], t.sushi.tier[e.tier])}`, 'good'); break
       case 'rolled': sound.page(); break
       case 'landed': sound.served(); break
       case 'spoiled': sound.mistake(); break
@@ -245,7 +246,7 @@ export class SushiView {
   private finish() {
     this.ended = true
     if (!music.finish()) sound.end()
-    const { stats } = this.shift
+    const { stats, tierUps } = this.shift
     const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
     this.q('.overlay').hidden = false
     this.q('.overlay').innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
@@ -254,6 +255,7 @@ export class SushiView {
       ${row(t.summary.earned, money(stats.earned), 'line total')}${row(t.sushi.summary.bonus, money(stats.bonus), 'sub')}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}${stats.waste ? row(t.sushi.summary.waste, `−${money(stats.waste)}`) : ''}
       ${stats.emergency || stats.waste ? row(t.summary.total, money(stats.earned - stats.emergency - stats.waste), 'total') : ''}
+      ${tierUps.map(u => `<p>★ ${t.shift.tierUp(t.sushi.kind[u.kind], t.sushi.tier[u.tier])}</p>`).join('')}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
   }
 }

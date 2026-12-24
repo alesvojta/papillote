@@ -2,9 +2,11 @@
  * What the bistro U Reného has of its own. The player's name, look and records are not here,
  * and nothing here reaches the burger bar's purse.
  */
+import type { Tier } from '../game/content'
 import { int } from '../game/int'
+import { choose, masteryOf, readMastery, type Mastery } from '../game/mastery'
 import {
-  BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, BISTRO_UPGRADE_IDS, BISTRO_UPGRADES, DESSERT, DISH_IDS, DISHES, FIRST_DISHES, PACE, START,
+  BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, BISTRO_TIER, BISTRO_UPGRADE_IDS, BISTRO_UPGRADES, DESSERT, DISH_IDS, DISHES, FIRST_DISHES, PACE, START,
   type BistroStockId, type BistroUpgradeId, type DishId, type Setup,
 } from './content'
 
@@ -14,13 +16,14 @@ export interface BistroSave {
   stock: Record<BistroStockId, number>
   /** Dishes learned. */
   recipes: DishId[]
+  stars: Record<DishId, Mastery>
   upgrades: Record<BistroUpgradeId, number>
 }
 
 export function newBistro(): BistroSave {
   const stock = Object.fromEntries(BISTRO_STOCK_IDS.map(i => [i, 0])) as BistroSave['stock']
   for (const d of FIRST_DISHES) for (const i of DISHES[d].steps) stock[i] += 10
-  return { coins: 30, shifts: 0, stock, recipes: [...FIRST_DISHES], upgrades: { table: 0, oven: 0, pass: 0, tray: 0 } }
+  return { coins: 30, shifts: 0, stock, recipes: [...FIRST_DISHES], stars: masteryOf(DISH_IDS), upgrades: { table: 0, oven: 0, pass: 0, tray: 0 } }
 }
 
 /** With everything learned and bought, for trying out and for tests. */
@@ -43,6 +46,8 @@ export function setupOf({ recipes, upgrades }: BistroSave): Setup {
 
 export const dishPortions = (stock: BistroSave['stock'], d: DishId) => Math.min(...DISHES[d].steps.map(i => stock[i]))
 export const dishCost = (d: DishId) => DISHES[d].steps.reduce((sum, i) => sum + BISTRO_STOCK_PRICE[i], 0)
+/** What a guest pays for the dish made at this tier, before any bonus. */
+export const dishPrice = (d: DishId, tier: Tier) => Math.round(DISHES[d].price * BISTRO_TIER[tier].pay)
 export const bistroUpgradePrice = (b: BistroSave, u: BistroUpgradeId): number | null => BISTRO_UPGRADES[u][b.upgrades[u]] ?? null
 /** What buying the missing ingredients in the middle of a shift costs. */
 export const emergencyCost = (items: BistroStockId[]) => items.reduce((sum, i) => sum + BISTRO_STOCK_PRICE[i], 0) * PACE.emergencyMarkup
@@ -72,6 +77,7 @@ export function learnDish(b: BistroSave, d: DishId): boolean {
   b.recipes = DISH_IDS.filter(x => x === d || b.recipes.includes(x))
   return true
 }
+export const chooseDishTier = (b: BistroSave, d: DishId, tier: Tier) => b.recipes.includes(d) && choose(b.stars[d], tier)
 export function buyBistroUpgrade(b: BistroSave, u: BistroUpgradeId): boolean {
   const price = bistroUpgradePrice(b, u)
   if (price === null || !pay(b, price)) return false
@@ -95,6 +101,7 @@ export function readBistro(raw: any): BistroSave | null {
   b.shifts = int(raw.shifts, 0)
   for (const i of BISTRO_STOCK_IDS) b.stock[i] = int(raw.stock?.[i], 0)
   if (Array.isArray(raw.recipes)) b.recipes = DISH_IDS.filter(d => b.recipes.includes(d) || raw.recipes.includes(d))
+  for (const d of DISH_IDS) b.stars[d] = readMastery(raw.stars?.[d])
   for (const u of BISTRO_UPGRADE_IDS) b.upgrades[u] = int(raw.upgrades?.[u], 0, BISTRO_UPGRADES[u].length)
   return b
 }

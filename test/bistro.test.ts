@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BISTRO_STOCK_IDS, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, PACE, uses } from '../src/bistro/content'
-import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, canOpenBistro, dishCost, dishPortions, grownBistro, learnDish, newBistro, rescueBistro, setupOf, type BistroSave } from '../src/bistro/save'
+import { BISTRO_STOCK_IDS, BISTRO_TIER, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, LOOKALIKE, PACE, uses } from '../src/bistro/content'
+import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, canOpenBistro, chooseDishTier, dishCost, dishPortions, grownBistro, learnDish, newBistro, rescueBistro, setupOf, type BistroSave } from '../src/bistro/save'
+import type { Tier } from '../src/game/content'
 import { BistroShift, doneness, goldBonus, type Party } from '../src/bistro/shift'
+import { newMastery } from '../src/game/mastery'
 import { isGrown, playIn, restock, spend } from './bistroPlayer'
 import { seeded } from './seeded'
 
@@ -52,7 +54,7 @@ it('the golden bonus holds for 60 % of its time, then fades to nothing', () => {
   expect(at(0)).toBe(0)
 })
 it('writes off what no guest got by closing time, wherever it is', () => {
-  const parcel = (id: number) => ({ id, dish: 'salmon' as const, wish: null, baked: 0 })
+  const parcel = (id: number) => ({ id, dish: 'salmon' as const, wish: null, baked: 0, price: 32 })
   const close = (coins: number) => {
     const save = { ...ample('start'), coins }, s = new BistroShift(save, seeded(1))
     s.board = parcel(1)
@@ -70,7 +72,7 @@ it('fines dishes not served by closing time, once even when René carries them, 
   const [first, second] = party.wishes
   first.served = true
   party.bill = 30
-  s.rene.carrying = [{ id: 999, dish: second.dish, wish: second.id, baked: 12 }]
+  s.rene.carrying = [{ id: 999, dish: second.dish, wish: second.id, baked: 12, price: 32 }]
   s.timeLeft = 0.01
   s.tick(0.05)
   expect(s.over).toBe(true)
@@ -143,6 +145,71 @@ it('grows from two tables to three with everything bought', () => {
   expect(setupOf(grownBistro())).toEqual({ tables: 3, oven: 4, pass: 4, hands: 3, mains: ['salmon', 'vegetables', 'chicken'], dessert: 'pear' })
 })
 
+describe('stars', () => {
+  /** A dish being packed at this tier, all four unlocked. */
+  function packing(tier: Tier) {
+    const save = ample('start')
+    for (const d of DISH_IDS) save.stars[d] = { ...newMastery(), tier, unlocked: 4 }
+    const s = new BistroShift(save, seeded(3))
+    run(s, 1.2)
+    s.want(s.parties[0].wishes[0].id)
+    return { s, p: s.packing!, steps: DISHES[s.packing!.dish].steps }
+  }
+  const take = (s: BistroShift, item: string) => s.pick(s.packing!.items.find(i => i.item === item)!.id)
+  const slots = (s: BistroShift) => s.packing!.items.map(i => i.slot).join()
+
+  it('ask for the right order at the second and the fourth one', () => {
+    for (const tier of [1, 2, 3, 4] as const) {
+      const { s, p, steps } = packing(tier)
+      expect(take(s, steps[1])).toBe(tier === 1 || tier === 3)
+      expect(p.time < p.maxTime).toBe(tier === 2 || tier === 4)
+    }
+  })
+  it('put lookalikes on the table, and never anything twice', () => {
+    for (const tier of [1, 2, 3, 4] as const) {
+      const { p, steps } = packing(tier), items = p.items.map(i => i.item)
+      expect(items).toHaveLength(steps.length + BISTRO_TIER[tier].decoys)
+      expect(new Set(items).size).toBe(items.length)
+      const twins = new Set(steps.map(i => LOOKALIKE[i]).filter(i => i && !uses(p.dish, i)))
+      expect(items.filter(i => twins.has(i)).length).toBeGreaterThanOrEqual(Math.min(twins.size, BISTRO_TIER[tier].lookalikes))
+    }
+  })
+  it('swap ingredients by the clock at the third one and after each pick at the fourth', () => {
+    for (const tier of [1, 2, 3, 4] as const) {
+      const { s, steps } = packing(tier), before = slots(s)
+      run(s, PACE.swapEvery + 0.1)
+      expect(slots(s) !== before).toBe(tier === 3)
+      const later = slots(s)
+      take(s, steps[0])
+      expect(slots(s) !== later).toBe(tier === 4)
+    }
+  })
+  it('make the dish dearer, but not after peeking', () => {
+    for (const peek of [false, true]) for (const tier of [1, 2, 3, 4] as const) {
+      const { s, p, steps } = packing(tier)
+      if (peek) s.peek()
+      expect(p.peeked).toBe(peek && tier > 2)
+      for (const i of steps) take(s, i)
+      const made = [s.board, ...s.oven].find(Boolean)!
+      expect(made.price).toBe(Math.round(DISHES[p.dish].price * (p.peeked ? 1 : BISTRO_TIER[tier].pay)))
+    }
+  })
+  it('open one after another, and the save learns of it only at the end of the shift', () => {
+    const save = ample('start'), s = new BistroShift(save, seeded(3))
+    run(s, 1.2)
+    const { dish } = s.parties[0].wishes[0]
+    expect(chooseDishTier(save, dish, 2)).toBe(false)
+    s.stars[dish].progress = 3
+    pack(s, s.parties[0].wishes[0].id)
+    expect(s.tierUps).toEqual([{ dish, tier: 2 }])
+    expect(save.stars[dish]).toEqual(newMastery())
+    s.timeLeft = 0
+    s.tick(0)
+    expect(save.stars[dish]).toEqual({ tier: 1, unlocked: 2, progress: 0 })
+    expect([chooseDishTier(save, dish, 3), chooseDishTier(save, dish, 2), chooseDishTier(save, 'pear', 1)]).toEqual([false, true, false])
+  })
+})
+
 describe('ingredients', () => {
   /** A shift with one table waiting and nothing in stock. */
   function empty(coins: number) {
@@ -173,7 +240,7 @@ describe('ingredients', () => {
     const { save, s, wish } = empty(100)
     s.want(wish)
     expect(s.packing).toMatchObject({ missing: DISHES.salmon.steps, items: [] })
-    s.oven[0] = { id: 999, dish: 'vegetables', wish: null, baked: 0 }
+    s.oven[0] = { id: 999, dish: 'vegetables', wish: null, baked: 0, price: 32 }
     run(s, 20)
     expect(s.packing).not.toBeNull()
     s.takeOut(0)
@@ -237,14 +304,14 @@ describe('the break', () => {
   })
 })
 
-it.each([['beginner', 1.4], ['practised player', 0.8]] as const)('paces 25 shifts of a %s from the first table to the grown bistro', (name, delay) => {
+it.each([['beginner', 1.4, 2], ['practised player', 0.8, 4]] as const)('paces 25 shifts of a %s from the first table to the grown bistro', (name, delay, most) => {
   const b = newBistro(), log: string[] = []
   let grown = 0, first = 0, gifts = 0
   for (let n = 1; n <= 25; n++) {
     if (restock(b)) gifts++
     expect(canOpenBistro(b)).toBe(true)
     const st = playIn(b, delay, n * 97)
-    const bought = spend(b)
+    const bought = spend(b, most)
     if (bought.length && !first) first = n
     if (!grown && isGrown(b)) grown = n
     log.push(`${n}: guests ${st.guests} lost ${st.lost} earned ${st.earned} emergency ${st.emergency} idle ${st.idle.toFixed(2)} coins ${b.coins} ${bought}`)

@@ -1,5 +1,5 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
-import { COOKS, MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
+import { COOKS, MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
 import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
 import { DUO, SOLO } from '../game/movement'
 import { t } from '../i18n'
@@ -12,6 +12,7 @@ import { gramophoneButton, gramophoneCard, gramophoneSwitch } from './gramophone
 import { money } from './money'
 import { nameOf } from './names'
 import { openSettings, settingsButton } from './settings'
+import { starButtons } from './stars'
 import { streetButton } from './street'
 import { sound, unlock } from './sound'
 
@@ -275,20 +276,13 @@ export class BreakView {
   private recipe(r: RecipeId, poor: (n: number) => string): string {
     const s = this.save, p = s.recipes[r], tier = this.source.tier(r)
     const name = `<b class="name">${t.recipe[r]}</b>`
-    const stars = TIERS.map(k => {
-      const open = k <= p.unlocked
-      return `<button class="star ${k === tier ? 'chosen' : ''}" data-do="tier" data-recipe="${r}" data-tier="${k}"
-        title="${t.tier[k]}: ${t.tierInfo[k]}" aria-label="${t.tier[k]}" ${open ? '' : 'disabled'}>${k}★</button>`
-    }).join('')
-    const left = TIER[p.unlocked].toNext - p.progress
     const cost = portionCost(r) * PACK
     return `<div class="recipe">
       <div class="dish">${img(dishArt(r))}${s.cooks.indexOf(r) < 0 ? '' : `<u title="${t.cooks.busy(t.cooks.names[s.cooks.indexOf(r)])}">${img(cookArt(s.cooks.indexOf(r)))}</u>`}</div>
       <div>
         <div class="line">${name}<span class="price">${money(Math.round(RECIPES[r].price * TIER[tier].pay))}</span>
           <button data-do="menu" data-recipe="${r}">${t.break.takeOff}</button></div>
-        <div class="line stars">${stars}<small>${p.unlocked < 4 ? t.break.toNext(left) : ''}</small></div>
-        <div class="tier-info"><b>${t.tier[tier]}</b>: ${t.tierInfo[tier]}</div>
+        ${starButtons(p, `data-recipe="${r}"`, { tier })}
         <div class="line"><small>${t.break.portions(portions(this.save, r))}</small>
           <button data-do="portions" data-recipe="${r}" ${poor(cost)}>${t.break.addPortions(PACK, money(cost))}</button></div>
       </div></div>`

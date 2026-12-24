@@ -1,6 +1,6 @@
 /** The break in the sushi bar: learn rolls, buy ingredients and let the place grow. */
 import { PACK } from '../game/break'
-import type { RecordId } from '../game/content'
+import type { RecordId, Tier } from '../game/content'
 import { buyRecord, chooseRecord, type Save, type Sushi } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -11,10 +11,11 @@ import { openHow } from '../ui/howTo'
 import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
+import { starButtons } from '../ui/stars'
 import { streetButton } from '../ui/street'
 import { barArt, catArt, coverArt, knifeArt, plateArt, ROLL, rollArt, sushiItemArt } from './art'
 import { beltPoint, KINDS, PACE, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, type Kind, type SushiStockId, type SushiUpgradeId } from './content'
-import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, learnKind, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from './save'
+import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, chooseRollTier, learnKind, platePrice, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from './save'
 
 export class SushiBreakView {
   readonly root = el('break sushi-break')
@@ -83,9 +84,10 @@ export class SushiBreakView {
         ok = learnKind(s, kind)
         if (ok) this.notice = t.sushi.learned(t.sushi.kind[kind])
         break
+      case 'tier': ok = chooseRollTier(s, kind, Number(d.tier) as Tier); break
       case 'upgrade': ok = buySushiUpgrade(s, d.upgrade as SushiUpgradeId); break
     }
-    if (ok) { d.do === 'play' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
+    if (ok) { d.do === 'play' || d.do === 'tier' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
     this.render()
   }
 
@@ -115,13 +117,16 @@ export class SushiBreakView {
   }
 
   private kind(k: Kind, poor: (n: number) => string): string {
-    const s = this.save, { price, cost } = ROLLS[k], known = s.kinds.includes(k), pack = rollCost(k) * PACK
-    return `<div class="recipe ${known ? '' : 'locked'}"><div class="dish">${img(plateArt(k))}</div><div>
+    const s = this.save, { price, cost } = ROLLS[k], pack = rollCost(k) * PACK
+    const needs = `<div class="needs">${rollNeeds(k).map(i => `<span title="${t.sushi.item[i]}">${img(sushiItemArt(i))}</span>`).join('')}</div>`
+    if (s.kinds.includes(k)) return `<div class="recipe"><div class="dish">${img(plateArt(k))}${needs}</div><div>
+      <div class="line"><b class="name">${t.sushi.kind[k]}</b><span class="price">${t.sushi.perPlate(money(platePrice(k, s.stars[k].tier)))}</span><small>${t.sushi.pace[k]}</small></div>
+      ${starButtons(s.stars[k], `data-kind="${k}"`, { names: t.sushi.tier, infos: t.sushi.tierInfo, toNext: t.sushi.toNext })}
+      <div class="line"><small>${t.sushi.stockFor(rollsLeft(s.stock, k))}</small><button data-do="rolls" data-kind="${k}" ${poor(pack)}>${t.sushi.addRolls(PACK, money(pack))}</button></div></div></div>`
+    return `<div class="recipe locked"><div class="dish">${img(plateArt(k))}</div><div>
       <div class="line"><b class="name">${t.sushi.kind[k]}</b><span class="price">${t.sushi.perPlate(money(price))}</span></div>
-      <div class="line"><small>${t.sushi.pace[k]}</small><div class="needs">${rollNeeds(k).map(i => `<span title="${t.sushi.item[i]}">${img(sushiItemArt(i))}</span>`).join('')}</div></div>
-      <div class="line">${known
-        ? `<small>${t.sushi.stockFor(rollsLeft(s.stock, k))}</small><button data-do="rolls" data-kind="${k}" ${poor(pack)}>${t.sushi.addRolls(PACK, money(pack))}</button>`
-        : `<i></i><button class="learn" data-do="learn" data-kind="${k}" ${poor(cost)}>${t.break.learn} ${money(cost)}</button>`}</div></div></div>`
+      <div class="line"><small>${t.sushi.pace[k]}</small>${needs}</div>
+      <div class="line"><i></i><button class="learn" data-do="learn" data-kind="${k}" ${poor(cost)}>${t.break.learn} ${money(cost)}</button></div></div></div>`
   }
   /** The bar just as it will look in the next shift, with something on the belt. */
   private picture() {

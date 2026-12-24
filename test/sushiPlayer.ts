@@ -69,7 +69,7 @@ export function play(s: SushiShift, { aim, glance, think }: Habits, rng: () => n
     }
     busy++
     const left = r.marks.filter(m => m.cut === null).sort((a, b) => a.at - b.at)
-    const at = r.way > 0 ? left[0].at : left[left.length - 1].at, past = (r.knife - at) * r.way * ROLLS[r.kind].sweep
+    const at = r.way > 0 ? left[0].at : left[left.length - 1].at, past = (r.knife - at) * r.way * r.sweep
     if (past < off || r.pause > 0) continue
     s.cut()
     off = normal() * aim

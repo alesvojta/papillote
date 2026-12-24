@@ -1,21 +1,16 @@
 import {
-  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, TIER, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, UPGRADE_IDS, UPGRADES,
   type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
+import { choose, newMastery, practise, readMastery, type Mastery } from './mastery'
 import { DISH_IDS } from '../bistro/content'
 import { newBistro, readBistro, type BistroSave } from '../bistro/save'
 import { newSushi, readSushi, type SushiSave } from '../sushi/save'
 
-export interface RecipeProgress {
+export interface RecipeProgress extends Mastery {
   owned: boolean
   onMenu: boolean
-  /** Tier chosen for the next shift. */
-  tier: Tier
-  /** Highest unlocked tier. */
-  unlocked: Tier
-  /** Dishes cooked at the highest unlocked tier. */
-  progress: number
 }
 /** How the player character looks: an index into each list of options. */
 export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number }
@@ -64,7 +59,7 @@ export function newSave(): Save {
     version: 3, name: '', look: { skin: 0, hair: 0, cut: 0, scarf: 0, shirt: 0 }, coins: 30, shifts: 0, stock,
     recipes: Object.fromEntries(RECIPE_IDS.map(r => {
       const owned = RECIPES[r].cost === 0
-      return [r, { owned, onMenu: owned, tier: 1, unlocked: 1, progress: 0 }]
+      return [r, { owned, onMenu: owned, ...newMastery() }]
     })) as Save['recipes'],
     upgrades: { boots: 0, tray: 0, clock: 0, stools: 0, seat: 0 },
     // One of each to try out.
@@ -200,9 +195,7 @@ export function toggleMenu(s: Save, r: RecipeId): boolean {
 }
 export function chooseTier(s: Save, r: RecipeId, tier: Tier): boolean {
   const p = s.recipes[r]
-  if (!p.owned || tier > p.unlocked) return false
-  p.tier = tier
-  return true
+  return p.owned && choose(p, tier)
 }
 
 /** Pays for the house from the burger bar's purse and takes the player there. */
@@ -225,14 +218,7 @@ export function goTo(s: Save, venue: Venue): boolean {
 }
 
 /** Counts a cooked dish toward the next star. Returns true when a tier unlocks. */
-export function addMastery(s: Save, r: RecipeId, tier: Tier): boolean {
-  const p = s.recipes[r]
-  if (tier !== p.unlocked || p.unlocked === 4) return false
-  if (++p.progress < TIER[tier].toNext) return false
-  p.unlocked = (p.unlocked + 1) as Tier
-  p.progress = 0
-  return true
-}
+export const addMastery = (s: Save, r: RecipeId, tier: Tier): boolean => practise(s.recipes[r], tier)
 
 /** The game never ends in bankruptcy: tops coins up to a handful of burgers. Returns the gift. */
 export function rescue(s: Save): number {
@@ -282,9 +268,7 @@ export function parseSave(json: string | null): Save | null {
       p.owned = p.owned || q.owned === true
       p.onMenu = false
       p.onMenu = p.owned && q.onMenu === true && !menuFull(s)
-      p.unlocked = int(q.unlocked, 1, 4, 1) as Tier
-      p.tier = int(q.tier, 1, p.unlocked, 1) as Tier
-      p.progress = int(q.progress, 0)
+      Object.assign(p, readMastery(q))
     }
     if (Array.isArray(raw.cooks)) {
       for (const r of raw.cooks.slice(0, COOKS.prices.length)) s.cooks.push(RECIPE_IDS.includes(r) && s.recipes[r as RecipeId].owned && !s.cooks.includes(r) ? r : null)

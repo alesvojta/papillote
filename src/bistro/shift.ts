@@ -1,9 +1,11 @@
 /** One shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
+import type { Tier } from '../game/content'
+import { practise } from '../game/mastery'
 import { walk, type Point } from '../game/movement'
 import { wasteFine } from '../game/save'
 import { fading } from '../game/shift'
-import { DECOYS, DISHES, PACE, uses, type BistroItem, type BistroStockId, type DishId, type Setup } from './content'
-import { dishCost, emergencyCost, setupOf, type BistroSave } from './save'
+import { BISTRO_TIER, DECOYS, DISHES, LOOKALIKE, PACE, uses, type BistroItem, type BistroStockId, type DishId, type Setup } from './content'
+import { dishCost, dishPrice, emergencyCost, setupOf, type BistroSave } from './save'
 
 /** One dish somebody ordered. */
 export interface Wish { id: number; dish: DishId; served: boolean }
@@ -19,10 +21,16 @@ export interface Party {
   bill: number
 }
 /** A dish from packing to the table. `wish` is null when nobody waits for it any more. */
-export interface Parcel { id: number; dish: DishId; wish: number | null; baked: number }
+export interface Parcel { id: number; dish: DishId; wish: number | null; baked: number; /** What the guest pays unless it dries out. */ price: number }
 export interface Packing {
-  id: number; wish: number; dish: DishId; time: number; maxTime: number
+  id: number; wish: number; dish: DishId; tier: Tier; time: number; maxTime: number
   items: { id: number; item: BistroItem; slot: number; picked: boolean }[]
+  /** What is in the paper, in the order of picking. */
+  picked: BistroItem[]
+  /** Seconds until two ingredients swap places, at the tier where that goes by the clock. */
+  swapIn: number
+  /** The hidden recipe was shown, and for how much longer it will be. */
+  peeked: boolean; peekLeft: number
   /** Ingredients that ran out. Until they are bought, nothing is laid out and the time stands still. */
   missing: BistroStockId[]
 }
@@ -34,6 +42,8 @@ export type BistroEvent =
   | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'bought' | 'end' }
   | { type: 'served'; party: Party; gold: boolean; whole: boolean }
   | { type: 'paid'; party: Party; sum: number }
+  | { type: 'swap' }
+  | { type: 'tierUp'; dish: DishId; tier: Tier }
   | { type: 'refused'; why: Refusal }
 
 export const doneness = (p: Parcel): Doneness =>
@@ -57,6 +67,9 @@ export class BistroShift {
   /** Earned and spent so far. The save gets everything only when the shift ends, so an unfinished one changes nothing. */
   coins = 0
   readonly stock: BistroSave['stock']
+  /** Dishes practised so far; like the coins, the save gets them at the end. */
+  readonly stars: BistroSave['stars']
+  readonly tierUps: { dish: DishId; tier: Tier }[] = []
   parties: Party[] = []
   packing: Packing | null = null
   /** Dishes to pack next, in the order they were clicked. */
@@ -79,6 +92,7 @@ export class BistroShift {
   constructor(private save: BistroSave, private rng: () => number = Math.random) {
     this.setup = setupOf(save)
     this.stock = { ...save.stock }
+    this.stars = structuredClone(save.stars)
     this.before = save.coins
     this.oven = Array(this.setup.oven).fill(null)
     this.pass = Array(this.setup.pass).fill(null)
@@ -121,19 +135,42 @@ export class BistroShift {
   pick(id: number): boolean {
     const p = this.packing, it = p?.items.find(i => i.id === id)
     if (!p || !it || it.picked) return false
-    if (!uses(p.dish, it.item)) {
+    const { steps } = DISHES[p.dish], rule = BISTRO_TIER[p.tier]
+    if (rule.ordered ? steps[p.picked.length] !== it.item : !uses(p.dish, it.item)) {
       p.time -= PACE.mistakeSeconds
       this.events.push({ type: 'mistake' })
       return false
     }
     it.picked = true
+    p.picked.push(it.item)
     this.events.push({ type: 'pick' })
-    if (p.items.filter(i => i.picked).length === DISHES[p.dish].steps.length) {
-      this.board = { id: ++this.ids, dish: p.dish, wish: p.wish, baked: 0 }
-      this.packing = null
-      this.toOven()
-    }
+    if (p.picked.length === steps.length) this.wrapUp(p)
+    else if (rule.swaps === 'pick') this.swapItems(p)
     return true
+  }
+  private wrapUp(p: Packing) {
+    this.board = { id: ++this.ids, dish: p.dish, wish: p.wish, baked: 0, price: dishPrice(p.dish, p.peeked ? 1 : p.tier) }
+    this.packing = null
+    if (!p.peeked && practise(this.stars[p.dish], p.tier)) {
+      const up = { dish: p.dish, tier: this.stars[p.dish].unlocked }
+      this.tierUps.push(up)
+      this.events.push({ type: 'tierUp', ...up })
+    }
+    this.toOven()
+  }
+  /** Shows the hidden recipe for a moment; the dish then pays as with one star and does not count toward the next. */
+  peek() {
+    const p = this.packing
+    if (!p || p.missing.length || BISTRO_TIER[p.tier].hint) return
+    p.peeked = true
+    p.peekLeft = PACE.peekSeconds
+  }
+  /** Any two may move, needed or not, so the swap never gives the hidden recipe away. */
+  private swapItems(p: Packing) {
+    const [a, b] = this.shuffle(p.items.filter(i => !i.picked))
+    if (!a || !b) return
+    ;[a.slot, b.slot] = [b.slot, a.slot]
+    this.events.push({ type: 'swap' })
   }
   /** Closing the page of a dish that cannot be packed keeps the rest of the plan. */
   stopPacking() {
@@ -286,9 +323,15 @@ export class BistroShift {
   }
 
   private tickPacking(dt: number) {
-    if (!this.packing || this.packing.missing.length) return
-    this.packing.time -= dt
-    if (this.packing.time > 0) return
+    const p = this.packing
+    if (!p || p.missing.length) return
+    p.time -= dt
+    p.peekLeft = Math.max(0, p.peekLeft - dt)
+    if (p.time > 0) {
+      if (BISTRO_TIER[p.tier].swaps !== 'timer' || (p.swapIn -= dt) > 0) return
+      p.swapIn = PACE.swapEvery
+      return this.swapItems(p)
+    }
     this.packing = null
     this.stats.ruined++
     this.events.push({ type: 'packFailed' })
@@ -299,17 +342,23 @@ export class BistroShift {
     const wish = this.queue.shift()!
     const dish = this.partyOf(wish)!.wishes.find(w => w.id === wish)!.dish
     const missing = DISHES[dish].steps.filter(i => this.stock[i] < 1)
-    if (missing.length) this.packing = { id: ++this.ids, wish, dish, time: 1, maxTime: 1, items: [], missing }
+    if (missing.length) this.packing = { ...this.page(wish, dish), missing }
     else this.layOut(wish, dish)
   }
+  /** A dish just opened, with nothing on the table yet. */
+  private page(wish: number, dish: DishId): Packing {
+    return { id: ++this.ids, wish, dish, tier: this.save.stars[dish].tier, time: 1, maxTime: 1, items: [], picked: [], swapIn: PACE.swapEvery, peeked: false, peekLeft: 0, missing: [] }
+  }
   private layOut(wish: number, dish: DishId) {
-    const { steps } = DISHES[dish]
+    const { steps } = DISHES[dish], { decoys, lookalikes } = BISTRO_TIER[this.save.stars[dish].tier]
     for (const i of steps) this.stock[i]--
     const time = PACE.packBase + PACE.packPerStep * steps.length
     const slots = this.shuffle(Array.from({ length: 15 }, (_, i) => i))
-    const items = [...steps, ...this.shuffle(DECOYS.filter(d => !uses(dish, d))).slice(0, PACE.decoys)]
+    const twins = this.shuffle([...new Set(steps.map(i => LOOKALIKE[i]))].filter((i): i is BistroItem => !!i && !uses(dish, i))).slice(0, lookalikes)
+    const others = this.shuffle(DECOYS.filter(d => !uses(dish, d) && !twins.includes(d))).slice(0, decoys - twins.length)
+    const items = [...steps, ...twins, ...others]
       .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false }))
-    this.packing = { id: ++this.ids, wish, dish, time, maxTime: time, items: this.shuffle(items), missing: [] }
+    this.packing = { ...this.page(wish, dish), time, maxTime: time, items: this.shuffle(items) }
   }
   /** Ends packing early; the ingredients return to the stock. */
   private putBack() {
@@ -365,7 +414,7 @@ export class BistroShift {
     for (const x of mine) {
       const dry = doneness(x) === 'dry'
       if (dry) this.stats.dry++
-      sum += Math.round(DISHES[x.dish].price * (dry ? PACE.dryPay : 1))
+      sum += Math.round(x.price * (dry ? PACE.dryPay : 1))
     }
     const extra = whole ? Math.round(sum * goldBonus(party)) : 0, gold = extra > 0
     party.bill += sum + extra
@@ -402,6 +451,7 @@ export class BistroShift {
     this.stats.waste = wasteFine(this.purse, fined)
     this.save.coins = this.purse
     this.save.stock = this.stock
+    this.save.stars = this.stars
     this.save.shifts++
     this.events.push({ type: 'end' })
   }

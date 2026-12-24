@@ -1,4 +1,6 @@
 /** Everything tunable in the sushi bar Kolem dokola, the third venue. */
+import type { Tier } from '../game/content'
+
 export type Kind = 'cucumber' | 'salmon' | 'avocado' | 'shrimp' | 'tuna'
 
 /**
@@ -15,6 +17,17 @@ export const ROLLS: Record<Kind, { price: number; sweep: number; cost: number }>
 }
 export const KINDS = Object.keys(ROLLS) as Kind[]
 export const FIRST_KINDS = KINDS.filter(k => ROLLS[k].cost === 0)
+
+/**
+ * The stars of a roll. `speed` = how many times faster the knife goes, which also gets the roll done sooner, so the pay grows less
+ * than elsewhere. `uneven` = the marks lie anywhere on the roll instead of nearly the same distance apart.
+ */
+export const ROLL_TIER: Record<Tier, { pay: number; speed: number; uneven: boolean }> = {
+  1: { pay: 1, speed: 1, uneven: false },
+  2: { pay: 1.1, speed: 1, uneven: true },
+  3: { pay: 1.15, speed: 1.3, uneven: false },
+  4: { pay: 1.25, speed: 1.5, uneven: true },
+}
 
 /** Every roll needs rice, seaweed and its own filling. The sushi bar has its own stock. */
 export type SushiStockId = 'rice' | 'nori' | Kind
@@ -61,8 +74,11 @@ export const PACE = {
   cuts: 3,
   /** How far a mark may stray from an even spacing. */
   stray: 0.07,
+  /** Uneven marks keep this far from each other, so that even the fastest knife can cut them all in one go, and from the ends of the roll. */
+  apart: 0.14, margin: 0.1,
   /** A second tap this soon after a cut is a slip of the finger. */
   cutPause: 0.2,
+  /** Share of the price with one star, whatever the roll's tier. */
   crookedPay: 0.6,
   /** Seconds between two guests, when a seat is free. */
   gap: 3,

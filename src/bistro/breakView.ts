@@ -1,6 +1,6 @@
 /** The break in the bistro: learn dishes, buy ingredients and let the place grow. */
 import { PACK } from '../game/break'
-import type { RecordId } from '../game/content'
+import type { RecordId, Tier } from '../game/content'
 import { buyRecord, chooseRecord, type Bistro, type Save } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -11,10 +11,11 @@ import { openHow } from '../ui/howTo'
 import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
+import { starButtons } from '../ui/stars'
 import { streetButton } from '../ui/street'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, roomArt } from './art'
 import { BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, BISTRO_UPGRADE_IDS, BISTRO_UPGRADES, DESSERT, DISH_IDS, DISHES, uses, type BistroStockId, type BistroUpgradeId, type DishId } from './content'
-import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, buyItem, canOpenBistro, dishCost, dishPortions, learnDish, rescueBistro, setupOf } from './save'
+import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, buyItem, canOpenBistro, chooseDishTier, dishCost, dishPortions, dishPrice, learnDish, rescueBistro, setupOf } from './save'
 import { HOME, TABLE_X } from './shift'
 
 export class BistroBreakView {
@@ -79,9 +80,10 @@ export class BistroBreakView {
         ok = learnDish(b, dish)
         if (ok) this.notice = t.bistro.learned(t.bistro.dish[dish])
         break
+      case 'tier': ok = chooseDishTier(b, dish, Number(d.tier) as Tier); break
       case 'upgrade': ok = buyBistroUpgrade(b, d.upgrade as BistroUpgradeId); break
     }
-    if (ok) { d.do === 'play' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
+    if (ok) { d.do === 'play' || d.do === 'tier' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
     this.render()
   }
 
@@ -113,15 +115,18 @@ export class BistroBreakView {
   }
 
   private dish(d: DishId, poor: (n: number) => string): string {
-    const b = this.save, { price, bake, cost } = DISHES[d], known = b.recipes.includes(d), pack = dishCost(d) * PACK
-    return `<div class="recipe ${known ? '' : 'locked'}"><div class="dish">${img(bistroDishArt(d))}</div><div>
+    const b = this.save, { price, bake, cost } = DISHES[d], pack = dishCost(d) * PACK
+    if (b.recipes.includes(d)) return `<div class="recipe"><div class="dish">${img(bistroDishArt(d))}${this.needs(d)}</div><div>
+      <div class="line"><b class="name">${t.bistro.dish[d]}</b><span class="price">${money(dishPrice(d, b.stars[d].tier))}</span><small>${t.bistro.bake(bake)}</small></div>
+      ${starButtons(b.stars[d], `data-dish="${d}"`)}
+      <div class="line"><small>${t.break.portions(dishPortions(b.stock, d))}</small><button data-do="portions" data-dish="${d}" ${poor(pack)}>${t.break.addPortions(PACK, money(pack))}</button></div></div></div>`
+    return `<div class="recipe locked"><div class="dish">${img(bistroDishArt(d))}</div><div>
       <div class="line"><b class="name">${t.bistro.dish[d]}</b><span class="price">${money(price)}</span></div>
       <small>${t.bistro.bake(bake)}${d === DESSERT ? `, ${t.bistro.dessert}` : ''}</small>
-      <div class="needs">${DISHES[d].steps.map(i => `<span title="${t.bistro.item[i]}">${img(bistroItemArt(i))}</span>`).join('')}</div>
-      <div class="line">${known
-        ? `<small>${t.break.portions(dishPortions(b.stock, d))}</small><button data-do="portions" data-dish="${d}" ${poor(pack)}>${t.break.addPortions(PACK, money(pack))}</button>`
-        : `<i></i><button class="learn" data-do="learn" data-dish="${d}" ${poor(cost)}>${t.break.learn} ${money(cost)}</button>`}</div></div></div>`
+      ${this.needs(d)}
+      <div class="line"><i></i><button class="learn" data-do="learn" data-dish="${d}" ${poor(cost)}>${t.break.learn} ${money(cost)}</button></div></div></div>`
   }
+  private needs(d: DishId) { return `<div class="needs">${DISHES[d].steps.map(i => `<span title="${t.bistro.item[i]}">${img(bistroItemArt(i))}</span>`).join('')}</div>` }
   /** The dining room and the kitchen just as they will look in the next shift. */
   private picture() {
     const setup = setupOf(this.save)

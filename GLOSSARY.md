@@ -141,5 +141,5 @@ Figurka v kuchyni, kterou hráč kliknutím posílá ke stolu, k talířům a k 
 _Avoid_: Kuchař (to je najatý pomocník), avatar
 
 **Obtížnost receptu** (Tier):
-Jeden ze čtyř způsobů, jak recept vařit: Učeň, Podle postupu, Zpaměti, Mistr. Odemykají se vařením a hráč si je volí před směnou.
+Jeden ze čtyř způsobů, jak recept vařit: Učeň, Podle postupu, Zpaměti, Mistr. Odemykají se vařením a hráč si je volí před směnou. V sushi baru se týká krájení rolky a jmenuje se Učeň, Od oka, Rychlá ruka, Mistr.
 _Avoid_: Level, úroveň

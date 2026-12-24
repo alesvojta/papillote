@@ -24,7 +24,7 @@ The version is in `package.json` and the settings show it. A new venue raises th
 
 ## Stars of a dish
 
-In the burger bar every dish can be cooked at one of four levels, shown as stars; the code calls them tiers. The player picks the level during the break. The bistro and the sushi bar have no stars. The numbers are in `TIER` and `PACE` in `src/game/content.ts`, the rules in `src/game/shift.ts`.
+In the burger bar every dish can be cooked at one of four levels, shown as stars; the code calls them tiers. The player picks the level during the break. The numbers are in `TIER` and `PACE` in `src/game/content.ts`, the rules in `src/game/shift.ts`. The bistro and the sushi bar have stars of their own, described below; unlocking them is shared by all venues in `src/game/mastery.ts`, and so are the buttons in `src/ui/stars.ts`.
 
 | | 1★ Apprentice | 2★ By the Book | 3★ By Heart | 4★ Master |
 |---|---|---|---|---|
@@ -45,6 +45,30 @@ In the burger bar every dish can be cooked at one of four levels, shown as stars
 - **The same at every level:** the time to cook and the ingredients used up.
 - **Hired cooks** always get the 1× price and earn no stars.
 - **In the game for two** the unlocked stars are shared, but each player picks their own level.
+
+### In the bistro
+
+Packing a dish follows the same four levels, with these differences (`BISTRO_TIER` and `PACE` in `src/bistro/content.ts`):
+
+- **Pay** is 1×, 1.15×, 1.3× and 1.5×. There is no extra pay for a perfect dish.
+- **Extra ingredients** are 5, 5, 6 and 7.
+
+### In the sushi bar
+
+There is no recipe to remember, so the stars change the cutting (`ROLL_TIER` in `src/sushi/content.ts`):
+
+| | 1★ Apprentice | 2★ By Eye | 3★ Quick Hand | 4★ Master |
+|---|---|---|---|---|
+| Marks | almost even | anywhere | almost even | anywhere |
+| Knife | 1× | 1× | 1.3× faster | 1.5× faster |
+| Pay for a precise plate | 1× | 1.1× | 1.15× | 1.25× |
+
+- **A crooked plate** always pays 60% of the 1★ price, so a level too hard for the player brings little.
+- **The pay grows slowly** because a faster knife also gets more rolls done.
+- **Unlocking** counts only rolls with all three cuts precise.
+- **Marks** always keep far enough from each other to be cut in one pass (`apart` in `PACE`).
+
+In both venues the stars earned during a shift are saved when it ends, like the coins.
 
 ## The relay for two players
 

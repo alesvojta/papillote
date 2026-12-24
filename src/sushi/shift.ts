@@ -1,9 +1,11 @@
 /** One shift in the sushi bar, without any drawing. The view sends commands, calls `tick` and drains events. */
+import type { Tier } from '../game/content'
+import { practise } from '../game/mastery'
 import { wasteFine } from '../game/save'
-import { emergencyCost, missingFor, rollCost, setupOf, type SushiSave } from './save'
-import { DROP, PACE, rollNeeds, ROLLS, SEATS, type Kind, type Setup } from './content'
+import { emergencyCost, missingFor, platePrice, rollCost, setupOf, type SushiSave } from './save'
+import { DROP, PACE, ROLL_TIER, rollNeeds, ROLLS, SEATS, type Kind, type Setup } from './content'
 
-export interface Plate { id: number; kind: Kind; crooked: boolean; /** Laps travelled. */ age: number; /** On its last lap, which always leads past every guest. */ last: boolean }
+export interface Plate { id: number; kind: Kind; crooked: boolean; /** What a guest pays for it. */ price: number; /** Laps travelled. */ age: number; /** On its last lap, which always leads past every guest. */ last: boolean }
 export interface Guest {
   id: number; seat: number; face: number
   /** Everything they will want, in order; the first one not on the stack is the craving. */
@@ -14,7 +16,9 @@ export interface Guest {
   patience: number
 }
 export interface Roll {
-  id: number; kind: Kind
+  id: number; kind: Kind; tier: Tier
+  /** Seconds the knife takes to cross it. */
+  sweep: number
   marks: { at: number; cut: number | null; precise: boolean }[]
   /** The knife above the roll, 0 to 1, and which way it goes. */
   knife: number; way: 1 | -1
@@ -25,6 +29,7 @@ export type SushiEvent =
   | { type: 'arrived' | 'lost' | 'took'; guest: Guest }
   | { type: 'paid'; guest: Guest; sum: number; bonus: number }
   | { type: 'cut'; precise: boolean }
+  | { type: 'tierUp'; kind: Kind; tier: Tier }
   | { type: 'rolled' | 'landed' | 'spoiled' | 'full' | 'bought' | 'noMoney' | 'end' }
 
 export class SushiShift {
@@ -34,6 +39,9 @@ export class SushiShift {
   coins = 0
   readonly setup: Setup
   readonly stock: SushiSave['stock']
+  /** Rolls practised so far; like the coins, the save gets them at the end. */
+  readonly stars: SushiSave['stars']
+  readonly tierUps: { kind: Kind; tier: Tier }[] = []
   guests: Guest[] = []
   roll: Roll | null = null
   /** The roll to cut next, chosen ahead. */
@@ -56,6 +64,7 @@ export class SushiShift {
   constructor(private save: SushiSave, private rng: () => number = Math.random) {
     this.setup = setupOf(save)
     this.stock = { ...save.stock }
+    this.stars = structuredClone(save.stars)
     this.before = save.coins
     this.belt = Array(PACE.places).fill(null)
   }
@@ -104,9 +113,16 @@ export class SushiShift {
     r.pause = PACE.cutPause
     this.events.push({ type: 'cut', precise: mark.precise })
     if (r.marks.some(m => m.cut === null)) return
-    // Each bad cut spoils the look of one plate; the last piece is always fine.
-    this.waiting = [...r.marks.map(m => !m.precise), false].map(crooked => ({ id: ++this.ids, kind: r.kind, crooked, age: 0, last: false }))
+    // Each bad cut spoils the look of one plate; the last piece is always fine. Stars add nothing to a crooked one.
+    const price = platePrice(r.kind, r.tier), cheap = Math.round(ROLLS[r.kind].price * PACE.crookedPay)
+    this.waiting = [...r.marks.map(m => !m.precise), false]
+      .map(crooked => ({ id: ++this.ids, kind: r.kind, crooked, price: crooked ? cheap : price, age: 0, last: false }))
     this.stats.crooked += this.waiting.filter(p => p.crooked).length
+    if (r.marks.every(m => m.precise) && practise(this.stars[r.kind], r.tier)) {
+      const up = { kind: r.kind, tier: this.stars[r.kind].unlocked }
+      this.tierUps.push(up)
+      this.events.push({ type: 'tierUp', ...up })
+    }
     this.roll = null
     this.load()
     if (this.waiting.length) this.events.push({ type: 'full' })
@@ -129,7 +145,7 @@ export class SushiShift {
     const r = this.roll
     if (!r) return
     r.pause = Math.max(0, r.pause - dt)
-    r.knife += r.way * dt / ROLLS[r.kind].sweep
+    r.knife += r.way * dt / r.sweep
     if (r.knife > 1) { r.knife = 2 - r.knife; r.way = -1 } else if (r.knife < 0) { r.knife = -r.knife; r.way = 1 }
   }
   private tickBelt(dt: number) {
@@ -196,7 +212,7 @@ export class SushiShift {
   private leave(g: Guest) {
     this.guests = this.guests.filter(x => x !== g)
     if (!g.stack.length) return
-    const sum = g.stack.reduce((n, p) => n + Math.round(ROLLS[p.kind].price * (p.crooked ? PACE.crookedPay : 1)), 0)
+    const sum = g.stack.reduce((n, p) => n + p.price, 0)
     const whole = g.stack.length === g.wants.length, bonus = whole ? Math.round(sum * this.setup.stackBonus * g.stack.length) : 0
     this.stats.plates += g.stack.length
     this.stats.guests++
@@ -215,10 +231,17 @@ export class SushiShift {
     if (this.roll || this.waiting.length || !this.next || this.over) return
     // Only now, because a plan can still be cancelled. Only one roll is planned at a time, so nothing can run out meanwhile.
     for (const i of rollNeeds(this.next)) this.stock[i]--
-    const marks = Array.from({ length: PACE.cuts }, (_, i) => ({ at: (i + 1) / (PACE.cuts + 1) + (this.rng() * 2 - 1) * PACE.stray, cut: null, precise: false }))
-    this.roll = { id: ++this.ids, kind: this.next, marks, knife: 0, way: 1, pause: PACE.cutPause }
+    const kind = this.next, { tier } = this.save.stars[kind], { speed, uneven } = ROLL_TIER[tier]
+    const marks = (uneven ? this.unevenMarks() : Array.from({ length: PACE.cuts }, (_, i) => (i + 1) / (PACE.cuts + 1) + (this.rng() * 2 - 1) * PACE.stray))
+      .map(at => ({ at, cut: null, precise: false }))
+    this.roll = { id: ++this.ids, kind, tier, sweep: ROLLS[kind].sweep / speed, marks, knife: 0, way: 1, pause: PACE.cutPause }
     this.next = null
     this.events.push({ type: 'rolled' })
+  }
+  /** Anywhere on the roll, just not too close together. */
+  private unevenMarks(): number[] {
+    const room = 1 - 2 * PACE.margin - (PACE.cuts - 1) * PACE.apart
+    return Array.from({ length: PACE.cuts }, () => this.rng() * room).sort((a, b) => a - b).map((x, i) => PACE.margin + x + i * PACE.apart)
   }
   /** Puts waiting plates on the free places closest to the board. */
   private load() {
@@ -246,6 +269,7 @@ export class SushiShift {
     this.next = null
     this.stats.waste = wasteFine(this.purse, [Math.round(this.wasted / (PACE.cuts + 1))])
     this.save.stock = this.stock
+    this.save.stars = this.stars
     this.save.coins = this.purse
     this.save.shifts++
     this.events.push({ type: 'end' })

@@ -7,10 +7,10 @@ import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt } from './art'
-import { DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
+import { BISTRO_TIER, DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
 import type { Look } from '../game/save'
 import { dishPortions, emergencyCost, type BistroSave } from './save'
-import { BistroShift, doneness, goldBonus, TABLE_X, type BistroEvent, type Parcel, type Party, type Place } from './shift'
+import { BistroShift, doneness, goldBonus, TABLE_X, type BistroEvent, type Packing, type Parcel, type Party, type Place } from './shift'
 
 const CHANNELS: Channel[] = ['music', 'effects']
 const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
@@ -122,6 +122,7 @@ export class BistroView {
       case 'any': s.wantAny(); this.goTo('board'); sound.tap(); break
       case 'pick': this.goTo('board'); if (!s.pick(Number(node.dataset.item))) this.shake(node); break
       case 'buy': s.buyMissing(); break
+      case 'peek': s.peek(); sound.page(); break
       case 'leave': s.stopPacking(); sound.page(); break
       case 'oven': s.takeOut(slot); this.goTo('oven'); break
       case 'plate': s.tapPlate(slot); this.goTo('pass'); break
@@ -170,6 +171,8 @@ export class BistroView {
       case 'lost': sound.orderLost(); this.float('✗', x(e.party), 'bad'); break
       case 'pick': sound.pick(this.shift.packing?.items.filter(i => i.picked).length ?? 5); break
       case 'mistake': sound.mistake(); break
+      case 'swap': break
+      case 'tierUp': sound.tierUp(); this.toast(`★ ${t.shift.tierUp(t.bistro.dish[e.dish], t.tier[e.tier])}`, 'good'); break
       case 'packFailed': sound.ruined(); this.toast(t.shift.ruined, 'bad'); break
       case 'inOven': sound.page(); break
       case 'done': sound.cooked(); break
@@ -267,9 +270,10 @@ export class BistroView {
       layer.classList.toggle('open', !!p)
       this.book = null
       if (p) {
-        const { steps } = DISHES[p.dish], table = this.shift.partyOf(p.wish)!.table + 1
-        const book = el('book', `<div class="page left"><h2>${t.bistro.dish[p.dish]}</h2><p class="rule">${t.bistro.table(table)}, ${t.bistro.bake(DISHES[p.dish].bake)}</p><div class="steps">${
-          steps.map(i => `<div class="step" data-step="${i}">${img(bistroItemArt(i))}<span>${t.bistro.item[i]}</span></div>`).join('')}</div></div>
+        const table = this.shift.partyOf(p.wish)!.table + 1, { ordered, hint } = BISTRO_TIER[p.tier]
+        const book = el('book', `<div class="page left"><h2>${t.bistro.dish[p.dish]}</h2><p class="rule">${t.bistro.table(table)}, ${t.bistro.bake(DISHES[p.dish].bake)}</p>
+          <p class="rule ${ordered ? 'strict' : ''}">${'★'.repeat(p.tier)} ${ordered ? t.shift.inOrder : t.shift.anyOrder}</p><div class="steps"></div>
+          ${hint || p.missing.length ? '' : `<button class="peek" data-do="peek">${t.shift.peek}<small>${t.shift.peekCost}</small></button>`}</div>
           <div class="page right">${p.missing.length ? this.missing(p.missing) : '<div class="items"></div><div class="bar time"><i></i></div>'}</div>
           <button class="round close" data-do="leave" aria-label="${t.gramophone.close}">✕</button>`)
         layer.append(book)
@@ -278,22 +282,31 @@ export class BistroView {
           node.dataset.do = 'pick'
           node.dataset.item = String(i.id)
           node.setAttribute('aria-label', t.bistro.item[i.item])
-          const wobble = (i.id * 47) % 24 - 12
-          place(node, 6 + (i.slot % 5) * 113 + wobble / 2, 14 + Math.floor(i.slot / 5) * 112 - wobble / 2, `rotate(${wobble}deg)`)
           return node
         }, (node, i) => {
+          const wobble = (i.id * 47) % 24 - 12
+          place(node, 6 + (i.slot % 5) * 113 + wobble / 2, 14 + Math.floor(i.slot / 5) * 112 - wobble / 2, `rotate(${wobble}deg)`)
           node.classList.toggle('picked', i.picked)
-          if (i.picked) book.querySelector(`[data-step="${i.item}"]`)?.classList.add('done')
         }) }
       }
     }
-    if (!p || !this.book?.items) return
+    if (!p || !this.book) return
+    this.html(layer.querySelector('.steps')!, this.steps(p))
+    if (!this.book.items) return
     this.book.items.sync(p.items)
     const left = Math.max(0, p.time / p.maxTime), bar = layer.querySelector<HTMLElement>('.time i')!
     bar.style.transform = `scaleX(${left})`
     bar.classList.toggle('low', left < 0.3)
   }
 
+  /** The recipe, or only what is already in the paper when it has to be known by heart. */
+  private steps(p: Packing): string {
+    const { hint, ordered } = BISTRO_TIER[p.tier], { steps } = DISHES[p.dish], open = hint || p.peekLeft > 0 || p.missing.length > 0
+    return steps.map((step, i) => {
+      const item = open ? step : p.picked[i], done = open ? p.picked.includes(step) : !!item
+      return `<div class="step ${done ? 'done' : ''}">${ordered ? `<b>${i + 1}.</b>` : ''}${item ? `${img(bistroItemArt(item))}<span>${t.bistro.item[item]}</span>` : '<span class="unknown">?</span>'}</div>`
+    }).join('')
+  }
   private missing(items: BistroStockId[]): string {
     return `<div class="missing"><h3>${t.bistro.missingTitle}</h3><div>${items.map(i => `<span>${img(bistroItemArt(i))}${t.bistro.item[i]}</span>`).join('')}</div>
       <button class="big" data-do="buy">${t.bistro.buyMissing} ${money(emergencyCost(items))}</button><p>${t.bistro.missingNote}</p></div>`
@@ -314,7 +327,7 @@ export class BistroView {
     this.ended = true
     // The tune closes with its own cadence; the plain signal is for when music is off.
     if (!music.finish()) sound.end()
-    const { stats } = this.shift
+    const { stats, tierUps } = this.shift
     const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
     this.q('.overlay').hidden = false
     this.q('.overlay').innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
@@ -323,6 +336,7 @@ export class BistroView {
       ${row(t.summary.earned, money(stats.earned), 'line total')}${row(t.bistro.summary.extra, money(stats.extra), 'sub')}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}${stats.waste ? row(t.summary.waste, `−${money(stats.waste)}`) : ''}
       ${stats.emergency || stats.waste ? row(t.summary.total, money(stats.earned - stats.emergency - stats.waste), 'total') : ''}
+      ${tierUps.map(u => `<p>★ ${t.shift.tierUp(t.bistro.dish[u.dish], t.tier[u.tier])}</p>`).join('')}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
   }
 }

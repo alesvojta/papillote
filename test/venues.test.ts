@@ -4,6 +4,7 @@ import { buyDishPortions, canOpenBistro, grownBistro, newBistro, rescueBistro } 
 import { BistroShift } from '../src/bistro/shift'
 import { canOpen, SoloBreak } from '../src/game/break'
 import { BISTRO_HOUSE, RECIPE_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
+import { masteryOf } from '../src/game/mastery'
 import { buyBistro, buyRecord, buySushiBar, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, offersRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, seesSushiHouse, sushiHouseBill, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
 import { KINDS, SUSHI_UPGRADES } from '../src/sushi/content'
@@ -47,11 +48,12 @@ describe('a saved game with two venues', () => {
     for (const bistro of [null, 'x', 7, true, []]) expect(reload({ ...both(), bistro })).toEqual({ ...both(), records: ['tiptoe', 'swing'], bistro: null })
     const forged = {
       coins: -5, shifts: 'x', stock: { salmon: 2.7, patty: 9, pear: null, dill: -1 }, recipes: ['burger', 'pear', 'pear', { x: 1 }],
-      upgrades: { oven: 99, table: -1, tray: '1', helipad: 3 }, gramophone: 'bossa', playing: 'bossa', cooks: ['burger'],
+      upgrades: { oven: 99, table: -1, tray: '1', helipad: 3 }, stars: { salmon: { tier: 4, unlocked: 3, progress: 2 }, pear: { tier: 9, unlocked: 'x' }, vegetables: null, burger: 7 }, gramophone: 'bossa', playing: 'bossa', cooks: ['burger'],
     }
     const save = reload({ ...both(), bistro: forged })!, empty = Object.fromEntries(Object.keys(newBistro().stock).map(i => [i, 0]))
     expect(save.bistro).toEqual({
       coins: 0, shifts: 0, stock: { ...empty, salmon: 2 }, recipes: ['salmon', 'vegetables', 'pear'],
+      stars: { ...masteryOf(DISH_IDS), salmon: { tier: 3, unlocked: 3, progress: 2 } },
       upgrades: { oven: BISTRO_UPGRADES.oven.length, table: 0, tray: 0, pass: 0 }, gramophone: 'valse', playing: 'valse',
     })
     expect(burgers(save)).toEqual(burgers(both()))
@@ -80,11 +82,12 @@ describe('a saved game with the sushi bar', () => {
     for (const sushi of [null, 'x', 7, true, []]) expect(reload({ ...both(), sushi })).toEqual(both())
     const forged = {
       coins: -5, shifts: 'x', stock: { rice: 2.7, patty: 9, tuna: null, nori: -1 }, kinds: ['tuna', 'tuna', 'burger', { x: 1 }],
-      upgrades: { cat: 99, belt: 2, stools: -1, covers: '1', helipad: 3 }, gramophone: 'bossa', playing: 'moon',
+      upgrades: { cat: 99, belt: 2, stools: -1, covers: '1', helipad: 3 }, stars: { tuna: { tier: 0, unlocked: 99, progress: -1 }, salmon: 'x' }, gramophone: 'bossa', playing: 'moon',
     }
     const empty = Object.fromEntries(Object.keys(newSushi().stock).map(i => [i, 0]))
     expect(reload({ ...both(), sushi: forged })).toEqual({ ...both(), records: [...both().records, 'festival'], sushi: {
       coins: 0, shifts: 0, stock: { ...empty, rice: 2 }, kinds: ['cucumber', 'salmon', 'tuna'],
+      stars: { ...masteryOf(KINDS), tuna: { tier: 1, unlocked: 4, progress: 0 } },
       upgrades: { cat: SUSHI_UPGRADES.cat.length, stools: 0, covers: 0, knife: 0 }, gramophone: 'festival', playing: 'festival',
     } })
     expect(reload({ ...both(), sushi: { stock: 5, kinds: 'x', upgrades: null } })!.sushi).toMatchObject({ coins: 0, kinds: ['cucumber', 'salmon'] })

@@ -2,9 +2,11 @@
  * What the sushi bar Kolem dokola has of its own. The player's name, look and records are not here,
  * and nothing here reaches the purse of another venue.
  */
+import type { Tier } from '../game/content'
 import { int } from '../game/int'
+import { choose, masteryOf, readMastery, type Mastery } from '../game/mastery'
 import {
-  FIRST_KINDS, KINDS, PACE, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, UPGRADE_STEP,
+  FIRST_KINDS, KINDS, PACE, ROLL_TIER, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, UPGRADE_STEP,
   type Kind, type Setup, type SushiStockId, type SushiUpgradeId,
 } from './content'
 
@@ -14,13 +16,15 @@ export interface SushiSave {
   stock: Record<SushiStockId, number>
   /** Rolls learned. */
   kinds: Kind[]
+  /** Only rolls cut without a slip count toward the next star. */
+  stars: Record<Kind, Mastery>
   upgrades: Record<SushiUpgradeId, number>
 }
 
 export function newSushi(): SushiSave {
   const stock = Object.fromEntries(SUSHI_STOCK_IDS.map(i => [i, 0])) as SushiSave['stock']
   for (const k of FIRST_KINDS) for (const i of rollNeeds(k)) stock[i] += 10
-  return { coins: 30, shifts: 0, stock, kinds: [...FIRST_KINDS], upgrades: { cat: 0, stools: 0, covers: 0, knife: 0 } }
+  return { coins: 30, shifts: 0, stock, kinds: [...FIRST_KINDS], stars: masteryOf(KINDS), upgrades: { cat: 0, stools: 0, covers: 0, knife: 0 } }
 }
 
 /** With everything learned and bought, for trying out and for tests. */
@@ -47,6 +51,8 @@ const costOf = (items: SushiStockId[]) => items.reduce((sum, i) => sum + SUSHI_S
 /** How many rolls of this kind there are ingredients for. */
 export const rollsLeft = (stock: SushiSave['stock'], k: Kind) => Math.min(...rollNeeds(k).map(i => stock[i]))
 export const rollCost = (k: Kind) => costOf(rollNeeds(k))
+/** What a guest pays for one plate cut at this tier, when it is not crooked. */
+export const platePrice = (k: Kind, tier: Tier) => Math.round(ROLLS[k].price * ROLL_TIER[tier].pay)
 export const missingFor = (stock: SushiSave['stock'], k: Kind) => rollNeeds(k).filter(i => !stock[i])
 /** What buying the missing ingredients in the middle of a shift costs. */
 export const emergencyCost = (items: SushiStockId[]) => costOf(items) * PACE.emergencyMarkup
@@ -77,6 +83,7 @@ export function learnKind(s: SushiSave, k: Kind): boolean {
   s.kinds = KINDS.filter(x => x === k || s.kinds.includes(x))
   return true
 }
+export const chooseRollTier = (s: SushiSave, k: Kind, tier: Tier) => s.kinds.includes(k) && choose(s.stars[k], tier)
 export function buySushiUpgrade(s: SushiSave, u: SushiUpgradeId): boolean {
   const price = sushiUpgradePrice(s, u)
   if (price === null || !pay(s, price)) return false
@@ -102,6 +109,7 @@ export function readSushi(raw: any): SushiSave | null {
   s.shifts = int(raw.shifts, 0)
   for (const i of SUSHI_STOCK_IDS) s.stock[i] = int(raw.stock?.[i], 0)
   if (Array.isArray(raw.kinds)) s.kinds = KINDS.filter(k => s.kinds.includes(k) || raw.kinds.includes(k))
+  for (const k of KINDS) s.stars[k] = readMastery(raw.stars?.[k])
   for (const u of SUSHI_UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, SUSHI_UPGRADES[u].length)
   return s
 }

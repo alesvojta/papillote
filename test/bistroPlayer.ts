@@ -1,8 +1,12 @@
 /** A simulated person in the bistro: plays a shift and spends the coins. */
-import { BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, uses, type DishId } from '../src/bistro/content'
+import { BISTRO_TIER, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, uses, type DishId } from '../src/bistro/content'
+import type { Tier } from '../src/game/content'
 import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, dishPortions, emergencyCost, learnDish, rescueBistro, type BistroSave } from '../src/bistro/save'
 import { BistroShift, doneness } from '../src/bistro/shift'
 import { seeded } from './seeded'
+
+/** Share of wrong picks at each tier, and how many times longer one pick takes there. */
+const WRONG = { 1: 0.06, 2: 0.08, 3: 0.1, 4: 0.12 }, SLOWER = { 1: 1, 2: 1.05, 3: 1.15, 4: 1.25 }
 
 /** `delay` = seconds between clicks: a beginner about 1.4, a practised player 0.8. */
 export function playIn(save: BistroSave, delay: number, seed: number) {
@@ -14,8 +18,8 @@ export function playIn(save: BistroSave, delay: number, seed: number) {
     open += 0.05
     wait -= 0.05
     if (wait > 0) continue
-    const acted = act(s, rng)
-    if (acted) wait = delay * (0.7 + rng() * 0.6)
+    const slower = s.packing ? SLOWER[s.packing.tier] : 1, acted = act(s, rng)
+    if (acted) wait = delay * slower * (0.7 + rng() * 0.6)
     else idle += 0.05
   }
   return { ...s.stats, idle: idle / open }
@@ -31,8 +35,8 @@ function act(s: BistroShift, rng: () => number): boolean {
     return true
   }
   if (s.packing) {
-    const { dish } = s.packing, wrong = rng() < 0.06
-    const it = s.packing.items.find(i => !i.picked && uses(dish, i.item) !== wrong)
+    const { dish, picked, tier } = s.packing, wrong = rng() < WRONG[tier], next = BISTRO_TIER[tier].ordered ? DISHES[dish].steps[picked.length] : null
+    const it = s.packing.items.find(i => !i.picked && (next ? i.item === next : uses(dish, i.item)) !== wrong)
     if (it) s.pick(it.id)
     return true
   }
@@ -51,8 +55,9 @@ export function restock(b: BistroSave) {
   for (let more = true; more;) more = b.recipes.map(d => dishPortions(b.stock, d) < enough(b, d) && buyDishPortions(b, d, 1)).some(x => x)
   return gift
 }
-/** Learns and buys after a shift, the cheapest things first. */
-export function spend(b: BistroSave) {
+/** Learns and buys after a shift, the cheapest things first, and cooks at the highest tier the person can manage, `most`. */
+export function spend(b: BistroSave, most: Tier = 4) {
+  for (const d of DISH_IDS) b.stars[d].tier = Math.min(most, b.stars[d].unlocked) as Tier
   const bought: string[] = []
   const offers = [...DISH_IDS.filter(d => !b.recipes.includes(d)).map(d => [d, DISHES[d].cost, () => learnDish(b, d)] as const),
     ...BISTRO_UPGRADE_IDS.map(u => [u, bistroUpgradePrice(b, u) ?? Infinity, () => buyBistroUpgrade(b, u)] as const)].sort((x, y) => x[1] - y[1])

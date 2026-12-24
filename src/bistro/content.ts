@@ -1,5 +1,5 @@
 /** Everything tunable in the bistro U Reného, the second venue. */
-import type { ItemId } from '../game/content'
+import { TIER, type ItemId, type Tier } from '../game/content'
 
 export type BistroItem = ItemId | 'salmon' | 'lemon' | 'dill' | 'chicken' | 'zucchini' | 'pear' | 'honey'
 export type DishId = 'salmon' | 'vegetables' | 'chicken' | 'pear'
@@ -32,6 +32,20 @@ export const DESSERT: DishId = 'pear'
 
 export const DECOYS: BistroItem[] = ['carrot', 'egg', 'apple', 'cheese', 'cabbage', 'strawberry', 'bacon', 'milk', 'vinegar', 'flour', 'lemon', 'tomato', 'mushroom', 'dill']
 
+/** What a guest could mistake for an ingredient; from the second star on some of these lie on the table for sure. */
+export const LOOKALIKE: Partial<Record<BistroItem, BistroItem>> = {
+  salmon: 'fish', butter: 'cheese', tomato: 'apple', onion: 'garlic', garlic: 'onion', oil: 'vinegar', salt: 'sugar', sugar: 'salt', pear: 'apple',
+}
+/**
+ * The stars work as in the burger bar, but pay less on top, because the bistro is dearer.
+ */
+export const BISTRO_TIER: Record<Tier, (typeof TIER)[Tier]> = {
+  1: { ...TIER[1], decoys: 5 },
+  2: { ...TIER[2], decoys: 5, pay: 1.15 },
+  3: { ...TIER[3], decoys: 6, pay: 1.3 },
+  4: { ...TIER[4], decoys: 7, pay: 1.5 },
+}
+
 /** How far the bistro has grown. */
 export interface Setup {
   tables: number; oven: number; pass: number
@@ -62,7 +76,7 @@ export const PACE = {
   orderBase: 1.5, orderPerStep: 1.3, orderServe: 6,
   /** Between two arrivals, when a table is free. */
   gap: 7,
-  packBase: 5, packPerStep: 1.5, mistakeSeconds: 2, decoys: 5,
+  packBase: 5, packPerStep: 1.5, mistakeSeconds: 2, swapEvery: 1.5, peekSeconds: 2,
   /** How long a parcel stays just right before it dries out. */
   juicy: 8,
   dryPay: 0.6,

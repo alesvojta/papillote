@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { beltPoint, KINDS, PACE, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, type Kind } from '../src/sushi/content'
-import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, grownSushi, learnKind, newSushi, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from '../src/sushi/save'
+import { newMastery } from '../src/game/mastery'
+import { beltPoint, KINDS, PACE, ROLL_TIER, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, type Kind } from '../src/sushi/content'
+import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, chooseRollTier, grownSushi, learnKind, newSushi, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
 import { play, PLAYERS, STEP } from './sushiPlayer'
@@ -120,6 +121,60 @@ it('an impatient guest pays only for what they ate', () => {
   run(s, 70)
   expect(s.coins).toBe(ROLLS.salmon.price)
   expect(s.stats.lost).toBe(1)
+})
+
+describe('stars', () => {
+  /** A quiet shift with this tier chosen for every kind. */
+  const at = (tier: 1 | 2 | 3 | 4, seed = 1) => {
+    const save = ample('start')
+    for (const k of KINDS) save.stars[k] = { ...newMastery(), tier, unlocked: 4 }
+    const s = new SushiShift(save, seeded(seed))
+    ;(s as unknown as { nextIn: number }).nextIn = 1e9
+    return s
+  }
+  it('speed the knife up at the third and the fourth one', () => {
+    expect(([1, 2, 3, 4] as const).map(tier => { const s = at(tier); s.choose('salmon'); run(s, 1); return s.roll!.knife * ROLLS.salmon.sweep }))
+      .toEqual([1, 1, 1.3, 1.5].map(x => expect.closeTo(x, 1)))
+  })
+  it('put marks anywhere at the second and the fourth one, but always far enough from each other to cut them in one go', () => {
+    for (const tier of [2, 4] as const) {
+      let odd = 0
+      for (let seed = 1; seed <= 200; seed++) {
+        const s = at(tier, seed)
+        s.choose('salmon')
+        const marks = s.roll!.marks.map(m => m.at)
+        for (const [i, m] of marks.entries()) {
+          expect(m).toBeGreaterThanOrEqual(PACE.margin)
+          expect(m).toBeLessThanOrEqual(1 - PACE.margin)
+          if (i) expect(m - marks[i - 1]).toBeGreaterThanOrEqual(PACE.apart - 1e-9)
+          if (Math.abs(m - (i + 1) / 4) > PACE.stray) odd++
+        }
+      }
+      expect(odd).toBeGreaterThan(200)
+      const fastest = Math.min(...KINDS.map(k => ROLLS[k].sweep)) / ROLL_TIER[tier].speed
+      expect(PACE.apart * fastest).toBeGreaterThan(PACE.cutPause * 1.4)
+    }
+  })
+  it('make precise plates dearer and crooked ones not', () => {
+    for (const tier of [1, 4] as const) for (const well of [true, false]) {
+      const s = at(tier)
+      slice(s, 'salmon', well)
+      expect(s.belt.filter(p => p?.price === Math.round(ROLLS.salmon.price * ROLL_TIER[tier].pay))).toHaveLength(well ? 4 : 1)
+      expect(s.belt.filter(p => p?.price === Math.round(ROLLS.salmon.price * PACE.crookedPay))).toHaveLength(well ? 0 : 3)
+    }
+  })
+  it('open after rolls without a slip, and the save learns of it only at the end of the shift', () => {
+    const save = ample('start'), s = new SushiShift(save, seeded(1))
+    slice(s, 'salmon', false)
+    expect(s.stars.salmon.progress).toBe(0)
+    s.stars.salmon.progress = 3
+    slice(s, 'salmon')
+    expect(s.tierUps).toEqual([{ kind: 'salmon', tier: 2 }])
+    expect(chooseRollTier(save, 'salmon', 2)).toBe(false)
+    s.timeLeft = 0
+    s.tick(STEP)
+    expect([save.stars.salmon, chooseRollTier(save, 'salmon', 2), chooseRollTier(save, 'tuna', 1)]).toEqual([{ tier: 2, unlocked: 2, progress: 0 }, true, false])
+  })
 })
 
 describe('ingredients', () => {

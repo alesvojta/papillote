@@ -96,3 +96,8 @@
 :is(.bistro-break, .sushi-break) .recipe .needs img { width: 38px; }
 .break:is(.bistro-break, .sushi-break) section .learn { background: var(--gold); padding: 2px 16px; }
 .bistro-break .picture .bistro > img { width: 1280px; }
+/* A known dish: the ingredients move below its picture to make room for the stars. */
+:is(.bistro-break, .sushi-break) .recipe:not(.locked) .dish { width: 96px; }
+:is(.bistro-break, .sushi-break) .recipe:not(.locked) .dish > img { width: 84px; height: 84px; margin: 0 auto; }
+:is(.bistro-break, .sushi-break) .recipe:not(.locked) .needs { justify-content: center; gap: 0; }
+:is(.bistro-break, .sushi-break) .recipe:not(.locked) .needs img { width: 20px; }
