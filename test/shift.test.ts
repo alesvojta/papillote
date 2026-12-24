@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MENU_SIZE, PACE, POWER, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
 import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Save } from '../src/game/save'
-import { Shift, type GameEvent } from '../src/game/shift'
+import { quickBonus, Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
 
 const run = (s: Shift, seconds: number) => {
@@ -47,6 +47,15 @@ describe('shift', () => {
     expect(quick.bonus).toBeGreaterThan(0)
     expect(slow.bonus).toBe(0)
     expect(slow.earned).toBe(slow.plate.pay)
+  })
+
+  it('keeps the whole quick bonus for 60 % of its time, then fades it to nothing', () => {
+    const order = (bonusLeft: number) => ({ id: 1, recipe: 'burger' as const, patience: 50, maxPatience: 50, bonusLeft, seat: 0, face: 0 })
+    const time = 14
+    expect(quickBonus(order(time))).toBeCloseTo(0.3)
+    expect(quickBonus(order(time * 0.4))).toBeCloseTo(0.3)
+    expect(quickBonus(order(time * 0.2))).toBeCloseTo(0.15)
+    expect(quickBonus(order(0))).toBe(0)
   })
 
   it('takes any order at tier 1 but only the right one at tier 2', () => {

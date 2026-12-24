@@ -1,6 +1,7 @@
 /** One shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
 import { walk, type Point } from '../game/movement'
 import { wasteFine } from '../game/save'
+import { fading } from '../game/shift'
 import { DECOYS, DISHES, PACE, uses, type BistroItem, type BistroStockId, type DishId, type Setup } from './content'
 import { dishCost, emergencyCost, setupOf, type BistroSave } from './save'
 
@@ -39,6 +40,10 @@ export const doneness = (p: Parcel): Doneness =>
   p.baked < DISHES[p.dish].bake ? 'raw' : p.baked < DISHES[p.dish].bake + PACE.juicy ? 'done' : 'dry'
 
 const packTime = (d: DishId) => PACE.orderBase + PACE.orderPerStep * DISHES[d].steps.length
+
+const goldTime = (guests: number) => PACE.gold + PACE.goldPerGuest * guests
+/** The share of the price paid on top if the whole table was served right now. */
+export const goldBonus = (p: Party) => PACE.goldShare * fading(p.gold, goldTime(p.wishes.length), PACE.goldSteady)
 
 /** Where René stands: at the pass and by each table. */
 export const HOME: Point = { x: 850, y: 392 }
@@ -255,7 +260,7 @@ export class BistroShift {
     p.eating = null
     p.wishes = dishes.map(dish => ({ id: ++this.ids, dish, served: false }))
     p.patience = p.maxPatience = PACE.patience + PACE.patiencePerGuest * dishes.length
-    p.gold = PACE.gold + PACE.goldPerGuest * dishes.length
+    p.gold = goldTime(dishes.length)
   }
   /** Guests pay for what they got, even when they leave cross. */
   private leave(p: Party) {
@@ -355,14 +360,14 @@ export class BistroShift {
     const mine = this.rene.carrying.filter(x => party.wishes.some(w => w.id === x.wish))
     this.rene.carrying = this.rene.carrying.filter(x => !mine.includes(x))
     for (const w of party.wishes) if (mine.some(x => x.wish === w.id)) w.served = true
-    const whole = mine.length === party.wishes.length, all = party.wishes.every(w => w.served), gold = whole && party.gold > 0
+    const whole = mine.length === party.wishes.length, all = party.wishes.every(w => w.served)
     let sum = 0
     for (const x of mine) {
       const dry = doneness(x) === 'dry'
       if (dry) this.stats.dry++
       sum += Math.round(DISHES[x.dish].price * (dry ? PACE.dryPay : 1))
     }
-    const extra = gold ? Math.round(sum * PACE.goldShare) : 0
+    const extra = whole ? Math.round(sum * goldBonus(party)) : 0, gold = extra > 0
     party.bill += sum + extra
     this.stats.extra += extra
     this.stats.guests += mine.length

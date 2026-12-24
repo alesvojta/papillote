@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BISTRO_STOCK_IDS, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, PACE, uses, type DishId } from '../src/bistro/content'
 import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, canOpenBistro, dishCost, dishPortions, emergencyCost, grownBistro, learnDish, newBistro, rescueBistro, setupOf, type BistroSave } from '../src/bistro/save'
-import { BistroShift, doneness, type Party } from '../src/bistro/shift'
+import { BistroShift, doneness, goldBonus, type Party } from '../src/bistro/shift'
 import { seeded } from './seeded'
 
 type SetupId = 'start' | 'grown'
@@ -41,6 +41,14 @@ it('a whole table served at once pays the golden bonus when it leaves', () => {
   expect(s.coins).toBe(0)
   run(s, PACE.eat)
   expect(s.coins).toBeGreaterThanOrEqual(party.bill)
+})
+it('the golden bonus holds for 60 % of its time, then fades to nothing', () => {
+  const [, party] = withParty(2), time = PACE.gold + 2 * PACE.goldPerGuest
+  const at = (left: number) => goldBonus({ ...party, gold: time * left })
+  expect(at(1)).toBeCloseTo(0.3)
+  expect(at(0.4)).toBeCloseTo(0.3)
+  expect(at(0.2)).toBeCloseTo(0.15)
+  expect(at(0)).toBe(0)
 })
 it('writes off what no guest got by closing time, wherever it is', () => {
   const parcel = (id: number) => ({ id, dish: 'salmon' as const, wish: null, baked: 0 })

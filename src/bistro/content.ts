@@ -69,7 +69,8 @@ export const PACE = {
   patience: 48, patiencePerGuest: 12,
   /** The ticket is golden this long, unless the table is served in parts. */
   gold: 24, goldPerGuest: 8,
-  goldShare: 0.3,
+  /** The full share holds for the `goldSteady` part of that time, then fades to nothing. */
+  goldShare: 0.3, goldSteady: 0.6,
   /** Share of full patience given back when only some of the table get their food. */
   calm: 0.4,
   eat: 7,

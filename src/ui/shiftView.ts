@@ -1,12 +1,12 @@
 import { COOKS, PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
 import { emergencyPrice, type Save } from '../game/save'
-import { isBusy, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
+import { isBusy, quickBonus, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoShift, Halt, Person } from '../net/protocol'
 import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
 import { BookView } from './bookView'
-import { el, escapeHtml, img, Keyed, place } from './dom'
+import { el, escapeHtml, img, Keyed, place, showBonus } from './dom'
 import { money } from './money'
 import { nameOf } from './names'
 import { closeSettings, openSettings } from './settings'
@@ -114,7 +114,7 @@ export class ShiftView {
       return node
     }, (node, o) => node.classList.toggle('angry', o.patience < 12))
     this.slips = new Keyed(this.q('.slips'), o => o.id, o => {
-      const node = el('slip', `${img(dishArt(o.recipe))}<span>${t.recipe[o.recipe]}</span><div class="bar"><i></i></div><em></em><strong>${t.shift.bonus}</strong>`, 'button')
+      const node = el('slip', `${img(dishArt(o.recipe))}<span>${t.recipe[o.recipe]}</span><div class="bar"><i></i></div><em></em><strong></strong>`, 'button')
       node.dataset.do = 'order'
       node.dataset.order = String(o.id)
       node.style.top = `${slipY(o.seat)}px`
@@ -126,6 +126,7 @@ export class ShiftView {
       const bar = node.querySelector<HTMLElement>('.bar i')!
       bar.style.transform = `scaleX(${left})`
       node.classList.toggle('bonus', o.bonusLeft > 0)
+      showBonus(node, quickBonus(o), PACE.bonusShare, t.shift.bonus)
       bar.className = o.bonusLeft > 0 ? 'gold' : left < 0.3 ? 'low' : left < 0.6 ? 'mid' : ''
       node.classList.toggle('angry', o.patience < 12)
       const step = this.mine.queue.findIndex(q => q.kind === 'table' && q.order === o.id)

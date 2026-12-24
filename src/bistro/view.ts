@@ -2,7 +2,7 @@
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { audioIcon, faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
-import { el, img, Keyed, place } from '../ui/dom'
+import { el, img, Keyed, place, showBonus } from '../ui/dom'
 import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
@@ -10,7 +10,7 @@ import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt 
 import { DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
 import type { Look } from '../game/save'
 import { dishPortions, emergencyCost, type BistroSave } from './save'
-import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place } from './shift'
+import { BistroShift, doneness, goldBonus, TABLE_X, type BistroEvent, type Parcel, type Party, type Place } from './shift'
 
 const CHANNELS: Channel[] = ['music', 'effects']
 const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
@@ -73,7 +73,7 @@ export class BistroView {
       node.querySelectorAll<HTMLElement>('.food > div').forEach((f, k) => this.html(f, p.wishes[k].served ? img(bistroDishArt(p.wishes[k].dish)) : ''))
     })
     this.tickets = new Keyed(this.q('.tickets'), p => p.id, p => {
-      const node = el('ticket', `<h3>${t.bistro.table(p.table + 1)}</h3><strong>${t.shift.bonus}</strong><div class="wishes"></div><p></p><div class="bar"><i></i></div>`)
+      const node = el('ticket', `<h3>${t.bistro.table(p.table + 1)}</h3><strong></strong><div class="wishes"></div><p></p><div class="bar"><i></i></div>`)
       node.style.top = `${84 + p.table * 180}px`
       node.style.setProperty('--tilt', `${[-1.5, 1.2, -1][p.table]}deg`)
       return node
@@ -252,6 +252,7 @@ export class BistroView {
     this.html(node.querySelector('p')!, text)
     const gold = p.gold > 0 && p.eating === null, left = p.eating !== null ? p.eating / PACE.eat : p.patience / p.maxPatience
     node.classList.toggle('gold', gold)
+    showBonus(node, goldBonus(p), PACE.goldShare, t.shift.bonus)
     node.classList.toggle('angry', p.eating === null && p.patience < 14)
     const bar = node.querySelector<HTMLElement>('.bar i')!
     bar.style.transform = `scaleX(${Math.max(0, left)})`

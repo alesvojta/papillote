@@ -29,7 +29,7 @@ Požadavek jednoho zákazníka na jedno jídlo s omezenou trpělivostí.
 _Avoid_: Úkol, zakázka
 
 **Rychlý bonus** (Quick bonus):
-Příplatek za objednávku vydanou krátce po jejím přijetí. Po uplynutí lhůty platí zákazník standardní cenu.
+Příplatek za objednávku vydanou krátce po jejím přijetí. Nejdřív platí celý, potom plynule klesá k nule. Po uplynutí lhůty platí zákazník standardní cenu.
 _Avoid_: Spropitné, tip
 
 **Recept** (Recipe):

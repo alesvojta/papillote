@@ -1,3 +1,10 @@
+/** Shows on an order how much the bonus still pays. `share` is out of the full one, `full`. */
+export function showBonus(node: HTMLElement, share: number, full: number, text: (percent: number) => string) {
+  const badge = node.querySelector('strong')!, now = text(Math.ceil(share * 100))
+  if (share <= 0 || badge.textContent === now) return
+  badge.textContent = now
+  node.style.setProperty('--bonus', `${Math.round(share / full * 100)}%`)
+}
 export function el(className: string, html = '', tag = 'div'): HTMLElement {
   const node = document.createElement(tag)
   node.className = className

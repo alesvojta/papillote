@@ -188,6 +188,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .slip .cook { position: absolute; left: -26px; top: 50px; display: flex; align-items: center; padding: 2px 9px 2px 3px; gap: 4px; border-radius: 18px; font-size: 19px; color: var(--paper); background: var(--who); box-shadow: var(--lift); white-space: nowrap; }
 .slip .cook u { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; background: #d9b98f; }
 .slip .cook u img { width: 44px; margin: -3px 0 0 -7px; }
+/* Somebody else is on it. */
+.slip.cooking { opacity: .75; }
 .slip.cooking > img { margin-left: 74px; }
 .duo .overlay p { font-size: 25px; margin-top: 10px; }
 .duo .round.small { width: 56px; height: 56px; top: 10px; }
@@ -220,7 +222,7 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .slip em.ready { background: var(--green); }
 .slip .bar::after { content: ''; position: absolute; top: 0; bottom: 0; left: calc(var(--bonus-end) * 100%); width: 3px; background: var(--brown); display: none; }
 .slip.bonus .bar::after { display: block; }
-.slip.bonus { background: #fff0bd; box-shadow: 0 0 0 3px var(--gold), var(--lift); }
+.slip.bonus { background: color-mix(in srgb, #fff0bd var(--bonus), var(--paper)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) var(--bonus), transparent), var(--lift); }
 .slip strong { display: none; position: absolute; left: -14px; top: 10px; padding: 2px 9px; border-radius: 6px; background: var(--gold); font-weight: 400; box-shadow: var(--lift); transform: rotate(-6deg); }
 .slip.bonus strong { display: block; }
 .float small { display: block; font-size: 24px; color: var(--gold); }

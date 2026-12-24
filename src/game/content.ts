@@ -145,10 +145,11 @@ export const PACE = {
   /** Time to cook: a fixed start plus a share per ingredient. */
   cookBase: 3,
   cookPerStep: 1.3,
-  /** Orders served within this time pay extra; afterwards only the standard price. */
+  /** Orders served within this time pay extra; afterwards only the standard price. The full share holds for the `bonusSteady` part of it, then fades to nothing. */
   bonusBase: 6,
   bonusPerStep: 2,
   bonusShare: 0.3,
+  bonusSteady: 0.6,
   mistakeSeconds: 2,
   peekSeconds: 2,
   swapEvery: 3.5,

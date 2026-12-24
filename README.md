@@ -11,7 +11,7 @@ Free, no account, no download. In English and Czech.
 ## How it plays
 
 - **Cook against the clock.** Click an order, and the cookbook opens. Pick the right ingredients from the table before the time runs out, and mind the lookalikes.
-- **Be quick.** A dish served while its slip is still golden pays 30% more. Guests who wait too long leave hungry.
+- **Be quick.** A dish served while its slip is still golden pays up to 30% more, and the bonus fades with time. Guests who wait too long leave hungry.
 - **Learn it by heart.** Every recipe has four tiers, from Apprentice to Master. The higher ones pay more, but they want the right order, or hide the recipe altogether.
 - **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades and power-ups.
 - **Hire cooks.** They make their own dish and bring in more guests. You still carry the plates.

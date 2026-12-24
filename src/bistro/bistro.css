@@ -56,7 +56,7 @@
 @keyframes ring { 0%, 60%, 100% { transform: none; } 15%, 45% { transform: rotate(-2deg); } 30% { transform: rotate(2deg); } }
 
 .ticket { position: absolute; left: 1018px; width: 246px; height: 166px; background: var(--paper); border-radius: 3px; box-shadow: var(--lift); transform: rotate(var(--tilt)); animation: pin .3s ease-out; }
-.ticket.gold { background: #fff0bd; box-shadow: 0 0 0 3px var(--gold), var(--lift); }
+.ticket.gold { background: color-mix(in srgb, #fff0bd var(--bonus), var(--paper)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) var(--bonus), transparent), var(--lift); }
 .ticket.angry { animation: nag .4s infinite; }
 .ticket h3 { position: absolute; left: 12px; top: 5px; font-size: 25px; font-weight: 400; }
 .ticket strong { position: absolute; right: -8px; top: 4px; padding: 1px 9px; border-radius: 6px; font-weight: 400; background: var(--gold); transform: rotate(4deg); box-shadow: var(--lift); }

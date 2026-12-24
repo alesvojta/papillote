@@ -62,6 +62,13 @@ export interface Player {
   cooked: number
   served: number
 }
+/** Seconds from the order until the quick bonus is gone. */
+const bonusTime = (r: RecipeId) => PACE.bonusBase + RECIPES[r].steps.length * PACE.bonusPerStep
+/** How much of a bonus is left, from 1 to 0: all of it at first, then it fades evenly until its time is up. */
+export const fading = (left: number, time: number, steady: number) => Math.max(0, Math.min(1, left / (time * (1 - steady))))
+/** The share of the price paid on top if the order was served right now. */
+export const quickBonus = (o: Order) => PACE.bonusShare * fading(o.bonusLeft, bonusTime(o.recipe), PACE.bonusSteady)
+
 export const isBusy = (p: Player) => p.table !== null || p.choosing
 
 /** A hired cook during a shift. */
@@ -324,7 +331,7 @@ export class Shift implements ShiftSource {
     const seat = Array.from({ length: this.seats }, (_, i) => i).find(i => !taken.includes(i))!
     const order: Order = {
       id: ++this.ids, recipe, patience: maxPatience, maxPatience, seat,
-      bonusLeft: PACE.bonusBase + RECIPES[recipe].steps.length * PACE.bonusPerStep,
+      bonusLeft: bonusTime(recipe),
       face: Math.floor(this.rng() * 6),
     }
     this.orders.push(order)
@@ -475,7 +482,7 @@ export class Shift implements ShiftSource {
     for (const plate of me.carrying) {
       const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
       if (!order) { kept.push(plate); continue }
-      const bonus = order.bonusLeft > 0 ? Math.round(plate.pay * PACE.bonusShare) : 0
+      const bonus = Math.round(plate.pay * quickBonus(order))
       const earned = (plate.pay + bonus) * (this.bell > 0 ? POWER.bellFactor : 1)
       this.bell = Math.max(0, this.bell - 1)
       this.orders = this.orders.filter(o => o !== order)
