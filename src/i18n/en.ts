@@ -64,6 +64,9 @@ const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
   knife: ['Sharper Knife', 'forgives a less precise cut'],
 }
 
+/** The number never ends a line without its word. */
+const shiftCount = (n: number) => `${n}\u00a0${n === 1 ? 'shift' : 'shifts'}`
+
 export const en = {
   thousands: ',',
   item, stock, recipe, upgrade, powerup, record, refused,
@@ -131,10 +134,13 @@ export const en = {
   street: {
     title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sushi: 'Round & Round', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
     about: 'An evening bistro with its own purse. A fresh start.',
-    burgerFacts: (shifts: number, known: number, all: number) => `${shifts} ${shifts === 1 ? 'shift' : 'shifts'}, ${known} of ${all} recipes`,
-    purse: (sum: string, shifts: number) => `${sum} in the purse, ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`,
+    burgerFacts: (shifts: number, known: number, all: number) => `${shiftCount(shifts)}, ${known} of ${all} recipes`,
+    purse: (sum: string, shifts: number) => `${sum} in the purse, ${shiftCount(shifts)}`,
     buyTitle: 'Buy the house for sale?',
     buyText: (sum: string) => `You pay ${sum} coins from the burger bar’s purse and open an evening bistro, Chez René. It has its own purse and starts from scratch. You can return to the burger bar at any time.`,
+    both: 'in both purses', sushiAbout: 'A night sushi bar with its own purse. A fresh start.',
+    sushiBuyText: 'You open a night sushi bar, Round & Round. It has its own purse and starts from scratch. You can return to the burger bar and the bistro at any time.',
+    fromBurgers: 'Burger bar’s purse', fromBistro: 'Bistro’s purse', left: (sum: string) => `${sum} left`, total: 'Together',
   },
   bistro: {
     howTitle: 'Welcome to Chez René', start: 'Open the bistro',

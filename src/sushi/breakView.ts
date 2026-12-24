@@ -23,9 +23,8 @@ export class SushiBreakView {
   private playing = false
   private save: Sushi
 
-  /** Without `onStreet` there is no way to the street. */
   constructor(
-    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void, private onStreet?: (over: HTMLElement) => void,
+    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void, private onStreet: (over: HTMLElement) => void,
   ) {
     this.save = player.sushi!
     this.rescue()
@@ -67,7 +66,7 @@ export class SushiBreakView {
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
       case 'settings': sound.page(); return openSettings({ onLanguage: () => this.render() })
-      case 'street': sound.page(); return this.onStreet?.(this.root)
+      case 'street': sound.page(); return this.onStreet(this.root)
       case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
         if (canOpenSushi(s)) { sound.page(); return s.shifts ? this.onOpen() : this.explain() }
@@ -101,7 +100,7 @@ export class SushiBreakView {
     const needed = SUSHI_STOCK_IDS.filter(i => s.kinds.some(k => rollNeeds(k).includes(i)))
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.sushi.day(s.shifts + 1)}</span></div>
-        <p>${this.notice}</p>${this.onStreet ? streetButton(this.player) : ''}${gramophoneButton()}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
+        <p>${this.notice}</p>${streetButton(this.player)}${gramophoneButton()}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
       <section class="menu"><h2>${t.sushi.rolls}</h2>${KINDS.map(k => this.kind(k, poor)).join('')}</section>
       <section class="stock"><h2>${t.sushi.stock}</h2><div class="rows">${needed.map(i => `
         <div class="row">${img(sushiItemArt(i))}<span>${t.sushi.item[i]}</span><b class="${s.stock[i] ? '' : 'zero'}">${s.stock[i]}</b>${[1, PACK].map(n => `

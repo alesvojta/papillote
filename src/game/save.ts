@@ -1,8 +1,9 @@
 import {
-  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
+import { DISH_IDS } from '../bistro/content'
 import { newBistro, readBistro, type BistroSave } from '../bistro/save'
 import { newSushi, readSushi, type SushiSave } from '../sushi/save'
 
@@ -118,6 +119,14 @@ export const wasteFine = (coins: number, costs: number[]) => Math.min(coins, cos
 /** The house for sale appears once the player knows half of the recipes. Later the street stays open. */
 export const seesStreet = (s: Save) => !!s.bistro || RECIPE_IDS.filter(r => s.recipes[r].owned).length >= BISTRO_HOUSE.recipes
 export const canBuyBistro = (s: Save) => !s.bistro && seesStreet(s) && s.coins >= BISTRO_HOUSE.price
+/** The street has a third house, for sale or already the player's sushi bar. */
+export const seesSushiHouse = (s: Save) => !!s.sushi || (!!s.bistro && DISH_IDS.every(d => s.bistro!.recipes.includes(d)))
+/** What each purse pays for the third house: the burger bar as much as it can, the bistro the rest. Null when they cannot, or when there is nothing to buy. */
+export function sushiHouseBill(s: Save): { burgers: number; bistro: number } | null {
+  if (s.sushi || !s.bistro || !seesSushiHouse(s)) return null
+  const burgers = Math.min(s.coins, SUSHI_HOUSE.price), bistro = SUSHI_HOUSE.price - burgers
+  return s.bistro.coins < bistro ? null : { burgers, bistro }
+}
 /** Whether the gramophone shows this record at all. */
 export const offersRecord = (s: Save, r: RecordId) => !!venueOf(s, RECORDS[r].venue ?? 'burgers')
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
@@ -216,6 +225,13 @@ export function buyBistro(s: Save): boolean {
   if (!canBuyBistro(s) || !pay(s, BISTRO_HOUSE.price)) return false
   openBistro(s)
   return goTo(s, 'bistro')
+}
+/** Pays for the third house from both purses at once and takes the player there. The only purchase that reaches into more than one. */
+export function buySushiBar(s: Save): boolean {
+  const bill = sushiHouseBill(s)
+  if (!bill || !pay(s, bill.burgers) || !pay(s.bistro!, bill.bistro)) return false
+  openSushi(s)
+  return goTo(s, 'sushi')
 }
 export function goTo(s: Save, venue: Venue): boolean {
   if (venue === s.venue || !venueOf(s, venue)) return false

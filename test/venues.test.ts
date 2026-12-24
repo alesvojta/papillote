@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { BISTRO_UPGRADES } from '../src/bistro/content'
-import { grownBistro, newBistro } from '../src/bistro/save'
+import { BISTRO_UPGRADES, DISH_IDS } from '../src/bistro/content'
+import { buyDishPortions, canOpenBistro, grownBistro, newBistro, rescueBistro } from '../src/bistro/save'
 import { BistroShift } from '../src/bistro/shift'
-import { BISTRO_HOUSE, RECIPE_IDS, RECORDS } from '../src/game/content'
-import { buyBistro, buyRecord, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, type Save } from '../src/game/save'
+import { canOpen, SoloBreak } from '../src/game/break'
+import { BISTRO_HOUSE, RECIPE_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
+import { buyBistro, buyRecord, buySushiBar, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, seesSushiHouse, sushiHouseBill, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
 import { KINDS, SUSHI_UPGRADES } from '../src/sushi/content'
 import { grownSushi, newSushi, setupOf } from '../src/sushi/save'
@@ -164,6 +165,85 @@ describe('the house for sale', () => {
     const save = knowing(8)
     expect(goTo(save, 'bistro')).toBe(false)
     for (const venue of ['bistro', 'moon', 5]) expect(reload({ ...save, venue })!.venue).toBe('burgers')
+  })
+})
+
+describe('the third house', () => {
+  const { price } = SUSHI_HOUSE
+  /** Every dish of the bistro known, with these coins in the two purses. */
+  const rich = (burgers: number, bistro: number): Save => { const save = both(); save.coins = burgers; save.bistro!.coins = bistro; return save }
+
+  it('appears once the player has the bistro and knows all of its dishes', () => {
+    const save = both()
+    expect(DISH_IDS.length).toBe(4)
+    for (let n = 2; n <= 4; n++) {
+      save.bistro!.recipes = DISH_IDS.slice(0, n)
+      expect(seesSushiHouse(save)).toBe(n === 4)
+    }
+    expect(seesSushiHouse({ ...newSave(), coins: 99999 })).toBe(false)
+    const early = rich(99999, 99999)
+    early.bistro!.recipes = DISH_IDS.slice(0, 3)
+    const before = structuredClone(early)
+    expect([sushiHouseBill(early), buySushiBar(early)]).toEqual([null, false])
+    expect(early).toEqual(before)
+  })
+  it('shows as bought to whoever opened the sushi bar before, even without all the dishes', () => {
+    const save = three()
+    save.bistro!.recipes = DISH_IDS.slice(0, 2)
+    expect([seesSushiHouse(save), sushiHouseBill(save)]).toEqual([true, null])
+  })
+  it('takes the burger bar’s coins first and the rest from the bistro', () => {
+    expect(sushiHouseBill(rich(9640, 3600))).toEqual({ burgers: 9640, bistro: 2360 })
+    expect(sushiHouseBill(rich(price + 5, 3600))).toEqual({ burgers: price, bistro: 0 })
+    expect(sushiHouseBill(rich(0, price))).toEqual({ burgers: 0, bistro: price })
+  })
+  it('takes the player to a new sushi bar and changes nothing but the two purses', () => {
+    const save = rich(9640, 3600), before = structuredClone(save)
+    expect(buySushiBar(save)).toBe(true)
+    expect(save.sushi).toMatchObject(newSushi())
+    expect({ ...save, sushi: null }).toEqual({ ...before, venue: 'sushi', coins: 0, bistro: { ...before.bistro, coins: 1240 } })
+    expect(reload(save)).toEqual(save)
+  })
+  it('cannot be bought twice', () => {
+    const save = rich(price * 3, price * 3)
+    expect(buySushiBar(save)).toBe(true)
+    save.sushi!.coins = 77
+    const before = structuredClone(save)
+    expect([sushiHouseBill(save), buySushiBar(save)]).toEqual([null, false])
+    expect(save).toEqual(before)
+  })
+  it('stays closed when both purses together are a coin short', () => {
+    const save = rich(9640, price - 9640 - 1), before = structuredClone(save)
+    expect(buySushiBar(save)).toBe(false)
+    expect(save).toEqual(before)
+    save.bistro!.coins++
+    expect(buySushiBar(save)).toBe(true)
+    expect([save.coins, save.bistro!.coins]).toEqual([0, 0])
+  })
+  it('leaves nobody stuck: with both purses and shelves empty, the neighbour helps in both venues', () => {
+    const save = rich(price - 1000, 1000), bistro = save.bistro!
+    for (const i in save.stock) save.stock[i as keyof typeof save.stock] = 0
+    for (const i in bistro.stock) bistro.stock[i as keyof typeof bistro.stock] = 0
+    expect(buySushiBar(save)).toBe(true)
+    const rest = new SoloBreak(save, () => {})
+    expect(rest.gift).toBeGreaterThan(0)
+    expect([canOpen(save), rest.act({ do: 'portions', recipe: 'burger' }), canOpen(save)]).toEqual([false, true, true])
+    expect(rescueBistro(bistro)).toBeGreaterThan(0)
+    expect(canOpenBistro(bistro)).toBe(false)
+    expect(buyDishPortions(bistro, 'salmon', 5)).toBe(true)
+    expect(canOpenBistro(bistro)).toBe(true)
+  })
+  it('joins all three venues by the street', () => {
+    const save = three()
+    for (const venue of ['sushi', 'burgers', 'bistro', 'sushi', 'bistro', 'burgers'] as const) {
+      expect(goTo(save, venue)).toBe(true)
+      expect(reload(save)).toEqual({ ...three(), venue })
+    }
+  })
+  it('is not there for two players, whatever their file says', () => {
+    const shared = found({ name: 'A', look: newSave().look }), save = rich(99999, 99999)
+    const read = parseShared(JSON.stringify({ ...shared, save }))!.save
+    expect([seesSushiHouse(read), buySushiBar(read), read.sushi]).toEqual([false, false, null])
   })
 })
 

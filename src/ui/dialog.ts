@@ -3,14 +3,15 @@ import { t } from '../i18n'
 import { el, escapeHtml } from './dom'
 import { sound } from './sound'
 
-interface Options { title: string; text?: string; yes: string; no?: string; danger?: boolean }
+/** `details` is ready-made HTML shown below the text. */
+interface Options { title: string; text?: string; details?: string; yes: string; no?: string; danger?: boolean }
 
-function open({ title, text, yes, no, danger }: Options): Promise<boolean> {
+function open({ title, text, details = '', yes, no, danger }: Options): Promise<boolean> {
   return new Promise(resolve => {
     const stage = document.getElementById('stage')!, behind = [...stage.children] as HTMLElement[]
     const before = document.activeElement as HTMLElement | null
     const node = el('overlay dialog', `<div class="card" role="alertdialog" aria-modal="true" aria-labelledby="dialog-title" ${text ? 'aria-describedby="dialog-text"' : ''}>
-      <h2 id="dialog-title">${escapeHtml(title)}</h2>${text ? `<p id="dialog-text">${escapeHtml(text)}</p>` : ''}
+      <h2 id="dialog-title">${escapeHtml(title)}</h2>${text ? `<p id="dialog-text">${escapeHtml(text)}</p>` : ''}${details}
       <div>${no ? `<button data-answer="no">${escapeHtml(no)}</button>` : ''}<button class="yes ${danger ? 'danger' : ''}" data-answer="yes">${escapeHtml(yes)}</button></div></div>`)
     const close = (answer: boolean) => {
       removeEventListener('keydown', onKey, true)
@@ -39,7 +40,7 @@ function open({ title, text, yes, no, danger }: Options): Promise<boolean> {
 }
 
 /** A question. Escape and a click outside mean no. */
-export const ask = (o: { title: string; text?: string; yes: string; danger?: boolean }) => open({ ...o, no: t.dialog.cancel })
+export const ask = (o: Omit<Options, 'no'>) => open({ ...o, no: t.dialog.cancel })
 /** A message with a single button. */
 export const tell = (title: string, text?: string) => open({ title, text, yes: t.dialog.ok })
 

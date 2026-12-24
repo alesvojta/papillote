@@ -42,7 +42,8 @@ const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
   notOrdered: 'Tohle si teď nikdo neobjednal, polož to na linku', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
-const shiftCount = (n: number) => `${n} ${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
+/** The number never ends a line without its word. */
+const shiftCount = (n: number) => `${n}\u00a0${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
 
 const bistroItem: Record<BistroItem, string> = {
   ...item, salmon: 'losos', lemon: 'citron', dill: 'kopr', chicken: 'kuře', zucchini: 'cuketa', pear: 'hruška', honey: 'med',
@@ -136,6 +137,9 @@ export const cs: Dictionary = {
     purse: (sum: string, shifts: number) => `v kase ${sum}, ${shiftCount(shifts)}`,
     buyTitle: 'Koupit dům na prodej?',
     buyText: (sum: string) => `Zaplatíš ${sum} mincí z kasy burgrárny a otevřeš večerní bistro U Reného. Má vlastní kasu a začíná se v něm od začátku. Do burgrárny se můžeš kdykoli vrátit.`,
+    both: 'v obou kasách', sushiAbout: 'Noční sushi bar s vlastní kasou. Začneš v něm od začátku.',
+    sushiBuyText: 'Otevřeš noční sushi bar Kolem dokola. Má vlastní kasu a začíná se v něm od začátku. Do burgrárny i do bistra se můžeš kdykoli vrátit.',
+    fromBurgers: 'Z kasy burgrárny', fromBistro: 'Z kasy bistra', left: (sum: string) => `zbude ${sum}`, total: 'Dohromady',
   },
   bistro: {
     howTitle: 'Vítej U Reného', start: 'Otevřít bistro',

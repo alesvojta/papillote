@@ -77,15 +77,6 @@
 .sushi .kind.next { box-shadow: 0 0 0 3px #dfb04e99, var(--lift); }
 .sushi .toasts { top: 332px; }
 
-.sushi-intro { background: #2f3d63; display: grid; place-items: center; }
-.sushi-intro .card { width: 860px; padding: 28px 48px; }
-.sushi-intro ol { text-align: left; font-size: 22px; padding-left: 30px; margin: 8px 0 10px; }
-.sushi-intro li { margin-bottom: 7px; }
-.sushi-intro .card > div { display: flex; justify-content: center; gap: 18px; }
-.sushi-intro p { margin: 10px 0 8px; }
-.sushi-intro button { padding: 8px 24px; border-radius: 10px; font-size: 24px; background: var(--cream); box-shadow: var(--lift); }
-.sushi-intro button:disabled { opacity: .5; box-shadow: none; }
-
 /* The break, laid out like the one in the bistro. */
 .sushi-break { background: #2f3d63; }
 .sushi-break .gear { background: #1f2a4a; }

@@ -89,7 +89,7 @@ Skladba pro gramofon, koupená nebo získaná s novým podnikem. Patří hráči
 _Avoid_: Skladba, soundtrack, vylepšení
 
 **Podnik** (Venue):
-Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhé bistro U Reného.
+Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhý bistro U Reného, třetí sushi bar Kolem dokola.
 _Avoid_: Level, svět, restaurace
 
 **Ulice** (Street):
@@ -97,7 +97,7 @@ Místo, kde stojí všechny podniky. Hráč se na ni dostane z přestávky, kupu
 _Avoid_: Mapa, město
 
 **Dům na prodej** (House for sale):
-Zavřený dům na ulici, za který hráč zaplatí z kasy burgrárny, aby v něm otevřel další podnik.
+Zavřený dům na ulici, který si hráč koupí, aby v něm otevřel další podnik. Platí se z kas podniků, které už má: bistro z kasy burgrárny, sushi bar z obou dohromady. Je to jediný nákup, který může sáhnout do víc než jedné kasy.
 _Avoid_: Odemčení, level
 
 **Stůl hostů** (Dining table):

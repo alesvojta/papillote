@@ -74,8 +74,7 @@ function showBreak(slot: Slot, save: Save) {
   }
   if (save.venue === 'sushi') {
     music.play(save.sushi!.playing, 'break')
-    // No street yet: it does not show the sushi bar, so there would be no way back.
-    show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle))
+    show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle, street))
     return
   }
   prepareKitchen()
