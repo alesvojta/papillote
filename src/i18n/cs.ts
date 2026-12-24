@@ -1,6 +1,6 @@
 import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
-import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
+import type { ItemId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 import type { SushiStockId, SushiUpgradeId } from '../sushi/content'
 import type { Dictionary } from './en'
@@ -24,12 +24,6 @@ const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
   tray: ['Tác', 'uneseš dva talíře'],
   seat: ['Čtvrté místo', 'o jednoho hosta víc naráz'],
 }
-const powerup: Record<PowerupId, [name: string, effect: string]> = {
-  espresso: ['Espresso', '15 s chodíš 2× rychleji'],
-  pretzels: ['Preclíky', 'hosté zas chvíli vydrží'],
-  broom: ['Čistý stůl', 'zmizí, co nepatří do jídla'],
-  bell: ['Zlatý zvonek', '3 jídla za dvojnásobek'],
-}
 const record: Record<RecordId, [name: string, effect: string]> = {
   tiptoe: ['Po špičkách', 'rozverná polka, před koncem poskočí výš'],
   swing: ['Swing v kuchyni', 'kavárenský swing s kráčejícím kontrabasem'],
@@ -37,10 +31,13 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   valse: ['Valčík v papilotě', 'roztočený francouzský valčík s harmonikou'],
   manouche: ['Swing pro Reného', 'pařížský swing se svižnými kytarami a klarinetem'],
   tango: ['Tango při svíčkách', 'pomalé a dramatické, na pozdní večer'],
+  festival: ['Slavnost za rohem', 'letní slavnost s flétnou a bubny taiko'],
+  sticks: ['Hůlky na útěku', 'koto utíká a šamisen ho honí kolem pultu'],
+  train: ['Poslední vlak ze Šibuje', 'noční Tokio, samý neon a funková basa'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
-  notOrdered: 'Tohle si teď nikdo neobjednal, polož to na linku', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
+  notOrdered: 'Tohle si teď nikdo neobjednal, polož to na linku', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí',
 }
 /** The number never ends a line without its word. */
 const shiftCount = (n: number) => `${n}\u00a0${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
@@ -60,7 +57,7 @@ const bistroRefused: Record<BistroRefusal, string> = {
 }
 const sushiItem: Record<SushiStockId, string> = { rice: 'rýže', nori: 'řasa', cucumber: 'okurka', salmon: 'losos', avocado: 'avokádo', shrimp: 'kreveta', tuna: 'tuňák' }
 const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
-  belt: ['Delší pás', 'vejdou se na něj 2 talířky navíc'],
+  cat: ['Kočka pro štěstí', 'větší bonus za komínek'],
   stools: ['Další stolička', 'o jednoho hosta víc naráz'],
   covers: ['Poklopy', 'čerstvé o kolečko déle'],
   knife: ['Ostřejší nůž', 'odpustí ti i méně přesný řez'],
@@ -68,7 +65,7 @@ const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
 
 export const cs: Dictionary = {
   thousands: '\u202f',
-  item, stock, recipe, upgrade, powerup, record, refused,
+  item, stock, recipe, upgrade, record, refused,
   audio: {
     music: { on: 'Hudba hraje', off: 'Hudba je vypnutá' },
     effects: { on: 'Zvuky jsou zapnuté', off: 'Zvuky jsou vypnuté' },
@@ -100,7 +97,6 @@ export const cs: Dictionary = {
       '<b>Naklikej suroviny</b> podle receptu, než vyprší čas.',
       '<b>Klikni na hotový talíř</b> a potom <b>na výdej</b>. Kliknutí se řadí za sebe.',
       '<b>Dokud je lístek zlatý</b>, dostaneš za jídlo až o 30 % víc. Bonus ale postupně klesá.',
-      '<b>Power-up</b> použiješ klávesou 1 nebo 2, případně kliknutím.',
       'Po směně nakup suroviny, recepty a vylepšení.',
     ],
     howTitle: 'Jak se hraje', gotIt: 'Rozumím', newGame: 'Nová hra', play: 'Hrát', start: 'Začít vařit',
@@ -111,14 +107,14 @@ export const cs: Dictionary = {
     cuts: ['krátké', 'dlouhé', 'drdoly'], cancel: 'Zpět', done: 'Hotovo',
   },
   break: {
-    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', others: 'Další recepty', stock: 'Zásoby pro menu', upgrades: 'Vylepšení', powerups: 'Power-upy', pickTwo: 'do směny dva druhy',
+    title: 'Přestávka', slots: 'Uložené pozice', open: 'Otevřít burgrárnu', menu: 'Menu', others: 'Další recepty', stock: 'Zásoby pro menu', upgrades: 'Vylepšení', yours: 'Tvoje burgrárna',
     addToMenu: 'Dát na menu', takeOff: 'Sundat', freeSlot: 'Přidat recept',
     menuFull: (n: number) => `Na menu se vejdou ${n} recepty. Nejdřív jeden sundej.`, lastOne: 'Aspoň jeden recept musí na menu zůstat.',
     learned: (r: string) => `Nový recept na menu: ${r}. Dokup suroviny.`,
     learnedFull: (r: string) => `${r}: už to umíš. Menu je plné, nejdřív něco sundej.`,
     portions: (n: number) => `zásoby na ${n}×`,
     addPortions: (n: number, price: string) => `+${n} porcí za ${price}`, learn: 'Naučit se',
-    maxed: 'hotovo', shift: (n: number) => `${n}. směna`,
+    maxed: 'hotovo', day: (n: number) => `Burgrárna, ${n}. směna`, shift: (n: number) => `${n}. směna`,
     toNext: (n: number) => `★ za ${n}×`,
     rescue: (sum: string) => `Soused ti půjčil ${sum} na suroviny. Vracet nemusíš.`,
     empty: 'Nejdřív nakup suroviny aspoň na jednu porci z menu.',
@@ -204,7 +200,7 @@ export const cs: Dictionary = {
     offlineText: 'Hra ve dvou potřebuje internet.', inviteAgain: 'Pozvat znovu',
     ready: 'může otevřít', shopping: 'chystá se', lostShift: 'Směna se nedohrála, jste zpátky na přestávce před ní.',
     rescue: (sum: string) => `Soused vám půjčil ${sum} na suroviny. Vracet nemusíte.`,
-    portions: 'porcí', newRecipe: 'nový recept', newRecord: 'nová deska', onMenu: 'na menu', offMenu: 'z menu pryč', packed: 'do směny', unpacked: 'doma zůstane',
+    portions: 'porcí', newRecipe: 'nový recept', newRecord: 'nová deska', onMenu: 'na menu', offMenu: 'z menu pryč',
     share: (cooked: number, served: number) => `uvařeno ${cooked}, vydáno ${served}`,
   },
   pair: {

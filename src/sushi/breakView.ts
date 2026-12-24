@@ -12,8 +12,8 @@ import { money } from '../ui/money'
 import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
 import { streetButton } from '../ui/street'
-import { barArt, coverArt, knifeArt, plateArt, ROLL, rollArt, sushiItemArt } from './art'
-import { beltPoint, KINDS, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, type Kind, type SushiStockId, type SushiUpgradeId } from './content'
+import { barArt, catArt, coverArt, knifeArt, plateArt, ROLL, rollArt, sushiItemArt } from './art'
+import { beltPoint, KINDS, PACE, rollNeeds, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES, type Kind, type SushiStockId, type SushiUpgradeId } from './content'
 import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, learnKind, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from './save'
 
 export class SushiBreakView {
@@ -126,11 +126,12 @@ export class SushiBreakView {
   }
   /** The bar just as it will look in the next shift, with something on the belt. */
   private picture() {
-    const { kinds, seats, places, laps, tolerance } = setupOf(this.save), cover = laps > START.laps ? img(coverArt()) : ''
-    const spots = Array.from({ length: places }, (_, i) => { const { x, y } = beltPoint(i / places); return `style="transform:translate(${x}px,${y}px)"` })
+    const { kinds, seats, laps, tolerance } = setupOf(this.save), cover = laps > START.laps ? img(coverArt()) : ''
+    const spots = Array.from({ length: PACE.places }, (_, i) => { const { x, y } = beltPoint(i / PACE.places); return `style="transform:translate(${x}px,${y}px)"` })
     return `<div class="picture"><div class="sushi cutting">${img(barArt(seats))}
       <div>${spots.map(at => `<u class="spot-mark" ${at}></u>`).join('')}</div>
       <div class="chef"><div>${img(playerArt(this.player.look))}</div></div>
+      ${catArt(this.save.upgrades.cat)}
       <div class="roll-art" style="left:402px;top:474px">${img(rollArt(kinds[kinds.length - 1], []))}</div>
       <div class="knife" style="transform:translate(${ROLL.x + ROLL.w / 2}px,0)">${img(knifeArt(tolerance > START.tolerance))}</div>
       <div class="plates">${spots.map((at, i) => i % 4 === 3 ? '' : `<div class="plate" ${at}><div>${img(plateArt(kinds[i % kinds.length]))}${cover}</div></div>`).join('')}</div></div></div>`

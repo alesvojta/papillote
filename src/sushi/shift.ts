@@ -57,7 +57,7 @@ export class SushiShift {
     this.setup = setupOf(save)
     this.stock = { ...save.stock }
     this.before = save.coins
-    this.belt = Array(this.setup.places).fill(null)
+    this.belt = Array(PACE.places).fill(null)
   }
   drain() {
     const out = this.events
@@ -197,7 +197,7 @@ export class SushiShift {
     this.guests = this.guests.filter(x => x !== g)
     if (!g.stack.length) return
     const sum = g.stack.reduce((n, p) => n + Math.round(ROLLS[p.kind].price * (p.crooked ? PACE.crookedPay : 1)), 0)
-    const whole = g.stack.length === g.wants.length, bonus = whole ? Math.round(sum * PACE.stackBonus * g.stack.length) : 0
+    const whole = g.stack.length === g.wants.length, bonus = whole ? Math.round(sum * this.setup.stackBonus * g.stack.length) : 0
     this.stats.plates += g.stack.length
     this.stats.guests++
     if (whole) this.stats.whole++

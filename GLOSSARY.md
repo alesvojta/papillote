@@ -76,10 +76,6 @@ _Avoid_: Koruny, dolary, peníze
 Dokoupení chybějící suroviny během směny za vyšší cenu.
 _Avoid_: Expresní nákup
 
-**Power-up** (Powerup):
-Jednorázový pomocník koupený o přestávce, který hráč použije během směny. Do směny se berou nejvýš dva druhy.
-_Avoid_: Bonus (to je příplatek za rychlost), schopnost
-
 **Gramofon** (Gramophone):
 Místo, kde hráč o přestávce vybírá hudbu: jednu desku, nebo každou směnu jinou.
 _Avoid_: Přehrávač, jukebox, rádio

@@ -1,14 +1,13 @@
 /** The gramophone: plays the wanted tune, follows the shift and falls silent when paused, muted or in a hidden tab. */
 import type { RecordId } from '../game/content'
 import { audio, gainOf, isMuted } from '../ui/sound'
-import { beatLength, layersAt, liftAt, playBeat, playEnding, type Mood } from './arranger'
+import { beatLength, layersAt, liftAt, playBeat, playEnding, sampleBeats, type Mood } from './arranger'
 import { Band } from './band'
 import { TUNES, type Layer } from './tunes'
 
 /** Notes are handed to the audio clock this far ahead. */
 const AHEAD = 0.18
-/** A sample is half of the tune, racing through the build-up of a whole shift. */
-const sampleBeats = (id: RecordId) => (TUNES[id].chords.length / 2) * TUNES[id].beats
+/** A sample races through the build-up of a whole shift. */
 const SAMPLE_FROM = 0.3
 
 let wanted: { id: RecordId; mood: Mood } | null = null

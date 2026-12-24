@@ -101,7 +101,4 @@
 :is(.bistro-break, .sushi-break) .recipe .needs { display: flex; gap: 2px; margin: 1px 0; }
 :is(.bistro-break, .sushi-break) .recipe .needs img { width: 38px; }
 .break:is(.bistro-break, .sushi-break) section .learn { background: var(--gold); padding: 2px 16px; }
-:is(.bistro-break, .sushi-break) .picture { width: 312px; height: 225px; overflow: hidden; border-radius: 6px; margin-top: 4px; }
-:is(.bistro-break, .sushi-break) .picture > div { position: relative; width: 1000px; height: 720px; transform: scale(.3125); transform-origin: 0 0; }
-:is(.bistro-break, .sushi-break) .picture img { max-width: none; }
-:is(.bistro-break, .sushi-break) .picture .bistro > img { width: 1280px; }
+.bistro-break .picture .bistro > img { width: 1280px; }

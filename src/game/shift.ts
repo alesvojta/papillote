@@ -6,15 +6,15 @@
  * player's number last; alone it is always 0.
  */
 import {
-  COOKS, LOOKALIKE, PACE, PLAIN_DECOYS, portionOf, POWER, RECIPES, TIER,
-  type ItemId, type PowerupId, type RecipeId, type StockId, type Tier,
+  COOKS, LOOKALIKE, PACE, PLAIN_DECOYS, portionOf, RECIPES, TIER,
+  type ItemId, type RecipeId, type StockId, type Tier,
 } from './content'
 import { SOLO, walk, type Point, type Stands } from './movement'
 import { addMastery, emergencyPrice, isWorking, menuOf, portionCost, portions, wasteFine, type Save } from './save'
 
 export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
-export interface TableItem { id: number; item: ItemId; slot: number; picked: boolean; swept: boolean }
+export interface TableItem { id: number; item: ItemId; slot: number; picked: boolean }
 export interface TableSession {
   id: number
   /** The order this dish is meant for, if anyone ordered it. */
@@ -34,7 +34,7 @@ export type Target =
   | { kind: 'pass' }
   | { kind: 'bin' }
 
-export type Refusal = 'counterFull' | 'handsFull' | 'emptyHands' | 'notOrdered' | 'noMoney' | 'missing' | 'noUse'
+export type Refusal = 'counterFull' | 'handsFull' | 'emptyHands' | 'notOrdered' | 'noMoney' | 'missing'
 export type GameEvent =
   | { type: 'orderIn' | 'orderLost'; order: Order }
   | { type: 'served'; order: Order; plate: Plate; earned: number; bonus: number }
@@ -43,7 +43,6 @@ export type GameEvent =
   | { type: 'cooked'; plate: Plate }
   | { type: 'tierUp'; recipe: RecipeId; tier: Tier }
   | { type: 'bought'; stock: StockId; price: number; who: number }
-  | { type: 'powerup'; powerup: PowerupId }
   | { type: 'refused'; why: Refusal; missing?: StockId[]; who: number }
 
 /** `lost` and `ruined` include the orders and dishes left over at the end, `waste` is the fine paid for those. */
@@ -91,15 +90,12 @@ export interface ShiftSource {
   readonly plates: Plate[]
   readonly players: Player[]
   readonly cooks: CookAtWork[]
-  readonly espresso: number
-  readonly bell: number
   readonly stats: Stats
   send(target: Target): boolean
   cook(recipe: RecipeId): void
   pick(itemId: number): boolean
   peek(): void
   leaveTable(): void
-  use(p: PowerupId): void
   tick(dt: number): void
   drain(): GameEvent[]
 }
@@ -119,7 +115,7 @@ export function enqueue(queue: Target[], target: Target): boolean {
 /** Takes one item off the table. Null when it cannot be picked at all. */
 export function pickItem(t: TableSession | null, itemId: number): 'right' | 'wrong' | null {
   const it = t?.items.find(i => i.id === itemId)
-  if (!t || !it || it.picked || it.swept) return null
+  if (!t || !it || it.picked) return null
   const steps = RECIPES[t.recipe].steps
   const right = TIER[t.tier].ordered ? steps[t.picked.length] === it.item : steps.includes(it.item)
   if (!right) {
@@ -146,10 +142,6 @@ export class Shift implements ShiftSource {
   readonly players: Player[]
   readonly cooks: CookAtWork[]
   over = false
-  /** Seconds of espresso left. */
-  espresso = 0
-  /** Dishes the golden bell will still double. */
-  bell = 0
   readonly menu: RecipeId[]
   readonly stats: Stats = { served: 0, lost: 0, ruined: 0, waste: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
 
@@ -177,7 +169,7 @@ export class Shift implements ShiftSource {
 
   get seats() { return 3 + this.save.upgrades.seat }
   get hands() { return 1 + this.save.upgrades.tray }
-  get speed() { return PACE.walkSpeed * (1 + 0.2 * this.save.upgrades.boots) * (this.espresso > 0 ? POWER.espressoSpeed : 1) }
+  get speed() { return PACE.walkSpeed * (1 + 0.2 * this.save.upgrades.boots) }
 
   drain(): GameEvent[] {
     const out = this.events
@@ -207,7 +199,7 @@ export class Shift implements ShiftSource {
     const maxTime = (PACE.cookBase + steps.length * PACE.cookPerStep) * (1 + 0.15 * this.save.upgrades.clock)
     const slots = this.shuffle(Array.from({ length: PACE.tableSlots }, (_, i) => i))
     const items = this.shuffle([...steps, ...this.decoys(steps, tier)])
-      .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false, swept: false }))
+      .map((item, i) => ({ id: ++this.ids, item, slot: slots[i], picked: false }))
     me.table = {
       id: ++this.ids, order: order ?? this.unclaimed(recipe),
       recipe, tier, items, picked: [], time: maxTime, maxTime, mistakes: 0,
@@ -259,44 +251,11 @@ export class Shift implements ShiftSource {
     me.table = null
   }
 
-  /** Uses up one powerup, unless it would do nothing right now. */
-  use(p: PowerupId, who = 0): boolean {
-    if (this.over || !this.save.loadout.includes(p) || this.save.powerups[p] < 1) return false
-    if (!this.applyPowerup(p, who)) return this.refuse('noUse', who)
-    this.save.powerups[p]--
-    this.events.push({ type: 'powerup', powerup: p })
-    return true
-  }
-  private applyPowerup(p: PowerupId, who: number): boolean {
-    switch (p) {
-      case 'espresso':
-        if (this.espresso > 0) return false
-        this.espresso = POWER.espressoSeconds
-        return true
-      case 'pretzels':
-        // Refilling a nearly full customer would be a waste.
-        if (!this.orders.some(o => o.patience < o.maxPatience * 0.9)) return false
-        for (const o of this.orders) o.patience = Math.min(o.maxPatience, o.patience + o.maxPatience * POWER.pretzelsShare)
-        return true
-      case 'broom': {
-        const t = this.players[who].table
-        const junk = t?.items.filter(i => !i.swept && !RECIPES[t.recipe].steps.includes(i.item)) ?? []
-        for (const i of junk) i.swept = true
-        return junk.length > 0
-      }
-      case 'bell':
-        if (this.bell > 0) return false
-        this.bell = POWER.bellDishes
-        return true
-    }
-  }
-
   // ---- Time
 
   tick(dt: number) {
     if (this.over) return
     this.timeLeft = Math.max(0, this.timeLeft - dt)
-    this.espresso = Math.max(0, this.espresso - dt)
     this.tickOrders(dt)
     this.players.forEach((p, who) => {
       this.tickTable(p, who, dt)
@@ -381,7 +340,7 @@ export class Shift implements ShiftSource {
     t.swapIn -= dt
     if (t.swapIn > 0) return
     t.swapIn = PACE.swapEvery
-    const [a, b] = this.shuffle(t.items.filter(i => !i.picked && !i.swept))
+    const [a, b] = this.shuffle(t.items.filter(i => !i.picked))
     if (!a || !b) return
     ;[a.slot, b.slot] = [b.slot, a.slot]
     this.events.push({ type: 'swap', who })
@@ -483,8 +442,7 @@ export class Shift implements ShiftSource {
       const order = this.orders.filter(o => o.recipe === plate.recipe).sort((a, b) => a.patience - b.patience)[0]
       if (!order) { kept.push(plate); continue }
       const bonus = Math.round(plate.pay * quickBonus(order))
-      const earned = (plate.pay + bonus) * (this.bell > 0 ? POWER.bellFactor : 1)
-      this.bell = Math.max(0, this.bell - 1)
+      const earned = plate.pay + bonus
       this.orders = this.orders.filter(o => o !== order)
       this.save.coins += earned
       this.stats.served++

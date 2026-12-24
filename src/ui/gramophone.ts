@@ -24,7 +24,7 @@ export function gramophoneCard(s: Save, at: Save | Bistro | Sushi): string {
         : `<button data-do="sample" data-record="${r}" ${silent ? 'disabled' : ''}>${sampling ? t.gramophone.stopSample : t.gramophone.sample}</button>
           <button class="buy" data-do="record" data-record="${r}" ${at.coins < price ? 'disabled' : ''}>${t.gramophone.buy} ${money(price)}</button>`}</div></div>`
   }
-  return `<div class="overlay" data-do="gramophone"><div class="card gramophone ${shown.length > 3 ? 'many' : ''}">
+  return `<div class="overlay" data-do="gramophone"><div class="card gramophone ${shown.length > 3 ? 'many' : ''} ${shown.length > 6 ? 'crowded' : ''}">
     <h2>${img(gramophoneArt())}${t.gramophone.title}</h2><div class="coins">${money(at.coins)}</div>
     <div class="records">${shown.map(card).join('')}</div>
     <div class="switches"><button data-do="play" data-record="mix" aria-pressed="${mixing}" ${canMix ? '' : 'disabled'}>${canMix ? t.gramophone.mix : t.gramophone.mixLocked}</button>

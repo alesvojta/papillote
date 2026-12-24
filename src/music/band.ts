@@ -1,6 +1,28 @@
-/** Synthesised acoustic instruments: plucked strings, clarinet, accordion, brushes and wooden knocks. */
+/** Synthesised acoustic instruments: plucked strings, clarinet, accordion, brushes, wooden knocks and the Japanese instruments of the sushi bar. */
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 type Plucked = 'bass' | 'guitar'
+type Silk = 'koto' | 'shamisen'
+type Pipe = 'shakuhachi' | 'fue'
+/** `from`: semitones the pitch starts away and slides in. `push`: semitones the left hand briefly presses the string up. */
+export interface SilkOptions { pan?: number; from?: number; push?: number }
+/** `grace`: a pitch touched for a moment before the note. */
+export interface PipeOptions { pan?: number; grace?: number }
+
+const STRINGS = {
+  // Silk strings over a long hollow body, plucked by ivory picks near the bridge: bright start, long clean ring.
+  koto: { seconds: 2.6, ring: 3.4, blend: 0.3, at: 0.11, slope: 0.75, pick: 0.16, skin: 0, buzz: 0 },
+  // A big plectrum hits the string and the skin below at once: a dry snap, a short tone and a buzzing low bridge.
+  shamisen: { seconds: 1.1, ring: 0.95, blend: 0.24, at: 0.1, slope: 0.7, pick: 0.24, skin: 0.36, buzz: 0.3 },
+}
+const PIPES = {
+  // Bamboo flute blown over an edge: nearly pure tone in a lot of breath, slides into notes, slow wide vibrato.
+  shakuhachi: { waves: [0, 1, 0.24, 0.13, 0.04, 0.02], breath: 0.5, scoop: 1.1, glide: 0.045, attack: 0.055, vibrato: 4.7, depth: 0.011 },
+  // Small festival flute: clear and piercing, quick grace notes, faster vibrato.
+  fue: { waves: [0, 1, 0.4, 0.16, 0.08, 0.03], breath: 0.22, scoop: 0.35, glide: 0.02, attack: 0.022, vibrato: 5.9, depth: 0.007 },
+}
+/** Always the same "random" numbers, so that a string sounds the same after every start. */
+const dice = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 31 - 1
+const peakOf = (data: Float32Array) => data.reduce((peak, x) => Math.max(peak, Math.abs(x)), 0)
 
 /** Sounds computed once for an audio context and shared by every band in it. */
 class Kit {
@@ -9,6 +31,7 @@ class Kit {
   readonly reed: PeriodicWave
   readonly bellows: PeriodicWave
   private strings = new Map<string, { buffer: AudioBuffer; rate: number }>()
+  private pipes = new Map<Pipe, PeriodicWave>()
 
   constructor(private ctx: BaseAudioContext) {
     const sr = ctx.sampleRate
@@ -59,6 +82,49 @@ class Kit {
     const made = { buffer, rate: (f * (loop + blend)) / sr }
     this.strings.set(key, made)
     return made
+  }
+
+  /** Like `string`, but the loop starts from chosen harmonics, so every string has the same colour. */
+  silk(kind: Silk, midi: number) {
+    const key = kind + midi
+    const known = this.strings.get(key)
+    if (known) return known
+    const { seconds, ring, at, slope, pick, skin, buzz } = STRINGS[kind], sr = this.ctx.sampleRate, f = hz(midi)
+    // The filter in the loop is applied once a period; high strings need a lighter one to ring at all.
+    const blend = STRINGS[kind].blend * Math.min(1, 300 / f), loop = Math.floor(sr / f - blend), length = Math.floor(sr * seconds)
+    const buffer = this.ctx.createBuffer(1, length, sr), d = buffer.getChannelData(0), random = dice(midi * 7919 + kind.length)
+    for (let k = 1; k < loop / 2 && k * f < 11000; k++) {
+      // A string plucked at a tenth of its length lacks every tenth harmonic.
+      const strength = Math.abs(Math.sin(Math.PI * k * at)) / k ** slope, phase = Math.PI * random()
+      for (let i = 0; i < loop; i++) d[i] += strength * Math.sin((2 * Math.PI * k * i) / loop + phase)
+    }
+    // Shorter strings fade sooner.
+    const decay = 0.001 ** (1 / (f * ring * (330 / f) ** 0.35))
+    for (let i = loop; i < length; i++) d[i] = decay * ((1 - blend) * d[i - loop] + blend * (i > loop ? d[i - loop - 1] : d[loop - 1]))
+    const swing = peakOf(d)
+    let low = 0
+    for (let i = 0; i < length; i++) {
+      const s = i / sr
+      let x = d[i] / swing
+      if (buzz) {
+        // The string touching the neck adds a rattle that lives only while it swings widely.
+        const rattle = Math.tanh(7 * x)
+        low += 0.25 * (rattle - low)
+        x += buzz * (rattle - low) * Math.min(1, Math.abs(x) * 3)
+      }
+      x += pick * random() * Math.exp(-s / 0.004) + skin * Math.sin(2 * Math.PI * 205 * s) * Math.exp(-s / 0.022)
+      d[i] = x * Math.min(1, s / 0.0012) * Math.min(1, (length - i) / (sr * 0.15))
+    }
+    const peak = peakOf(d)
+    for (let i = 0; i < length; i++) d[i] /= peak
+    const made = { buffer, rate: (f * (loop + blend)) / sr }
+    this.strings.set(key, made)
+    return made
+  }
+  pipe(kind: Pipe): PeriodicWave {
+    const { waves } = PIPES[kind], wave = this.pipes.get(kind) ?? this.ctx.createPeriodicWave(new Float32Array(waves.length), new Float32Array(waves))
+    this.pipes.set(kind, wave)
+    return wave
   }
 }
 const kits = new WeakMap<BaseAudioContext, Kit>()
@@ -203,4 +269,99 @@ export class Band {
   drum(t: number, volume: number) { this.knock(t, 95, volume, 0.16, 46, 0) }
   sweep(t: number, length: number, volume: number) { this.hiss(t, length, volume, 3300, { pan: 0.3, attack: length * 0.45 }) }
   tap(t: number, volume: number) { this.hiss(t, 0.11, volume, 4200, { pan: 0.3 }) }
+
+  private silk(kind: Silk, midi: number, t: number, length: number, volume: number, { pan = 0, from = 0, push = 0 }: SilkOptions) {
+    const c = this.ctx, { buffer, rate } = this.kit.silk(kind, midi), koto = kind === 'koto', end = t + length
+    const src = c.createBufferSource(), body = c.createBiquadFilter(), gain = c.createGain(), at = (semis: number) => rate * 2 ** (semis / 12)
+    src.buffer = buffer
+    src.playbackRate.setValueAtTime(at(from), t)
+    if (from) src.playbackRate.setTargetAtTime(rate, t + 0.035, 0.022)
+    if (push) {
+      src.playbackRate.setTargetAtTime(at(push), t + 0.16, 0.025)
+      src.playbackRate.setTargetAtTime(rate, t + 0.28, 0.035)
+    }
+    body.type = 'peaking'
+    body.frequency.value = koto ? 330 : 1250
+    body.gain.value = koto ? 4 : 5
+    body.Q.value = 0.8
+    gain.gain.setValueAtTime(volume, t)
+    gain.gain.setTargetAtTime(0, end, koto ? 0.11 : 0.045)
+    src.connect(body).connect(gain)
+    this.out(gain, pan)
+    src.start(t)
+    src.stop(end + (koto ? 0.8 : 0.35))
+  }
+  koto(midi: number, t: number, length: number, volume: number, options?: SilkOptions) { this.silk('koto', midi, t, length, volume, { pan: 0.18, ...options }) }
+  shamisen(midi: number, t: number, length: number, volume: number, options?: SilkOptions) { this.silk('shamisen', midi, t, length, volume, { pan: -0.3, ...options }) }
+
+  private blow(kind: Pipe, midi: number, t: number, length: number, volume: number, { pan = 0, grace }: PipeOptions) {
+    const c = this.ctx, f = hz(midi), { breath, scoop, glide, attack, vibrato, depth } = PIPES[kind], end = t + Math.max(0.09, length), stop = end + 0.35
+    const osc = c.createOscillator(), tone = c.createGain(), gain = c.createGain()
+    osc.setPeriodicWave(this.kit.pipe(kind))
+    osc.frequency.setValueAtTime(grace ? hz(grace) : f * 2 ** (-scoop / 12), t)
+    osc.frequency.setTargetAtTime(f, grace ? t + 0.055 : t, grace ? 0.007 : glide)
+    // Breath: a puff at the start, then a whisper around the tone.
+    const air = c.createBufferSource(), edge = c.createBiquadFilter(), wind = c.createGain()
+    air.buffer = this.kit.noise
+    air.loop = true
+    edge.type = 'bandpass'
+    edge.frequency.value = Math.min(5200, f * 2.1)
+    edge.Q.value = 1.1
+    wind.gain.setValueAtTime(breath, t)
+    wind.gain.setTargetAtTime(breath * 0.3, t + 0.03, 0.06)
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.linearRampToValueAtTime(volume, t + attack)
+    gain.gain.setTargetAtTime(volume * 0.8, t + attack, 0.2)
+    gain.gain.setTargetAtTime(0, end - 0.03, 0.035)
+    if (length > 0.45) {
+      // The head shakes: pitch and loudness sway together, wider and wider.
+      const sway = c.createOscillator()
+      sway.frequency.value = vibrato
+      for (const [amount, to] of [[f * depth, osc.frequency], [0.16, tone.gain]] as const) {
+        const width = c.createGain()
+        // A gain starts at 1: without this the sway would tear the start of the note apart.
+        width.gain.value = 0
+        width.gain.setValueAtTime(0, t + 0.2)
+        width.gain.linearRampToValueAtTime(amount, t + Math.max(0.6, Math.min(1.2, length)))
+        sway.connect(width).connect(to)
+      }
+      sway.start(t)
+      sway.stop(stop)
+    }
+    osc.connect(tone).connect(gain)
+    air.connect(edge).connect(wind).connect(gain)
+    this.out(gain, pan)
+    osc.start(t)
+    osc.stop(stop)
+    air.start(t, Math.random())
+    air.stop(stop)
+  }
+  shakuhachi(midi: number, t: number, length: number, volume: number, options?: PipeOptions) { this.blow('shakuhachi', midi, t, length, volume, { pan: -0.12, ...options }) }
+  fue(midi: number, t: number, length: number, volume: number, options?: PipeOptions) { this.blow('fue', midi, t, length, volume, { pan: 0.15, ...options }) }
+
+  /** Big barrel drum: the skin drops in pitch, a second mode and the slap of the stick on top. */
+  taiko(t: number, volume: number, pan = 0) {
+    this.knock(t, 98, volume, 0.95, 64, pan)
+    this.knock(t, 176, volume * 0.42, 0.3, 124, pan)
+    this.hiss(t, 0.045, volume * 0.3, 420, { type: 'lowpass', pan })
+  }
+  /** Small tightly laced drum. */
+  shime(t: number, volume: number, pan = 0.25) {
+    this.knock(t, 415, volume, 0.11, 360, pan)
+    this.hiss(t, 0.05, volume * 0.55, 1900, { pan })
+  }
+  /** Two hardwood sticks struck together (hyoshigi); also the rim of the big drum. */
+  clack(t: number, volume: number, pan = -0.15) {
+    this.knock(t, 1930, volume, 0.07, 1915, pan)
+    this.knock(t, 2870, volume * 0.55, 0.04, 2850, pan)
+    this.hiss(t, 0.012, volume * 0.5, 4200, { pan })
+  }
+  /** Small brass gong held in the hand (kane); damped by the palm when `ring` is short. */
+  kane(t: number, volume: number, ring = 0.3, pan = -0.35) {
+    for (const [f, part, fade] of [[1780, 1, 1], [2890, 0.6, 0.7], [4350, 0.4, 0.45]]) this.knock(t, f, volume * part, ring * fade, f * 0.999, pan)
+  }
+  /** Glass wind chime (furin). */
+  chime(t: number, volume: number, pan = 0.35) {
+    for (const [f, part, fade] of [[2093, 1, 1.5], [5650, 0.3, 0.6]]) this.knock(t, f, volume * part, fade, f, pan)
+  }
 }

@@ -1,16 +1,13 @@
 /** Turns a tune into notes for the band, one beat at a time, so tempo and instruments can change as it plays. */
 import type { RecordId } from '../game/content'
 import type { Band } from './band'
-import { TUNES, type Chord, type Layer } from './tunes'
+import { above, mix, voicing } from './harmony'
+import { playSushiBeat, playSushiEnding } from './sushiArranger'
+import { isScaleTune, TUNES, type Layer } from './tunes'
 
 export type Mood = 'break' | 'shift'
 /** Share of the shift after which a tune with a lift moves up. */
 const LIFT_AT = 0.84
-
-/** Lowest note of a pitch class at or above `from`. */
-const above = (pitch: number, from: number) => from + ((((pitch - from) % 12) + 12) % 12)
-const voicing = (c: Chord, from: number) => c.tones.map(i => above(c.root + i, from)).sort((a, b) => a - b)
-const mix = (a: number, b: number, x: number) => a + (b - a) * x
 
 /** Length of one beat in seconds; `progress` is the elapsed share of the shift. */
 export function beatLength(id: RecordId, mood: Mood, progress: number): number {
@@ -22,6 +19,9 @@ export function layersAt(id: RecordId, progress: number): Set<Layer> {
   return new Set(layers.filter(([, from]) => progress >= from).map(([layer]) => layer))
 }
 export const liftAt = (id: RecordId, mood: Mood, progress: number) => (mood === 'shift' && progress > LIFT_AT ? TUNES[id].lift : 0)
+
+/** Beats in a sample: whole phrases, as many as take about a quarter of a minute in every tune. */
+export const sampleBeats = (id: RecordId) => TUNES[id].beats * (TUNES[id].beats === 3 ? 16 : 8)
 
 export interface Moment {
   id: RecordId
@@ -39,6 +39,7 @@ export interface Moment {
 
 export function playBeat(band: Band, m: Moment) {
   const { id, key, layers, length } = m
+  if (isScaleTune(id)) return playSushiBeat(band, m, id)
   const tune = TUNES[id], bars = tune.chords.length, bar = Math.floor(m.beat / tune.beats) % bars, b = m.beat % tune.beats
   const inBar = tune.chords[bar], change = inBar.length > 1 && b === 2
   const c = inBar[inBar.length > 1 && b >= 2 ? 1 : 0]
@@ -173,6 +174,7 @@ export function playBeat(band: Band, m: Moment) {
 
 /** Closing cadence for the moment the last guest leaves. Returns its length in seconds. */
 export function playEnding(band: Band, id: RecordId, key: number, t: number): number {
+  if (isScaleTune(id)) return playSushiEnding(band, id, key, t)
   const { chords, home, lead } = TUNES[id], c = chords[home][0], step = 0.3, last = t + step * 2
   const fifth = above(c.root + 7, 33) + key, top = above(c.root, 72) + key
   band.pluck('bass', fifth, t, step, 0.4)

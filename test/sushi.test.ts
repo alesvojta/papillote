@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { beltPoint, KINDS, PACE, ROLLS, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, type Kind } from '../src/sushi/content'
+import { beltPoint, KINDS, PACE, ROLLS, START, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, SUSHI_UPGRADE_IDS, type Kind } from '../src/sushi/content'
 import { buyRolls, buySushiItem, buySushiUpgrade, canOpenSushi, grownSushi, learnKind, newSushi, rescueSushi, rollCost, rollsLeft, setupOf, sushiUpgradePrice } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
@@ -7,10 +7,12 @@ import { play, PLAYERS, STEP } from './sushiPlayer'
 
 /** Set to true to see the numbers. */
 const SHOW = false
-type SetupId = 'start' | 'grown'
+/** `noCat` = grown, but without the lucky cat, which came after the user's shift. */
+type SetupId = 'start' | 'grown' | 'noCat'
 /** Enough of everything, so that nothing has to be bought. */
 const ample = (setup: SetupId) => {
-  const save = setup === 'grown' ? grownSushi() : newSushi()
+  const save = setup === 'start' ? newSushi() : grownSushi()
+  if (setup === 'noCat') save.upgrades.cat = 0
   for (const i of SUSHI_STOCK_IDS) save.stock[i] = 200
   return save
 }
@@ -93,7 +95,21 @@ it('a guest takes only what they crave, in order, and pays a bonus for a whole s
   run(s, 50)
   expect(s.guests).toHaveLength(0)
   const sum = ROLLS.salmon.price + ROLLS.cucumber.price
-  expect(s.coins).toBe(sum + Math.round(sum * PACE.stackBonus * 2))
+  expect(s.coins).toBe(sum + Math.round(sum * START.stackBonus * 2))
+})
+it('the lucky cat makes the bonus for a stack bigger with each level', () => {
+  const bonus = [0, 1, 2].map(level => {
+    const save = ample('start')
+    save.upgrades.cat = level
+    const s = new SushiShift(save, seeded(3))
+    run(s, 1)
+    ;(s as unknown as { nextIn: number }).nextIn = 1e9
+    s.guests[0].wants = ['salmon', 'salmon']
+    slice(s, 'salmon')
+    run(s, 50)
+    return s.stats.bonus
+  })
+  expect(bonus).toEqual([0.12, 0.16, 0.2].map(share => Math.round(2 * ROLLS.salmon.price * share)))
 })
 it('an impatient guest pays only for what they ate', () => {
   const s = open('start', 3)
@@ -215,7 +231,8 @@ describe('simulated players', () => {
   })
   it('the skilled one does about as well as the user did', () => {
     // The user's shift in the grown bar on 2026-12-24: 80 plates, 24 happy guests, 3 lost, 3 crooked, 8 spoiled, 1658 coins.
-    const { plates, whole, lost, crooked, spoiled, earned } = average('grown', 'skilled')
+    // Plates had other prices then; today's bring about 3 % more.
+    const { plates, whole, lost, crooked, spoiled, earned } = average('noCat', 'skilled')
     expect(Math.abs(plates / 80 - 1)).toBeLessThan(0.1)
     expect(Math.abs(earned / 1658 - 1)).toBeLessThan(0.1)
     expect(Math.abs(whole / 24 - 1)).toBeLessThan(0.2)

@@ -81,31 +81,10 @@ export const UPGRADES: Record<UpgradeId, number[]> = {
 }
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 
-/** One-use helpers. Two kinds can be taken to a shift. */
-export type PowerupId = 'espresso' | 'pretzels' | 'broom' | 'bell'
-export const POWERUPS: Record<PowerupId, { price: number }> = {
-  espresso: { price: 15 },
-  pretzels: { price: 25 },
-  broom: { price: 15 },
-  bell: { price: 80 },
-}
-export const POWERUP_IDS = Object.keys(POWERUPS) as PowerupId[]
-export const POWER = {
-  /** Kinds taken to a shift, and pieces of one kind owned at most. */
-  kinds: 2,
-  pieces: 3,
-  espressoSeconds: 15,
-  espressoSpeed: 2,
-  /** Share of full patience given back to every waiting customer. */
-  pretzelsShare: 0.4,
-  bellDishes: 3,
-  bellFactor: 2,
-}
-
 /** The house where the bistro opens: its price, and how many recipes the player knows when it appears. */
 export const BISTRO_HOUSE = { price: 5000, recipes: 4 }
 /** The house where the sushi bar opens. It appears once the player knows every dish of the bistro and is paid from both purses. */
-export const SUSHI_HOUSE = { price: 12000 }
+export const SUSHI_HOUSE = { price: 9000 }
 
 /** Hired cooks, only in the game for one. They are paid once, when hired. */
 export const COOKS = {
@@ -119,20 +98,25 @@ export const COOKS = {
   idleWish: 2.5,
 }
 
+export type SushiRecordId = 'festival' | 'sticks' | 'train'
 /** Gramophone records. They only change the music, never the rules. Those of a venue stay out of sight until it opens; the one without a price comes with it. */
-export type RecordId = 'tiptoe' | 'bossa' | 'swing' | 'valse' | 'manouche' | 'tango'
-export const RECORDS: Record<RecordId, { price: number | null; venue?: 'bistro' }> = {
+export type RecordId = 'tiptoe' | 'bossa' | 'swing' | 'valse' | 'manouche' | 'tango' | SushiRecordId
+export const RECORDS: Record<RecordId, { price: number | null; venue?: 'bistro' | 'sushi' }> = {
   tiptoe: { price: 0 },
   swing: { price: 100 },
   bossa: { price: 200 },
   valse: { price: null, venue: 'bistro' },
   manouche: { price: 300, venue: 'bistro' },
   tango: { price: 400, venue: 'bistro' },
+  festival: { price: null, venue: 'sushi' },
+  sticks: { price: 500, venue: 'sushi' },
+  train: { price: 600, venue: 'sushi' },
 }
 export const RECORD_IDS = Object.keys(RECORDS) as RecordId[]
 /** Everybody has this one from the start. */
 export const FIRST_RECORD: RecordId = 'tiptoe'
 export const BISTRO_RECORD: RecordId = 'valse'
+export const SUSHI_RECORD: RecordId = 'festival'
 
 export const PACE = {
   shiftLength: 150,

@@ -1,5 +1,5 @@
 /** Paper cut-out artwork, drawn as SVG and shown as bitmaps. */
-import type { ItemId, PowerupId, RecipeId, RecordId, StockId } from '../game/content'
+import type { ItemId, RecipeId, RecordId, StockId } from '../game/content'
 import type { Look } from '../game/save'
 import { picture } from './picture'
 
@@ -68,10 +68,7 @@ const ART = {
   bacon: [['M-48-24Q-32-40-16-24Q0-8 16-24Q32-40 48-24V2Q32-14 16 2Q0 18-16 2Q-32-14-48 2Z', '#b8433a'], ['M-48-15Q-32-31-16-15Q0 1 16-15Q32-31 48-15V-8Q32-24 16-8Q0 8-16-8Q-32-24-48-8Z', '#f8d3b8', 1], ['M-44 14Q-28-2-12 14Q4 30 20 14Q34 0 46 12V36Q32 24 18 38Q4 50-12 38Q-28 24-44 38Z', '#c9554a'], ['M-44 22Q-28 6-12 22Q4 38 20 22Q34 8 46 20V26Q34 14 20 29Q4 45-12 29Q-28 13-44 29Z', '#f8d3b8', 1]],
   ham: [['M-44 4Q-46-32-4-36Q42-38 44 0Q44 36 4 38Q-40 40-44 4Z', '#f8dcc6'], ['M-36 4Q-38-25-4-28Q34-30 36 0Q36 28 4 30Q-32 32-36 4Z', '#e58b86', 1], [e(-10, -4, 9, 8), '#fff4e4', 1], ['M8 14Q20 12 26 2L29 5Q22 18 9 18Z', '#f8c3b4', 1]],
 
-  power_espresso: [[e(-4, 38, 44, 9), '#efe2cc'], ['M22-8Q48-14 46 8Q43 26 18 24V15Q34 16 36 6Q37-2 22 0Z', '#fffaf0'], ['M-36-14H28V8Q28 36 2 36H-10Q-36 36-36 8Z', '#fffaf0'], [e(-4, -14, 32, 9), '#6b3a22'], ['M-16-28Q-24-36-16-46L-11-44Q-17-36-10-29ZM2-28Q-6-36 2-46L7-44Q1-36 8-29Z', '#ffffff', 1]],
-  power_pretzels: [[`M0 40Q-48 22-46-10Q-42-40-14-36Q-3-32 0-22Q3-32 14-36Q42-40 46-10Q48 22 0 40Z${e(-22, -10, 13)}${e(22, -10, 13)}${e(0, 16, 11)}`, '#b8692e'], [e(-38, 4, 3) + e(-28, -30, 3) + e(28, -30, 3) + e(38, 4, 3) + e(-20, 16, 3) + e(20, 16, 3) + e(0, -9, 3) + e(0, 33, 3), '#fff6e0', 1]],
-  power_broom: [['M22-50L29-46L4 2L-4-2Z', '#a8703c'], ['M-14-10L18 6L10 20L-24 2Z', '#c9604b'], ['M-24 0L12 18L4 46Q-26 48-46 26Q-32 18-24 0Z', '#e9bd54'], ['M-18 8L-32 28L-29 30L-13 11ZM-6 14L-14 38L-11 39L-1 17Z', '#b98a2c', 1]],
-  power_bell: [['M-44 24H44V36H-44Z', '#7a5230'], ['M-38 24C-38-32 38-32 38 24Z', '#f0b92e'], [e(0, -22, 7), '#c98f1c'], ['M-26 14Q-24-10-8-14L-6-9Q-19-4-20 14Z', '#ffe9a6', 1]],
+  bell: [['M-44 24H44V36H-44Z', '#7a5230'], ['M-38 24C-38-32 38-32 38 24Z', '#f0b92e'], [e(0, -22, 7), '#c98f1c'], ['M-26 14Q-24-10-8-14L-6-9Q-19-4-20 14Z', '#ffe9a6', 1]],
 
   record_tiptoe: record('#c9604b', 'M-12 8Q-16-2-9-9Q-2-14 1-6Q3 3-3 9Q-9 13-12 8ZM5-2Q4-9 9-11Q14-10 13-3Q10 2 5-2Z'),
   record_swing: record('#dfb04e', 'M-5-13L11-17V6A5.5 4.5 0 1 1 7 2V-9L-1-7V10A5.5 4.5 0 1 1-5 6Z'),
@@ -81,6 +78,10 @@ const ART = {
   // A guitar and a candle
   record_manouche: record('#3f7f8c', `${e(-6, 7, 9, 8)}${e(-1, 0, 6)}M0-4L11-17L15-13L4 1Z`),
   record_tango: record('#a8452f', 'M-5-2H5V15H-5ZM0-18Q8-9 4-5Q0-2-4-5Q-8-9 0-18Z'),
+  // A paper lantern, chopsticks and a train coming closer
+  record_festival: record('#dd7a35', 'M-6-17H6V-13H-6ZM-9-11H9Q14-8 15-4H-15Q-14-8-9-11ZM-15-2H15V3H-15ZM-15 5H15Q14 9 9 12H-9Q-14 9-15 5ZM-6 14H6V18H-6Z'),
+  record_sticks: record('#8667a8', 'M-16 6L15-13L17-10L-15 8ZM-13 14L17-2L18 1L-12 16Z'),
+  record_train: record('#3d5290', 'M-13-11Q-13-17-7-17H7Q13-17 13-11V-9H-13ZM-13-7H-2V2H-13ZM2-7H13V2H2ZM-13 4H-10V9H-5V4H5V9H10V4H13V8Q13 12 9 12H-9Q-13 12-13 8ZM-10 14H-5L-8 18H-13ZM5 14H10L13 18H8Z'),
   gramophone: [
     ['M-40 24H34V46H-40Z', '#99523a'], ['M-46 42H40V50H-46Z', '#6b3a22'], [e(-3, 24, 34, 7), '#3a2f33'], [e(-3, 23, 11, 2.5), '#c9604b', 1],
     ['M22 24Q34 4 16-6L10 0Q22 8 14 22Z', '#c98f1c'], ['M18 2Q-2 2-16 14Q-42-6-34-44Q2-46 26-10Z', '#f0b92e'],
@@ -175,7 +176,7 @@ export function sprite(key: string, layers: Layer[]): string {
 
 export const itemArt = (id: ItemId | StockId) => sprite(id, ART[id])
 export const dishArt = (id: RecipeId) => sprite(`dish_${id}`, ART[`dish_${id}`])
-export const powerupArt = (id: PowerupId) => sprite(`power_${id}`, ART[`power_${id}`])
+export const bellArt = () => sprite('bell', ART.bell)
 export const recordArt = (id: RecordId) => sprite(`record_${id}`, ART[`record_${id}`])
 export const gramophoneArt = () => sprite('gramophone', ART.gramophone)
 /** Symbols on the sound switches, in the colour of their button. */
@@ -197,6 +198,8 @@ export function crateBox(i: number, count: number) {
   return { x: c.x + (i % c.columns) * c.gapX, y: c.y + Math.floor(i / c.columns) * c.gapY, w: c.w, h: c.h }
 }
 export const SEAT_X = [290, 430, 570, 710]
+/** Hired cooks stand at the worktop, out of the player's way. */
+export const COOK_SPOTS = [{ x: 190, y: 424 }, { x: 190, y: 552 }]
 
 /** The static kitchen, painted once. */
 export function kitchenArt(forTwo = false): string {

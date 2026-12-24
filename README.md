@@ -13,14 +13,14 @@ Free, no account, no download. In English and Czech.
 - **Cook against the clock.** Click an order, and the cookbook opens. Pick the right ingredients from the table before the time runs out, and mind the lookalikes.
 - **Be quick.** A dish served while its slip is still golden pays up to 30% more, and the bonus fades with time. Guests who wait too long leave hungry.
 - **Learn it by heart.** Every recipe has four tiers, from Apprentice to Master. The higher ones pay more, but they want the right order, or hide the recipe altogether.
-- **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades and power-ups.
+- **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades.
 - **Hire cooks.** They make their own dish and bring in more guests. You still carry the plates.
 - **Put a record on.** The gramophone plays its tunes live, computed right in your browser.
 - **Save up for more.** Once you know your way around the kitchen, take a look at the street outside.
 
 | Cookbook | Break | Two players |
 |---|---|---|
-| [![The cookbook open at the Farm Burger, with ingredients laid out on the right page](docs/images/cookbook.jpg)](docs/images/cookbook.jpg) | [![The break with the menu, the stock, upgrades and power-ups](docs/images/break.jpg)](docs/images/break.jpg) | [![Alex and Robin cooking in one kitchen](docs/images/two-players.jpg)](docs/images/two-players.jpg) |
+| [![The cookbook open at the Farm Burger, with ingredients laid out on the right page](docs/images/cookbook.jpg)](docs/images/cookbook.jpg) | [![The break with the menu, the stock, the upgrades and a picture of the burger bar](docs/images/break.jpg)](docs/images/break.jpg) | [![Alex and Robin cooking in one kitchen](docs/images/two-players.jpg)](docs/images/two-players.jpg) |
 
 ## Two players, one kitchen
 
@@ -33,7 +33,7 @@ The shared restaurant is separate from your own games and belongs to both of you
 - Best on a computer; it also runs on a tablet.
 - Progress is saved in your browser. The title screen can save a game to a file and load it back.
 - The game for two needs an internet connection throughout.
-- Keys: `1` and `2` use power-ups, `Esc` closes the cookbook or pauses.
+- Keys: `Esc` closes the cookbook or pauses.
 
 ## Vibe coded
 

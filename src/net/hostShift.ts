@@ -94,7 +94,6 @@ export class HostShift extends Shift implements DuoShift {
       case 'send': this.send(c.target, GUEST); break
       case 'cook': if (this.menu.includes(c.recipe)) this.cook(c.recipe, GUEST); break
       case 'pick': this.pick(c.item, GUEST); break
-      case 'use': this.use(c.powerup, GUEST); break
       case 'peek': this.peek(GUEST); break
       case 'leave': this.leaveTable(GUEST); break
     }
@@ -104,9 +103,9 @@ export class HostShift extends Shift implements DuoShift {
 
   private publish(events?: GameEvent[]) {
     this.stateIn = STATE_EVERY
-    const { timeLeft, orders, plates, players, espresso, bell, stats, over, ack } = this
-    const { coins, stock, powerups } = this.save
-    const state: State = { timeLeft, orders, plates, players, espresso, bell, stats, over, ack, save: { coins, stock, powerups } }
+    const { timeLeft, orders, plates, players, stats, over, ack } = this
+    const { coins, stock } = this.save
+    const state: State = { timeLeft, orders, plates, players, stats, over, ack, save: { coins, stock } }
     this.wire.send({ t: 'shift', state, events })
     this.sendMotion()
   }

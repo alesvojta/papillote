@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MENU_SIZE, PACE, POWER, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
+import { MENU_SIZE, PACE, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
 import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Save } from '../src/game/save'
 import { quickBonus, Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
@@ -124,63 +124,6 @@ describe('shift', () => {
     expect(s.drain()).toContainEqual({ type: 'refused', why: 'missing', missing: ['patty'], who: 0 })
   })
 
-  describe('powerups', () => {
-    const armed = (p: 'espresso' | 'pretzels' | 'broom' | 'bell') => {
-      const save = only(newSave(), 'burger')
-      save.loadout = [p]
-      save.powerups[p] = 2
-      return { save, s: new Shift(save, seeded(9)) }
-    }
-    it('espresso doubles walking speed for a while and does not stack', () => {
-      const { save, s } = armed('espresso')
-      const normal = s.speed
-      expect(s.use('espresso')).toBe(true)
-      expect(s.speed).toBe(normal * 2)
-      expect(s.use('espresso')).toBe(false)
-      expect(save.powerups.espresso).toBe(1)
-      run(s, POWER.espressoSeconds + 0.1)
-      expect(s.speed).toBe(normal)
-    })
-    it('pretzels calm waiting customers, never above full', () => {
-      const { s } = armed('pretzels')
-      expect(s.use('pretzels')).toBe(false)
-      run(s, 30)
-      const before = s.orders[0].patience
-      expect(s.use('pretzels')).toBe(true)
-      expect(s.orders[0].patience).toBeGreaterThan(before)
-      expect(s.orders.every(o => o.patience <= o.maxPatience)).toBe(true)
-    })
-    it('broom leaves only what the recipe needs', () => {
-      const { save, s } = armed('broom')
-      expect(s.use('broom')).toBe(false)
-      expect(save.powerups.broom).toBe(2)
-      s.cook('burger')
-      expect(s.use('broom')).toBe(true)
-      expect(s.table!.items.filter(i => !i.swept).map(i => i.item).sort()).toEqual([...RECIPES.burger.steps].sort())
-      cookAll(s)
-      expect(s.plates).toHaveLength(1)
-    })
-    it('bell doubles the next three dishes only', () => {
-      const { s } = armed('bell')
-      s.use('bell')
-      const earned: boolean[] = []
-      for (let i = 0; i < 4; i++) {
-        while (!s.orders.length) run(s, 0.5)
-        s.cook('burger')
-        cookAll(s)
-        s.send({ kind: 'plate', id: s.plates[0].id })
-        s.send({ kind: 'pass' })
-        for (const e of run(s, 3)) if (e.type === 'served') earned.push(e.earned === (e.plate.pay + e.bonus) * 2)
-      }
-      expect(earned).toEqual([true, true, true, false])
-    })
-    it('works only for kinds taken along', () => {
-      const { save, s } = armed('broom')
-      save.powerups.espresso = 1
-      expect(s.use('espresso')).toBe(false)
-    })
-  })
-
   it('puts a dish back on the counter, first the one nobody ordered', () => {
     const save = newSave()
     save.upgrades.tray = 1
@@ -284,6 +227,10 @@ describe('recipes', () => {
     expect(parseSave(JSON.stringify(save))).toEqual(save)
     for (const r of RECIPE_IDS) save.recipes[r].onMenu = true
     expect(menuOf(parseSave(JSON.stringify(save))!)).toHaveLength(MENU_SIZE)
+  })
+  it('from the time of power-ups loads without them', () => {
+    const save = newSave()
+    expect(parseSave(JSON.stringify({ ...save, powerups: { espresso: 3, pretzels: 1, broom: 0, bell: 2 }, loadout: ['bell', 'espresso'] }))).toEqual(save)
   })
   it('never needs more crates than the pantry holds', () => {
     let most = 0

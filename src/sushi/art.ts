@@ -78,6 +78,24 @@ export const coverArt = () => picture(`<svg xmlns="http://www.w3.org/2000/svg" v
   <path d="M-42-8C-39-23-31-32-19-36" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linecap="round"/>
   <ellipse cx="0" cy="-44" rx="8" ry="6" fill="#dfb04e" stroke="#fff6dc" stroke-width="1.5"/></svg>`)
 
+/** The lucky cat beside the cook; nothing before it is bought. At the last level it is all gold and waves. */
+export function catArt(level: number): string {
+  if (!level) return ''
+  const gold = level > 1, fur = gold ? '#f0bf4a' : '#fffaf0', shade = gold ? '#d59a2b' : '#e3d6c2', patch = gold ? '#ffdc82' : '#e8924a', trim = gold ? '#fff0b8' : '#dfb04e'
+  const oval = (x: number, y: number, a: number, b: number, f: string, s = false) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"${s ? ' filter="url(#s)"' : ''}/>`
+  const line = (d: string, width = 2.5) => `<path d="${d}" fill="none" stroke="#4a2c2a" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`
+  const body = r(20, 124, 88, 12, '#a3283a', 6) + p('M34 128Q24 92 42 76H86Q104 92 94 128Z', fur) + oval(46, 124, 13, 8, fur, true) + oval(82, 124, 13, 8, fur, true)
+    + p('M30 46L31 13L55 29ZM98 46L97 13L73 29Z', fur) + p('M36 36L37 22L48 30ZM92 36L91 22L80 30Z', '#f2a59a', false)
+    + oval(64, 52, 39, 30, fur, true) + p('M66 22Q92 22 100 42Q84 46 74 38Q67 32 66 22Z', patch, false)
+    + oval(38, 60, 6, 4, '#f2a59a') + oval(90, 60, 6, 4, '#f2a59a') + p('M60 55H68L64 60Z', '#d9604a', false)
+    + line('M44 52Q50 45 56 52M72 52Q78 45 84 52', 3) + line('M64 60Q63 66 57 65M64 60Q65 66 71 65') + line('M20 54L32 56M20 64L32 63M108 54L96 56M108 64L96 63', 1.8)
+    + r(38, 79, 52, 7, '#c8321f', 3.5) + `<circle cx="64" cy="87" r="6" fill="${trim}" filter="url(#s)"/>` + r(63, 87, 2, 5, '#4a2c2a', 1, false)
+    + oval(64, 109, 13, 16, gold ? '#fff0b8' : '#f3c64f', true) + oval(64, 109, 9, 12, gold ? '#f3c64f' : '#ffe08a') + r(62, 101, 4, 16, '#a8701c', 1, false)
+    + p('M42 88Q34 100 48 110Q56 112 56 104Q48 98 52 90Z', fur) + oval(52, 107, 5, 4, shade)
+  const paw = p('M10 92V24A14 14 0 0 1 38 24V92A14 12 0 0 1 10 92Z', fur) + r(10, 44, 28, 6, '#c8321f', 3, false) + oval(24, 26, 6, 5, '#f2a59a') + oval(16, 17, 2.6, 3, '#f2a59a') + oval(24, 14, 2.6, 3, '#f2a59a') + oval(32, 17, 2.6, 3, '#f2a59a')
+  return `<div class="cat ${gold ? 'gold' : ''}"><img src="${picture(svg(48, 110, paw))}" alt=""><img src="${picture(svg(128, 142, body))}" alt=""></div>`
+}
+
 /** Pieces of the roll between the cuts made so far, slightly apart. Drawn anew only after a cut. */
 export function rollArt(kind: Kind, cuts: number[]): string {
   const edges = [0, ...[...cuts].sort((a, b) => a - b), 1]

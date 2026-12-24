@@ -2,9 +2,9 @@
  * What can be done during a break, as plain data, so that a click in one browser can be
  * repeated in the other one.
  */
-import { POWERUPS, RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
+import { RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
 import {
-  assignCook, buyPortions, buyPowerup, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleLoadout, toggleMenu, type Save,
+  assignCook, buyPortions, buyRecipe, buyRecord, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleMenu, type Save,
 } from './save'
 
 /** Portions bought at once. */
@@ -13,7 +13,6 @@ export const PACK = 5
 export type SharedAction =
   | { do: 'stock'; stock: StockId; count: number }
   | { do: 'portions' | 'recipe' | 'menu'; recipe: RecipeId }
-  | { do: 'powerup' | 'loadout'; power: PowerupId }
   | { do: 'upgrade'; upgrade: UpgradeId }
   | { do: 'record'; record: RecordId }
   | { do: 'play'; record: RecordId | 'mix' }
@@ -32,7 +31,6 @@ export function readAction(x: any): BreakAction | null {
   switch (x?.do) {
     case 'stock': return has(STOCK_PRICE, x.stock) && [1, PACK].includes(x.count) ? { do: 'stock', stock: x.stock, count: x.count } : null
     case 'portions': case 'recipe': case 'menu': return has(RECIPES, x.recipe) ? { do: x.do, recipe: x.recipe } : null
-    case 'powerup': case 'loadout': return has(POWERUPS, x.power) ? { do: x.do, power: x.power } : null
     case 'upgrade': return has(UPGRADES, x.upgrade) ? { do: 'upgrade', upgrade: x.upgrade } : null
     case 'record': return has(RECORDS, x.record) ? { do: 'record', record: x.record } : null
     case 'play': return x.record === 'mix' || has(RECORDS, x.record) ? { do: 'play', record: x.record } : null
@@ -50,8 +48,6 @@ export function applyAction(s: Save, a: BreakAction, tiers?: Tiers): boolean {
     case 'portions': return buyPortions(s, a.recipe, PACK)
     case 'recipe': return buyRecipe(s, a.recipe)
     case 'menu': return toggleMenu(s, a.recipe)
-    case 'powerup': return buyPowerup(s, a.power)
-    case 'loadout': return toggleLoadout(s, a.power)
     case 'upgrade': return buyUpgrade(s, a.upgrade)
     case 'record': return buyRecord(s, a.record)
     case 'play': return chooseRecord(s, a.record)

@@ -1,5 +1,5 @@
 /** What the two browsers tell each other during a shift. The host computes it, the guest watches and sends commands. */
-import { POWERUPS, RECIPES, STOCK_PRICE, type PowerupId, type RecipeId, type StockId } from '../game/content'
+import { RECIPES, STOCK_PRICE, type RecipeId, type StockId } from '../game/content'
 import type { Look, Save } from '../game/save'
 import type { GameEvent, Order, Plate, Player, ShiftSource, Stats, Target } from '../game/shift'
 
@@ -16,14 +16,13 @@ export type Command =
   | { do: 'send'; target: Target }
   | { do: 'cook'; recipe: RecipeId }
   | { do: 'pick'; item: number }
-  | { do: 'use'; powerup: PowerupId }
   | { do: 'peek' | 'leave' }
 
 /** Everything that changes in steps. Sent whole a few times a second and after every event. */
 export interface State {
   timeLeft: number; orders: Order[]; plates: Plate[]; players: Player[]
-  espresso: number; bell: number; stats: Stats; over: boolean
-  save: Pick<Save, 'coins' | 'stock' | 'powerups'>
+  stats: Stats; over: boolean
+  save: Pick<Save, 'coins' | 'stock'>
   /** The guest's latest command already included here. */
   ack: number
 }
@@ -68,7 +67,6 @@ export function readCommand(x: any): Command | null {
     }
     case 'cook': return has(RECIPES, x.recipe) ? { do: 'cook', recipe: x.recipe } : null
     case 'pick': return id(x.item) ? { do: 'pick', item: x.item } : null
-    case 'use': return has(POWERUPS, x.powerup) ? { do: 'use', powerup: x.powerup } : null
     case 'peek': case 'leave': return { do: x.do }
     default: return null
   }

@@ -72,17 +72,13 @@ describe('two players', () => {
     expect(s.players.map(p => p.table!.order)).toEqual([901, 900])
   })
 
-  it('choose their own tier and clear only their own table', () => {
+  it('choose their own tier', () => {
     const save = newSave()
     save.recipes.burger.unlocked = 3
-    save.loadout = ['broom']
-    save.powerups.broom = 1
     const s = duo(save, 1, [{ burger: 3 }, { burger: 1 }])
     s.cook('burger', 0)
     s.cook('burger', 1)
     expect(s.players.map(p => p.table!.tier)).toEqual([3, 1])
-    s.use('broom', 1)
-    expect(s.players.map(p => p.table!.items.some(i => i.swept))).toEqual([false, true])
   })
 
   it('both get their ingredients back when the shift is closed', () => {

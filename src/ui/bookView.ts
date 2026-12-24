@@ -69,7 +69,6 @@ export class BookView {
         const wobble = (i.id * 47) % 24 - 12
         place(node, 6 + (i.slot % 5) * 113 + wobble / 2, 14 + Math.floor(i.slot / 5) * 112 - wobble / 2, `rotate(${wobble}deg)`)
         node.classList.toggle('picked', i.picked)
-        node.classList.toggle('swept', i.swept)
       },
     )
   }

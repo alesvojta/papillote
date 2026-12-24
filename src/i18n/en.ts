@@ -1,7 +1,7 @@
 /** English is the source of truth: every other language must have exactly these texts. */
 import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
-import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
+import type { ItemId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 import type { Kind, SushiStockId, SushiUpgradeId } from '../sushi/content'
 
@@ -24,12 +24,6 @@ const upgrade: Record<UpgradeId, [name: string, effect: string]> = {
   tray: ['Tray', 'carry two plates'],
   seat: ['Fourth Seat', 'one more guest at a time'],
 }
-const powerup: Record<PowerupId, [name: string, effect: string]> = {
-  espresso: ['Espresso', 'walk 2× faster for 15 s'],
-  pretzels: ['Pretzels', 'guests wait a bit longer'],
-  broom: ['Clean Table', 'only the recipe stays'],
-  bell: ['Golden Bell', '3 dishes at double price'],
-}
 const record: Record<RecordId, [name: string, effect: string]> = {
   tiptoe: ['On Tiptoe', 'a playful polka that hops higher near the end'],
   swing: ['Kitchen Swing', 'café swing with a walking double bass'],
@@ -37,10 +31,13 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   valse: ['Parchment Waltz', 'a whirling French waltz with an accordion'],
   manouche: ['Swing for René', 'Parisian swing with brisk guitars and a clarinet'],
   tango: ['Candlelight Tango', 'slow and dramatic, for late evenings'],
+  festival: ['Festival Next Door', 'a summer festival with a flute and taiko drums'],
+  sticks: ['Runaway Chopsticks', 'a koto on the run with a shamisen at its heels'],
+  train: ['Last Train from Shibuya', 'Tokyo at night, all neon and funky bass'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'The counter is full', handsFull: 'Your hands are full', emptyHands: 'You’re not carrying anything',
-  notOrdered: 'Nobody has ordered this now, put it on the counter', noMoney: 'Not enough coins for that', missing: 'Missing', noUse: 'That wouldn’t help right now',
+  notOrdered: 'Nobody has ordered this now, put it on the counter', noMoney: 'Not enough coins for that', missing: 'Missing',
 }
 
 const bistroItem: Record<BistroItem, string> = {
@@ -58,7 +55,7 @@ const bistroRefused: Record<BistroRefusal, string> = {
 }
 const sushiItem: Record<SushiStockId, string> = { rice: 'rice', nori: 'seaweed', cucumber: 'cucumber', salmon: 'salmon', avocado: 'avocado', shrimp: 'shrimp', tuna: 'tuna' }
 const sushiUpgrade: Record<SushiUpgradeId, [name: string, effect: string]> = {
-  belt: ['Longer Belt', 'holds 2 more plates'],
+  cat: ['Lucky Cat', 'bigger bonus for a stack'],
   stools: ['Another Stool', 'one more guest at a time'],
   covers: ['Covers', 'fresh for one more lap'],
   knife: ['Sharper Knife', 'forgives a less precise cut'],
@@ -69,7 +66,7 @@ const shiftCount = (n: number) => `${n}\u00a0${n === 1 ? 'shift' : 'shifts'}`
 
 export const en = {
   thousands: ',',
-  item, stock, recipe, upgrade, powerup, record, refused,
+  item, stock, recipe, upgrade, record, refused,
   audio: {
     music: { on: 'Music is on', off: 'Music is off' },
     effects: { on: 'Sounds are on', off: 'Sounds are off' },
@@ -101,7 +98,6 @@ export const en = {
       '<b>Pick the ingredients</b> from the recipe before time runs out.',
       '<b>Click the finished plate</b> and then <b>the pass</b>. Clicks queue up.',
       '<b>While the slip is golden</b>, the dish pays up to 30% more. The bonus fades with time.',
-      '<b>Use a power-up</b> with the 1 or 2 key, or by clicking it.',
       'After a shift, buy ingredients, recipes and upgrades.',
     ],
     howTitle: 'How to play', gotIt: 'Got it', newGame: 'New game', play: 'Play', start: 'Start cooking',
@@ -112,14 +108,14 @@ export const en = {
     cuts: ['short', 'long', 'buns'], cancel: 'Back', done: 'Done',
   },
   break: {
-    title: 'Break', slots: 'Saved games', open: 'Open the burger bar', menu: 'Menu', others: 'More recipes', stock: 'Stock for the menu', upgrades: 'Upgrades', powerups: 'Power-ups', pickTwo: 'two kinds per shift',
+    title: 'Break', slots: 'Saved games', open: 'Open the burger bar', menu: 'Menu', others: 'More recipes', stock: 'Stock for the menu', upgrades: 'Upgrades', yours: 'Your burger bar',
     addToMenu: 'Add to menu', takeOff: 'Remove', freeSlot: 'Add a recipe',
     menuFull: (n: number) => `The menu fits ${n} recipes. Remove one first.`, lastOne: 'At least one recipe must stay on the menu.',
     learned: (r: string) => `New on the menu: ${r}. Stock up on ingredients.`,
     learnedFull: (r: string) => `${r}: learned. The menu is full, remove something first.`,
     portions: (n: number) => `stock for ${n}×`,
     addPortions: (n: number, price: string) => `+${n} portions for ${price}`, learn: 'Learn',
-    maxed: 'done', shift: (n: number) => `Shift ${n}`,
+    maxed: 'done', day: (n: number) => `Burger bar, shift ${n}`, shift: (n: number) => `Shift ${n}`,
     toNext: (n: number) => `★ in ${n}×`,
     rescue: (sum: string) => `A neighbour gave you ${sum} for ingredients. No need to pay it back.`,
     empty: 'First buy ingredients for at least one dish on the menu.',
@@ -205,7 +201,7 @@ export const en = {
     offlineText: 'The two-player game needs the internet.', inviteAgain: 'Invite again',
     ready: 'ready to open', shopping: 'getting ready', lostShift: 'The shift was cut short, you are back at the break before it.',
     rescue: (sum: string) => `A neighbour gave you both ${sum} for ingredients. No need to pay it back.`,
-    portions: 'portions', newRecipe: 'new recipe:', newRecord: 'new record:', onMenu: 'on the menu:', offMenu: 'off the menu:', packed: 'packed:', unpacked: 'left at home:',
+    portions: 'portions', newRecipe: 'new recipe:', newRecord: 'new record:', onMenu: 'on the menu:', offMenu: 'off the menu:',
     share: (cooked: number, served: number) => `cooked ${cooked}, served ${served}`,
   },
   pair: {

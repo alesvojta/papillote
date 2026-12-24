@@ -1,11 +1,12 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
-import { COOKS, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
+import { COOKS, MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
 import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
+import { DUO, SOLO } from '../game/movement'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoBreak, News } from '../net/duoBreak'
 import { mate } from '../net/shared'
-import { cookArt, dishArt, itemArt, playerArt, powerupArt } from './art'
+import { awningArt, COOK_SPOTS, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, SEAT_X } from './art'
 import { el, escapeHtml, img } from './dom'
 import { gramophoneButton, gramophoneCard, gramophoneSwitch } from './gramophone'
 import { money } from './money'
@@ -14,7 +15,7 @@ import { openSettings, settingsButton } from './settings'
 import { streetButton } from './street'
 import { sound, unlock } from './sound'
 
-const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire']
+const BUYING = ['stock', 'portions', 'recipe', 'record', 'upgrade', 'hire']
 
 type Panel = 'gramophone' | 'cooks'
 
@@ -104,8 +105,6 @@ export class BreakView {
       case 'portions': return `${t.recipe[a.recipe]} +${PACK} ${t.duo.portions}`
       case 'recipe': return `${t.duo.newRecipe} ${t.recipe[a.recipe]}`
       case 'menu': return `${s.recipes[a.recipe].onMenu ? t.duo.onMenu : t.duo.offMenu} ${t.recipe[a.recipe]}`
-      case 'powerup': return `${t.powerup[a.power][0]} +1`
-      case 'loadout': return `${s.loadout.includes(a.power) ? t.duo.packed : t.duo.unpacked} ${t.powerup[a.power][0]}`
       case 'upgrade': return t.upgrade[a.upgrade][0]
       case 'record': return `${t.duo.newRecord} ${t.record[a.record][0]}`
       case 'play': return `${t.gramophone.title}: ${a.record === 'mix' ? t.gramophone.mix : t.record[a.record][0]}`
@@ -191,7 +190,7 @@ export class BreakView {
     const tab = (id: string, label: string, on: boolean, extra = '') => `<button class="tab" data-do="tab" data-tab="${id}" aria-pressed="${on}">${label}${extra}</button>`
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span></div>
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.day(s.shifts + 1)}</span></div>
         ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}${gramophoneButton()}${settingsButton()}
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
@@ -209,15 +208,20 @@ export class BreakView {
         return `<div class="upgrade"><div><b>${t.upgrade[u][0]}<span class="dots">${dots}</span></b><small>${t.upgrade[u][1]}</small></div>
           ${price === null ? `<em>${t.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
       }).join('')}
-      <h2>${t.break.powerups} <small>${t.break.pickTwo}</small></h2>${POWERUP_IDS.map(p => {
-        const at = s.loadout.indexOf(p), full = s.powerups[p] >= POWER.pieces
-        return `<div class="powerup"><button class="pick ${at >= 0 ? 'on' : ''}" data-do="loadout" data-power="${p}" aria-pressed="${at >= 0}">
-          ${img(powerupArt(p))}<span><b>${t.powerup[p][0]}</b><small>${t.powerup[p][1]}</small></span>${at >= 0 ? `<em>${at + 1}</em>` : ''}</button>
-          <b class="have">${s.powerups[p]}/${POWER.pieces}</b>
-          <button data-do="powerup" data-power="${p}" ${full ? 'disabled' : poor(POWERUPS[p].price)}>${money(POWERUPS[p].price)}</button></div>`
-      }).join('')}</section>
+      <h2>${t.break.yours}</h2>${this.picture(needed)}</section>
       ${this.panel === 'gramophone' ? gramophoneCard(s, s) : this.panel === 'cooks' ? this.kitchenStaff(poor) : ''}${this.waitCard()}`
     this.root.querySelector('.rows')!.scrollTop = scrolled
+  }
+
+  /** The kitchen just as it will look in the next shift, with a guest for every seat. Two players stand apart, so that both can be seen. */
+  private picture(crates: StockId[]): string {
+    const s = this.save, { duo } = this, looks = duo ? duo.shared.people.map(p => p.look) : [s.look]
+    return `<div class="picture"><div class="shift ${duo ? 'duo' : ''}">${img(kitchenArt(!!duo), 'backdrop')}
+      ${SEAT_X.slice(0, 3 + s.upgrades.seat).map((x, i) => `<div class="customer" style="left:${x - 60}px;top:58px">${img(faceArt(i))}</div>`).join('')}
+      <div class="sill"></div>${img(awningArt(), 'awning')}
+      ${crates.map((i, n) => { const c = crateBox(n, crates.length); return `<div class="crate" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px">${img(itemArt(i))}</div>` }).join('')}
+      ${s.cooks.map((_, i) => isWorking(s, i) ? `<div class="hired" style="left:${COOK_SPOTS[i].x}px;top:${COOK_SPOTS[i].y}px"><div class="body">${img(cookArt(i))}</div></div>` : '').join('')}
+      ${(duo ? DUO : SOLO).start.map(({ x, y }, i) => `<div class="player" style="transform:translate(${x + i * 120}px,${y}px)"><div class="body">${img(playerArt(looks[i]))}</div></div>`).join('')}</div></div>`
   }
 
   private cooksButton(): string {

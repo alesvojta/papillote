@@ -1,7 +1,7 @@
 /** The bistro on screen. */
 import { t } from '../i18n'
 import { music } from '../music/player'
-import { audioIcon, faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
+import { audioIcon, bellArt, faceArt, playerArt, waiterArt } from '../ui/art'
 import { el, img, Keyed, place, showBonus } from '../ui/dom'
 import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
@@ -46,7 +46,7 @@ export class BistroView {
       <div class="oven-name">${t.bistro.oven}</div>
       ${this.shift.oven.map((_, i) => { const p = OVEN(setup.oven, i); return `<button class="oven" data-do="oven" data-slot="${i}" style="left:${p.x}px;top:${p.y}px"><u></u><span></span><i class="bar"><i></i></i><em></em></button>` }).join('')}
       ${this.shift.pass.map((_, i) => { const p = PASS(setup.pass, i); return `<button class="spot" data-do="plate" data-slot="${i}" style="left:${p.x - 42}px;top:${p.y - 46}px"></button>` }).join('')}
-      <button class="big bell" data-do="bell">${img(powerupArt('bell'))}René!</button>
+      <button class="big bell" data-do="bell">${img(bellArt())}René!</button>
       <div class="tickets"></div>
       <div class="book-layer"></div>
       <div class="clock"></div>
@@ -176,7 +176,7 @@ export class BistroView {
       case 'dried': sound.mistake(); this.toast(t.bistro.driedOut, 'bad'); break
       case 'out': case 'binned': sound.take(); break
       case 'bought': sound.buy(); break
-      case 'called': sound.powerup.bell(); break
+      case 'called': sound.bell(); break
       case 'served': sound.served(); if (e.gold) { sound.bonus(); this.float(t.bistro.allAtOnce, x(e.party)) } break
       case 'paid': sound.buy(); this.float(`+${money(e.sum)}`, x(e.party)); break
       case 'refused': sound.refused(); this.toast(t.bistro.refused[e.why], 'bad'); break

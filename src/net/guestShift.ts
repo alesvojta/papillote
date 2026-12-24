@@ -2,7 +2,7 @@
  * The shift computed in the other browser. Walking and picking react at once: the likely outcome
  * is shown right away and repeated on top of each update until the host has included it.
  */
-import type { PowerupId, RecipeId } from '../game/content'
+import type { RecipeId } from '../game/content'
 import { DUO } from '../game/movement'
 import { menuOf, type Save } from '../game/save'
 import { enqueue, pickItem, type GameEvent, type Order, type Plate, type Player, type Stats, type Target } from '../game/shift'
@@ -24,8 +24,6 @@ export class GuestShift implements DuoShift {
   plates: Plate[] = []
   readonly cooks = []
   players: Player[] = DUO.start.map((at, spot) => ({ at: { ...at }, queue: [], carrying: [], table: null, choosing: false, spot, cooked: 0, served: 0 }))
-  espresso = 0
-  bell = 0
   stats: Stats = { served: 0, lost: 0, ruined: 0, waste: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
   over = false
 
@@ -67,7 +65,6 @@ export class GuestShift implements DuoShift {
   }
   peek() { this.command({ do: 'peek' }) }
   leaveTable() { this.command({ do: 'leave' }) }
-  use(powerup: PowerupId) { this.command({ do: 'use', powerup }) }
 
   private command(c: Command) {
     const sent = { n: ++this.last, c }
@@ -119,7 +116,6 @@ export class GuestShift implements DuoShift {
     // Clocks run on between updates, so bars shrink evenly.
     const down = (v: number) => Math.max(0, v - dt)
     this.timeLeft = down(this.timeLeft)
-    this.espresso = down(this.espresso)
     for (const o of this.orders) { o.patience = down(o.patience); o.bonusLeft = down(o.bonusLeft) }
     for (const { table } of this.players) if (table) { table.time = down(table.time); table.peekLeft = down(table.peekLeft) }
   }

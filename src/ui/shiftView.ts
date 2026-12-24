@@ -1,10 +1,10 @@
-import { COOKS, PACE, portionOf, POWER, type PowerupId, type RecipeId, type StockId } from '../game/content'
+import { COOKS, PACE, portionOf, type RecipeId, type StockId } from '../game/content'
 import { emergencyPrice, type Save } from '../game/save'
 import { isBusy, quickBonus, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoShift, Halt, Person } from '../net/protocol'
-import { audioIcon, awningArt, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, powerupArt, SEAT_X } from './art'
+import { audioIcon, awningArt, COOK_SPOTS, cookArt, crateBox, dishArt, faceArt, itemArt, kitchenArt, playerArt, SEAT_X } from './art'
 import { BookView } from './bookView'
 import { el, escapeHtml, img, Keyed, place, showBonus } from './dom'
 import { money } from './money'
@@ -29,8 +29,6 @@ const DUO_ROOM: Room = {
   plate: slot => ({ x: 320 + slot * 88, y: 605 }),
   bin: { x: 558, y: 558, w: 88, h: 96 }, binMark: { x: 634, y: 574 },
 }
-/** Hired cooks stand at the worktop, out of the player's way. */
-const COOK_SPOTS = [{ x: 190, y: 424 }, { x: 190, y: 552 }]
 const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
 const at = (b: Box) => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
 
@@ -91,9 +89,6 @@ export class ShiftView {
       <div class="clock"></div>
       ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
       <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
-      <div class="powers">${save.loadout.map((p, i) => `
-        <button class="power" data-do="power" data-power="${p}" aria-label="${t.powerup[p][0]}" title="${t.powerup[p].join(': ')}">
-          ${img(powerupArt(p))}<b>${i + 1}</b><span></span></button>`).join('')}</div>
       <div class="slips who${this.me}"></div>
       <div class="coins"></div>
       <div class="toasts"></div>
@@ -185,13 +180,6 @@ export class ShiftView {
     if (e.detail === 0 || isSettings(e)) this.act(e.target as HTMLElement)
   }
   private onKey = (e: KeyboardEvent) => {
-    // By physical key: on a Czech keyboard the number row types letters.
-    const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
-    if (digit && !e.repeat && !this.halted && !this.ended) {
-      const power = this.save.loadout[Number(digit[1]) - 1]
-      if (power) { unlock(); this.shift.use(power) }
-      return
-    }
     if (e.key !== 'Escape' || this.ended) return
     if (isBusy(this.mine) && !this.halted) this.shift.leaveTable()
     else this.setPaused(!this.halted)
@@ -224,7 +212,6 @@ export class ShiftView {
         if (item && !item.picked && !s.pick(item.id)) this.book.shake(item.id)
         break
       }
-      case 'power': s.use(d.power as PowerupId); break
       case 'peek': s.peek(); sound.page(); break
       case 'leave': s.leaveTable(); sound.page(); break
       case 'mute': toggleMute(d.channel as Channel); this.showMute(); break
@@ -296,7 +283,6 @@ export class ShiftView {
       case 'binned': sound.take(); break
       case 'bought': sound.buy(); break
       case 'tierUp': sound.tierUp(); this.toast(`★ ${t.shift.tierUp(t.recipe[e.recipe], t.tier[e.tier])}`, 'good'); break
-      case 'powerup': sound.powerup[e.powerup](); break
       case 'refused':
         sound.refused()
         this.toast(t.refused[e.why] + (e.missing ? `: ${e.missing.map(m => t.stock[m]).join(', ')}` : ''), 'bad')
@@ -319,7 +305,6 @@ export class ShiftView {
       const { node, carried } = this.figures[i]
       carried.sync(p.carrying)
       node.classList.toggle('walking', !isBusy(p) && p.queue.length > 0 && !this.halted)
-      node.classList.toggle('boosted', s.espresso > 0)
       place(node, p.at.x, p.at.y)
     })
     this.root.querySelectorAll<HTMLElement>('.hired').forEach((node, i) => {
@@ -342,16 +327,6 @@ export class ShiftView {
       this.shownCoins = this.save.coins
       this.coins.innerHTML = money(this.save.coins)
     }
-
-    this.root.classList.toggle('ringing', s.bell > 0)
-    this.root.querySelectorAll<HTMLButtonElement>('.power').forEach((node, i) => {
-      const p = this.save.loadout[i]
-      const active = p === 'espresso' ? s.espresso / POWER.espressoSeconds : p === 'bell' ? s.bell / POWER.bellDishes : 0
-      node.classList.toggle('active', active > 0)
-      node.style.setProperty('--left', String(active))
-      node.classList.toggle('none', this.save.powerups[p] === 0 && active === 0)
-      this.setText(node.querySelector('span')!, `${this.save.powerups[p]}×`)
-    })
 
     let anyEmpty = false
     this.root.querySelectorAll<HTMLElement>('.crate').forEach((node, i) => {

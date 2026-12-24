@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { BISTRO_STOCK_IDS, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, PACE, uses, type DishId } from '../src/bistro/content'
-import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, canOpenBistro, dishCost, dishPortions, emergencyCost, grownBistro, learnDish, newBistro, rescueBistro, setupOf, type BistroSave } from '../src/bistro/save'
+import { BISTRO_STOCK_IDS, BISTRO_UPGRADE_IDS, DISH_IDS, DISHES, PACE, uses } from '../src/bistro/content'
+import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, canOpenBistro, dishCost, dishPortions, grownBistro, learnDish, newBistro, rescueBistro, setupOf, type BistroSave } from '../src/bistro/save'
 import { BistroShift, doneness, goldBonus, type Party } from '../src/bistro/shift'
+import { isGrown, playIn, restock, spend } from './bistroPlayer'
 import { seeded } from './seeded'
 
 type SetupId = 'start' | 'grown'
@@ -128,43 +129,6 @@ it('a dish whose guests left goes to the next ones who order it, or to the bin',
 function play(setup: SetupId, delay: number, seed: number) {
   return playIn(ample(setup), delay, seed)
 }
-function playIn(save: BistroSave, delay: number, seed: number) {
-  const rng = seeded(seed), s = new BistroShift(save, rng)
-  let wait = 0, idle = 0, open = 0
-  for (let t = 0; t < 400 && !s.over; t += 0.05) {
-    s.tick(0.05)
-    s.drain()
-    open += 0.05
-    wait -= 0.05
-    if (wait > 0) continue
-    const acted = act(s, rng)
-    if (acted) wait = delay * (0.7 + rng() * 0.6)
-    else idle += 0.05
-  }
-  return { ...s.stats, idle: idle / open }
-}
-function act(s: BistroShift, rng: () => number): boolean {
-  const done = s.oven.findIndex(p => p && doneness(p) !== 'raw')
-  if (done >= 0 && s.pass.includes(null)) { s.takeOut(done); return true }
-  if (!s.calls.length && s.parties.some(p => s.ready(p) && p.wishes.some(w => s.placeOf(w) === 'pass'))) { s.call(); return true }
-  if (!s.pass.includes(null) && !s.calls.length && !s.rene.carrying.length) { s.call(); return true }
-  if (s.packing?.missing.length) {
-    if (s.purse >= emergencyCost(s.packing.missing)) s.buyMissing()
-    else s.stopPacking()
-    return true
-  }
-  if (s.packing) {
-    const { dish } = s.packing, wrong = rng() < 0.06
-    const it = s.packing.items.find(i => !i.picked && uses(dish, i.item) !== wrong)
-    if (it) s.pick(it.id)
-    return true
-  }
-  if (s.board) return false
-  const next = [...s.parties].filter(p => p.eating === null).sort((a, b) => a.patience - b.patience)
-    .flatMap(p => [...p.wishes].sort((a, b) => DISHES[b.dish].bake - DISHES[a.dish].bake)).find(w => s.placeOf(w) === 'wanted' && s.purse >= emergencyCost(DISHES[w.dish].steps.filter(i => !s.stock[i])))
-  if (next) s.want(next.id)
-  return !!next
-}
 it.each([['start', 1.4], ['start', 0.8], ['grown', 1.4], ['grown', 0.8]] as const)('paces %s with %s s between clicks', (setup, delay) => {
   const runs = Array.from({ length: 40 }, (_, i) => play(setup, delay, i * 97 + 1))
   const avg = (k: keyof (typeof runs)[number]) => runs.reduce((n, r) => n + r[k], 0) / runs.length
@@ -273,22 +237,16 @@ describe('the break', () => {
   })
 })
 
-/** Portions of one dish worth having for a shift. */
-const enough = (b: BistroSave, d: DishId) => d === 'pear' ? 10 : Math.ceil(28 / b.recipes.filter(x => x !== 'pear').length) + 1
 it.each([['beginner', 1.4], ['practised player', 0.8]] as const)('paces 25 shifts of a %s from the first table to the grown bistro', (name, delay) => {
   const b = newBistro(), log: string[] = []
   let grown = 0, first = 0, gifts = 0
   for (let n = 1; n <= 25; n++) {
-    if (rescueBistro(b)) gifts++
-    for (let more = true; more;) more = b.recipes.map(d => dishPortions(b.stock, d) < enough(b, d) && buyDishPortions(b, d, 1)).some(x => x)
+    if (restock(b)) gifts++
     expect(canOpenBistro(b)).toBe(true)
     const st = playIn(b, delay, n * 97)
-    const bought: string[] = []
-    const offers = [...DISH_IDS.filter(d => !b.recipes.includes(d)).map(d => [d, DISHES[d].cost, () => learnDish(b, d)] as const),
-      ...BISTRO_UPGRADE_IDS.map(u => [u, bistroUpgradePrice(b, u) ?? Infinity, () => buyBistroUpgrade(b, u)] as const)].sort((x, y) => x[1] - y[1])
-    for (const [what, price, buy] of offers) if (b.coins - price > 200 && buy()) bought.push(what)
+    const bought = spend(b)
     if (bought.length && !first) first = n
-    if (!grown && b.recipes.length === 4 && BISTRO_UPGRADE_IDS.every(u => bistroUpgradePrice(b, u) === null)) grown = n
+    if (!grown && isGrown(b)) grown = n
     log.push(`${n}: guests ${st.guests} lost ${st.lost} earned ${st.earned} emergency ${st.emergency} idle ${st.idle.toFixed(2)} coins ${b.coins} ${bought}`)
   }
   console.log(name, '\n' + log.join('\n'), '\ngrown after', grown, 'gifts', gifts)

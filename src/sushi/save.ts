@@ -20,7 +20,7 @@ export interface SushiSave {
 export function newSushi(): SushiSave {
   const stock = Object.fromEntries(SUSHI_STOCK_IDS.map(i => [i, 0])) as SushiSave['stock']
   for (const k of FIRST_KINDS) for (const i of rollNeeds(k)) stock[i] += 10
-  return { coins: 30, shifts: 0, stock, kinds: [...FIRST_KINDS], upgrades: { belt: 0, stools: 0, covers: 0, knife: 0 } }
+  return { coins: 30, shifts: 0, stock, kinds: [...FIRST_KINDS], upgrades: { cat: 0, stools: 0, covers: 0, knife: 0 } }
 }
 
 /** With everything learned and bought, for trying out and for tests. */
@@ -36,8 +36,8 @@ export function grownSushi(): SushiSave {
 export function setupOf({ kinds, upgrades }: SushiSave): Setup {
   const more = (u: SushiUpgradeId) => upgrades[u] * UPGRADE_STEP[u]
   return {
-    kinds: [...kinds], seats: START.seats + more('stools'), places: START.places + more('belt'),
-    laps: START.laps + more('covers'), tolerance: START.tolerance + more('knife'),
+    kinds: [...kinds], seats: START.seats + more('stools'), laps: START.laps + more('covers'),
+    tolerance: START.tolerance + more('knife'), stackBonus: START.stackBonus + more('cat'),
   }
 }
 

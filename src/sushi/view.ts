@@ -7,7 +7,7 @@ import { el, img, Keyed, place } from '../ui/dom'
 import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
-import { barArt, coverArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
+import { barArt, catArt, coverArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
 import { beltPoint, PACE, ROLLS, SEATS, START, type Kind, type Setup } from './content'
 import { emergencyCost, missingFor, rollsLeft, type SushiSave } from './save'
 import { SushiShift, type Guest, type Plate, type SushiEvent } from './shift'
@@ -41,6 +41,7 @@ export class SushiView {
     this.root.innerHTML = `${img(barArt(setup.seats), 'backdrop')}
       <div class="belt">${s.belt.map(() => '<u class="spot-mark"></u>').join('')}</div>
       <div class="chef"><div>${img(playerArt(look))}</div></div>
+      ${catArt(save.upgrades.cat)}
       <button class="board" data-do="cut" aria-label="${t.sushi.cut}"><span class="roll-art"></span><span class="marks"></span></button>
       <div class="knife">${img(knifeArt(setup.tolerance > START.tolerance))}</div>
       <div class="waiting"></div>

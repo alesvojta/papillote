@@ -1,5 +1,6 @@
 /** A simulated person in the sushi bar. Plays any shift it is given, so it does not care how the shift was set up. */
-import { ROLLS, type Kind } from '../src/sushi/content'
+import { KINDS, ROLLS, SUSHI_UPGRADE_IDS, type Kind, type SushiUpgradeId } from '../src/sushi/content'
+import { buyRolls, buySushiUpgrade, emergencyCost, learnKind, missingFor, rescueSushi, rollsLeft, sushiUpgradePrice, type SushiSave } from '../src/sushi/save'
 import type { SushiShift } from '../src/sushi/shift'
 
 export const STEP = 0.02
@@ -48,8 +49,9 @@ export function play(s: SushiShift, { aim, glance, think }: Habits, rng: () => n
       wait = think
     } else {
       const need = (k: Kind) => missing.get(k) ?? 0
-      const best = [...s.setup.kinds].sort((a, b) => need(b) - need(a))[0]
-      if (need(best) > 0.5) s.choose(best)
+      // What ran out is bought on the spot; without coins it has to be something else.
+      const best = s.setup.kinds.filter(k => s.purse >= emergencyCost(missingFor(s.stock, k))).sort((a, b) => need(b) - need(a))[0]
+      if (best && need(best) > 0.5) s.choose(best)
       lookAround()
     }
   }
@@ -75,3 +77,20 @@ export function play(s: SushiShift, { aim, glance, think }: Habits, rng: () => n
   }
   return { ...s.stats, busy: busy / ticks, full: full / ticks }
 }
+
+/** Rolls a person has ready for a shift, all kinds together. */
+const ROLLS_READY = 26
+/** What the person buys before a shift. Returns the gift from the neighbour. */
+export function restock(s: SushiSave) {
+  const gift = rescueSushi(s), enough = Math.ceil(ROLLS_READY / s.kinds.length) + 1
+  for (let more = true; more;) more = s.kinds.map(k => rollsLeft(s.stock, k) < enough && buyRolls(s, k, 1)).some(x => x)
+  return gift
+}
+
+/** Something to learn or to buy between shifts. */
+export type Goal = Kind | SushiUpgradeId
+const isKind = (g: Goal): g is Kind => g in ROLLS
+export const priceOf = (s: SushiSave, g: Goal) => isKind(g) ? (s.kinds.includes(g) ? null : ROLLS[g].cost) : sushiUpgradePrice(s, g)
+export const buy = (s: SushiSave, g: Goal) => isKind(g) ? learnKind(s, g) : buySushiUpgrade(s, g)
+/** What is left to buy, the cheapest first. */
+export const goals = (s: SushiSave) => [...KINDS, ...SUSHI_UPGRADE_IDS].filter(g => priceOf(s, g) !== null).sort((a, b) => priceOf(s, a)! - priceOf(s, b)!)
