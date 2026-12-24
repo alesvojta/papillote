@@ -1,4 +1,6 @@
 /** English is the source of truth: every other language must have exactly these texts. */
+import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
+import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 
@@ -31,10 +33,27 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   tiptoe: ['On Tiptoe', 'a playful polka that hops higher near the end'],
   swing: ['Kitchen Swing', 'café swing with a walking double bass'],
   bossa: ['Paper Bossa', 'soft and swaying, the calmest of all'],
+  valse: ['Parchment Waltz', 'a whirling French waltz with an accordion'],
+  manouche: ['Swing for René', 'Parisian swing with brisk guitars and a clarinet'],
+  tango: ['Candlelight Tango', 'slow and dramatic, for late evenings'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'The counter is full', handsFull: 'Your hands are full', emptyHands: 'You’re not carrying anything',
   notOrdered: 'Nobody has ordered this right now', noMoney: 'Not enough coins for that', missing: 'Missing', noUse: 'That wouldn’t help right now',
+}
+
+const bistroItem: Record<BistroItem, string> = {
+  ...item, salmon: 'salmon', lemon: 'lemon', dill: 'dill', chicken: 'chicken', zucchini: 'courgette', pear: 'pear', honey: 'honey',
+}
+const dish: Record<DishId, string> = { salmon: 'Salmon', vegetables: 'Vegetables', chicken: 'Chicken', pear: 'Honey Pear' }
+const bistroUpgrade: Record<BistroUpgradeId, [name: string, effect: string]> = {
+  pass: ['Longer Pass', 'holds one more plate'],
+  oven: ['Bigger Oven', 'bakes one more parcel'],
+  tray: ['Tray for René', 'carries 3 plates, trios come too'],
+  table: ['Third Table', 'more guests at a time'],
+}
+const bistroRefused: Record<BistroRefusal, string> = {
+  passFull: 'The pass is full, ring for René', notDone: 'Still baking', nothingReady: 'René has nothing to take', nothingWanted: 'Nothing to wrap right now', noMoney: refused.noMoney,
 }
 
 export const en = {
@@ -118,6 +137,19 @@ export const en = {
       '<b>A golden slip pays 30% more</b> when the whole table is served at once. Start with whatever bakes longest.',
       'Falling behind? Click a plate and René takes the table <b>at least a part</b>. It calms the guests, but the bonus is lost.',
     ],
+    item: bistroItem, dish, upgrade: bistroUpgrade, refused: bistroRefused,
+    day: (n: number) => `Chez René, shift ${n}`, dishes: 'Dishes', stock: 'Stock', yours: 'Your bistro',
+    bake: (s: number) => `bakes for ${s} s`, seconds: (s: number) => `${s} s`, dessert: 'a dessert after the main',
+    learned: (d: string) => `${d}: guests can order it now. Stock up on ingredients.`,
+    empty: 'First buy ingredients for at least one dish.',
+    wrap: 'wrap', oven: 'oven', emptyOven: 'empty oven', takeOut: 'take out!', dry: 'dry', table: (n: number) => `Table ${n}`,
+    missing: 'missing', missingTitle: 'You ran out of these', buyMissing: 'Buy for', missingNote: 'It costs triple. The clock for wrapping waits.',
+    driedOut: 'A parcel dried out in the oven and will earn less', allAtOnce: 'all at once!',
+    ticket: {
+      eating: 'enjoy your meal!', carried: 'René is on his way', ready: 'all ready, ring for René', takeOut: 'take it out of the oven',
+      dessert: 'they’d like a dessert', wanted: 'click a dish to wrap it', baking: 'baking',
+    },
+    summary: { served: 'Dishes served', gold: 'Tables with a bonus', of: (n: number, all: number) => `${n} of ${all}`, dry: 'Dried-out dishes', extra: 'whole-table bonuses in that' },
   },
   duo: {
     cooks: (name: string) => `${name} cooks`, youCook: 'you cook',

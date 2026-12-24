@@ -15,7 +15,8 @@ Free, no account, no download. In English and Czech.
 - **Learn it by heart.** Every recipe has four tiers, from Apprentice to Master. The higher ones pay more, but they want the right order, or hide the recipe altogether.
 - **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades and power-ups.
 - **Hire cooks.** They make their own dish and bring in more guests. You still carry the plates.
-- **Put a record on.** The gramophone plays three tunes, all computed live in your browser.
+- **Put a record on.** The gramophone plays its tunes live, computed right in your browser.
+- **Save up for more.** Once you know your way around the kitchen, take a look at the street outside.
 
 | Cookbook | Break | Two players |
 |---|---|---|

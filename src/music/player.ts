@@ -3,12 +3,13 @@ import type { RecordId } from '../game/content'
 import { audio, isMuted } from '../ui/sound'
 import { beatLength, layersAt, liftAt, playBeat, playEnding, type Mood } from './arranger'
 import { Band } from './band'
-import { BEATS, type Layer } from './tunes'
+import { TUNES, type Layer } from './tunes'
 
 /** Notes are handed to the audio clock this far ahead. */
 const AHEAD = 0.18
-/** A sample is eight bars that race through the build-up of a whole shift. */
-const SAMPLE = { beats: 32, from: 0.3 }
+/** A sample is half of the tune, racing through the build-up of a whole shift. */
+const sampleBeats = (id: RecordId) => (TUNES[id].chords.length / 2) * TUNES[id].beats
+const SAMPLE_FROM = 0.3
 
 let wanted: { id: RecordId; mood: Mood } | null = null
 let sample: { id: RecordId; onEnd: () => void } | null = null
@@ -21,7 +22,7 @@ let master: GainNode | null = null
 /** Exists only while sounding. */
 let run: { bus: GainNode; band: Band; next: number } | null = null
 
-function begin(ctx: AudioContext) {
+function begin(ctx: AudioContext, id: RecordId) {
   if (!master) {
     const comp = ctx.createDynamicsCompressor()
     comp.threshold.value = -14
@@ -35,7 +36,7 @@ function begin(ctx: AudioContext) {
   const bus = ctx.createGain()
   bus.connect(master)
   // Always picks up at the start of a bar.
-  beat -= beat % BEATS
+  beat -= beat % TUNES[id].beats
   return (run = { bus, band: new Band(ctx, bus), next: ctx.currentTime + 0.12 })
 }
 function hush(fade = 0.4) {
@@ -53,16 +54,17 @@ function restart(fade?: number) {
 function tick() {
   const ctx = audio()
   if (!ctx) return
-  if (paused || document.hidden || isMuted('music') || !(sample ?? wanted)) { hush(); return }
-  const now = run ?? begin(ctx)
+  const current = sample ?? wanted
+  if (paused || document.hidden || isMuted('music') || !current) { hush(); return }
+  const { id } = current, mood = sample ? 'shift' : wanted!.mood, { beats } = TUNES[id]
+  const now = run ?? begin(ctx, id)
   // A throttled timer may arrive late; carry on from the present instead of rushing.
   if (now.next < ctx.currentTime) now.next = ctx.currentTime + 0.05
   while (now.next < ctx.currentTime + AHEAD) {
-    if (sample && beat >= SAMPLE.beats) { endSample(); return }
-    const { id, mood } = sample ? { id: sample.id, mood: 'shift' as const } : wanted!
-    const p = sample ? SAMPLE.from + (1 - SAMPLE.from) * (beat / SAMPLE.beats) : progress
-    if (beat % BEATS === 0) layers = layersAt(id, p)
-    if (beat % (BEATS * 2) === 0) key = liftAt(id, mood, p)
+    if (sample && beat >= sampleBeats(id)) { endSample(); return }
+    const p = sample ? SAMPLE_FROM + (1 - SAMPLE_FROM) * (beat / sampleBeats(id)) : progress
+    if (beat % beats === 0) layers = layersAt(id, p)
+    if (beat % (beats * 2) === 0) key = liftAt(id, mood, p)
     const length = beatLength(id, mood, p)
     playBeat(now.band, { id, mood, progress: p, layers, key, beat, time: now.next, length })
     now.next += length
@@ -108,7 +110,7 @@ export const music = {
     wanted = { id, mood: 'break' }
     restart(0.15)
     if (audible) {
-      const now = begin(ctx)
+      const now = begin(ctx, id)
       now.next += playEnding(now.band, id, key, now.next)
     }
     return audible

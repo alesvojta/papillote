@@ -115,14 +115,18 @@ export const COOKS = {
   gap: [1, 0.7, 0.55],
 }
 
-/** Gramophone records. They only change the music, never the rules. */
-export type RecordId = 'tiptoe' | 'bossa' | 'swing'
-export const RECORDS: Record<RecordId, { price: number }> = {
+/** Gramophone records. They only change the music, never the rules. Those of the bistro stay out of sight until it opens; the one without a price comes with it. */
+export type RecordId = 'tiptoe' | 'bossa' | 'swing' | 'valse' | 'manouche' | 'tango'
+export const RECORDS: Record<RecordId, { price: number | null; bistro?: true }> = {
   tiptoe: { price: 0 },
   swing: { price: 100 },
   bossa: { price: 200 },
+  valse: { price: null, bistro: true },
+  manouche: { price: 300, bistro: true },
+  tango: { price: 400, bistro: true },
 }
 export const RECORD_IDS = Object.keys(RECORDS) as RecordId[]
+export const BISTRO_RECORD: RecordId = 'valse'
 
 export const PACE = {
   shiftLength: 150,

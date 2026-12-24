@@ -81,7 +81,7 @@ Místo, kde hráč o přestávce vybírá hudbu: jednu desku, nebo každou směn
 _Avoid_: Přehrávač, jukebox, rádio
 
 **Deska** (Record):
-Skladba koupená pro gramofon. Patří hráči, takže hraje ve všech jeho podnicích. Mění jen hudbu, nikdy pravidla hry.
+Skladba pro gramofon, koupená nebo získaná s novým podnikem. Patří hráči, takže hraje ve všech jeho podnicích. Mění jen hudbu, nikdy pravidla hry.
 _Avoid_: Skladba, soundtrack, vylepšení
 
 **Podnik** (Venue):

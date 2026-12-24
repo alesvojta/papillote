@@ -1,7 +1,7 @@
 /** Turns a tune into notes for the band, one beat at a time, so tempo and instruments can change as it plays. */
 import type { RecordId } from '../game/content'
 import type { Band } from './band'
-import { BARS, BEATS, TUNES, type Chord, type Layer } from './tunes'
+import { TUNES, type Chord, type Layer } from './tunes'
 
 export type Mood = 'break' | 'shift'
 /** Share of the shift after which a tune with a lift moves up. */
@@ -39,11 +39,11 @@ export interface Moment {
 
 export function playBeat(band: Band, m: Moment) {
   const { id, key, layers, length } = m
-  const tune = TUNES[id], bar = Math.floor(m.beat / BEATS) % BARS, b = m.beat % BEATS
+  const tune = TUNES[id], bars = tune.chords.length, bar = Math.floor(m.beat / tune.beats) % bars, b = m.beat % tune.beats
   const inBar = tune.chords[bar], change = inBar.length > 1 && b === 2
   const c = inBar[inBar.length > 1 && b >= 2 ? 1 : 0]
   const calm = m.mood === 'break'
-  const swing = id === 'swing' ? mix(0.66, 0.6, calm ? 0 : m.progress) : 0.5
+  const swing = id === 'swing' || id === 'manouche' ? mix(0.66, 0.6, calm ? 0 : m.progress) : 0.5
 
   /** Audio time of a position within this beat; off-beats are swung. */
   const at = (x: number) => m.time + length * (x % 1 === 0.5 ? Math.floor(x) + swing : x)
@@ -57,7 +57,55 @@ export function playBeat(band: Band, m: Moment) {
   const root = above(c.root, 33), third = root + c.tones[1], fifth = root + c.tones[2]
   const strong = b === 0 || change
 
-  if (calm) {
+  if (id === 'valse') {
+    // One strong beat and two light ones. The bass takes the fifth when the chord stays for another bar.
+    const stays = tune.chords[(bar + bars - 1) % bars][0].root === c.root && bar % 2 === 1, low = stays ? (fifth > 45 ? fifth - 12 : fifth) : root
+    if (calm) {
+      if (b === 0) bass(low, 0, 2, 0.3)
+      else for (const midi of voicing(c, 57).slice(1)) guitar(midi, 0, 1.2, 0.1)
+    } else {
+      const next = above(tune.chords[(bar + 1) % bars][0].root, 33)
+      if (b === 0) bass(low, 0, 0.9, 0.42)
+      else strum(0, b === 1 ? 0.32 : 0.24, 0.15, 57)
+      if (b === 2 && layers.has('walk') && next !== root) bass(next + (next > root ? -1 : 1), 0, 0.8, 0.3)
+      if (layers.has('brush')) b ? band.tap(at(0), 0.08) : band.sweep(at(0), length * 0.9, 0.05)
+      if (layers.has('drive')) {
+        if (b === 0) band.drum(at(0), 0.3)
+        else strum(0.5, 0.13, 0.08, 57)
+        band.tap(at(0.5), 0.05)
+      }
+    }
+  } else if (calm && (id === 'manouche' || id === 'tango')) {
+    const v = voicing(c, 55)
+    if (b === 0) bass(root, 0, 2.6, 0.32)
+    if (b === 2) bass(fifth, 0, 1.5, 0.24)
+    guitar(v[[0, 2, 1, 2][b]], 0, 2.4, 0.2)
+    if (b % 2) guitar(v[1], 0.5, 1.8, 0.12)
+  } else if (id === 'manouche') {
+    if (layers.has('walk')) {
+      const next = above(tune.chords[(bar + 1) % bars][0].root, 33)
+      bass([root, third, fifth, next + (next > root ? -1 : 1)][b], 0, 0.9, 0.42)
+    } else if (b % 2 === 0) bass(b ? fifth : root, 0, 1.4, 0.42)
+    // Long on the light beats, chopped off on the heavy ones.
+    strum(0, b % 2 ? 0.18 : 0.4, b % 2 ? 0.2 : 0.12)
+    if (layers.has('chop')) strum(0.5, 0.1, 0.05)
+    if (layers.has('brush') && b % 2) band.tap(at(0), 0.1)
+    if (layers.has('drive')) {
+      band.drum(at(0), 0.28)
+      if (b % 2) band.hiss(at(0), 0.12, 0.15, 1600)
+    }
+  } else if (id === 'tango') {
+    // The second beat comes half a beat late.
+    const x = b === 1 ? 0.5 : 0
+    bass(b === 0 || b === 3 ? root : fifth, x, b === 1 ? 0.45 : 0.8, 0.42)
+    strum(x, b === 1 ? 0.2 : 0.25, b === 1 ? 0.12 : 0.15)
+    if (layers.has('wood')) band.knock(at(x), b ? 1100 : 820, 0.07, 0.05)
+    if (layers.has('brush')) band.tap(at(0.5), 0.06)
+    if (layers.has('drive')) {
+      band.drum(at(x), 0.28)
+      if (b === 3) band.sweep(at(0), length, 0.06)
+    }
+  } else if (calm) {
     // Slow broken chords.
     const order = { swing: [0, 2, 1, 3], bossa: [0, 1, 3, 2], tiptoe: [0, 2, 1, 2] }[id], v = voicing(c, 55)
     if (b === 0) bass(root, 0, id === 'tiptoe' ? 1.4 : 2.6, 0.32)
@@ -66,7 +114,7 @@ export function playBeat(band: Band, m: Moment) {
     if (id !== 'tiptoe' || b % 2) guitar(v[order[(b + 2) % 4] % v.length], 0.5, 1.8, 0.13)
   } else if (id === 'swing') {
     if (layers.has('walk')) {
-      const next = above(tune.chords[(bar + 1) % BARS][0].root, 33)
+      const next = above(tune.chords[(bar + 1) % bars][0].root, 33)
       bass(strong ? root : b === 1 ? third : b === 2 ? fifth : next + (next > root ? -1 : 1), 0, 0.92, 0.42)
     } else if (b % 2 === 0) bass(strong ? root : fifth, 0, 1.6, 0.4)
     strum(0, b % 2 ? 0.28 : 0.5, b % 2 ? 0.17 : 0.12)
@@ -106,32 +154,34 @@ export function playBeat(band: Band, m: Moment) {
   for (const n of tune.melody[bar]) {
     if (Math.floor(n.at) !== b) continue
     const x = n.at - b, time = at(x) + human()
-    const share = id === 'tiptoe' && n.len <= 1 ? 0.55 : id === 'swing' && n.len === 1 ? 0.8 : 0.94
+    const share = id === 'tango' && n.len <= 0.5 ? 0.7 : id === 'tiptoe' && n.len <= 1 ? 0.55 : id === 'swing' && n.len === 1 ? 0.8 : 0.94
     const len = (at(x + n.len) - at(x)) * share
     if (calm) {
-      if (id !== 'tiptoe') band.clarinet(n.midi - (n.midi > 78 ? 12 : 0), time, len, 0.075)
+      if (tune.lead === 'accordion') band.accordion(n.midi - 12, time, len, 0.055)
+      else if (id === 'manouche') band.clarinet(n.midi - 12, time, len, 0.075)
+      else if (id !== 'tiptoe') band.clarinet(n.midi - (n.midi > 78 ? 12 : 0), time, len, 0.075)
       else if (bar % 4 < 2) band.pluck('guitar', n.midi, time, len * 2, 0.2)
-    } else if (!layers.has('clarinet')) band.pluck('guitar', n.midi + key, time, Math.max(0.2, len), 0.32)
+    } else if (!layers.has(tune.lead)) band.pluck('guitar', n.midi + key, time, Math.max(0.2, len), 0.32)
     else {
-      band.clarinet(n.midi + key, time, len, 0.13 * touch())
+      band[tune.lead](n.midi + key, time, len, 0.13 * touch())
       // Second voice: the nearest chord note at least a third below the tune.
       const below = [3, 4, 5, 6, 7, 8, 9].map(i => n.midi - i).find(q => c.tones.some(i => (c.root + i - q) % 12 === 0))
-      if (below && layers.has('second')) band.clarinet(below + key, time + 0.006, len, 0.075, -0.4)
+      if (below && layers.has('second')) band[tune.lead](below + key, time + 0.006, len, 0.075, -0.4)
     }
   }
 }
 
 /** Closing cadence for the moment the last guest leaves. Returns its length in seconds. */
 export function playEnding(band: Band, id: RecordId, key: number, t: number): number {
-  const c = TUNES[id].chords[TUNES[id].home][0], step = 0.3, last = t + step * 2
+  const { chords, home, lead } = TUNES[id], c = chords[home][0], step = 0.3, last = t + step * 2
   const fifth = above(c.root + 7, 33) + key, top = above(c.root, 72) + key
   band.pluck('bass', fifth, t, step, 0.4)
   band.pluck('bass', fifth + 2, t + step, step, 0.4)
   band.pluck('bass', above(c.root, 33) + key, last, 1.3, 0.45)
   voicing(c, 55).forEach((midi, i) => band.pluck('guitar', midi + key, last + i * 0.04, 1.4, 0.22))
-  band.clarinet(top - 5, t, step * 0.8, 0.12)
-  band.clarinet(top - 1, t + step, step * 0.8, 0.12)
-  band.clarinet(top, last, 1.2, 0.12)
+  band[lead](top - 5, t, step * 0.8, 0.12)
+  band[lead](top - 1, t + step, step * 0.8, 0.12)
+  band[lead](top, last, 1.2, 0.12)
   band.sweep(last, 1, 0.06)
   return step * 2 + 2.2
 }

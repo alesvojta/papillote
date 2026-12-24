@@ -63,8 +63,7 @@ function showBreak(slot: Slot, save: Save) {
   const store = () => solo.store(slot, save)
   const street = (over: HTMLElement) => openStreet(over, save, () => { store(); showBreak(slot, save) })
   if (save.venue === 'bistro') {
-    // The bistro has no music yet.
-    music.stop()
+    music.play(save.bistro!.playing, 'break')
     show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, street))
     return
   }
@@ -72,7 +71,9 @@ function showBreak(slot: Slot, save: Save) {
   show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, street))
 }
 function showBistroShift(slot: Slot, save: Save) {
-  // Saved only after the shift, like in the burger bar.
+  music.play(nextRecord(save, Math.random, save.bistro!), 'shift')
+  solo.store(slot, save)
+  // Saved again only after the shift, like in the burger bar.
   show(new BistroView(save.bistro!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 function showShift(slot: Slot, save: Save) {

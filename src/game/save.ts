@@ -1,5 +1,5 @@
 import {
-  BISTRO_HOUSE, COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
@@ -71,9 +71,10 @@ export function newSave(): Save {
   }
 }
 
-/** The player opens the bistro. It starts from scratch and an open one is never replaced. */
+/** The player opens the bistro. It starts from scratch, with a record of its own, and an open one is never replaced. */
 export function openBistro(s: Save): Bistro {
-  return s.bistro ??= { ...newBistro(), gramophone: 'tiptoe', playing: 'tiptoe' }
+  if (!s.records.includes(BISTRO_RECORD)) s.records = [...s.records, BISTRO_RECORD]
+  return s.bistro ??= { ...newBistro(), gramophone: BISTRO_RECORD, playing: BISTRO_RECORD }
 }
 
 /** A restaurant for two gets more customers, so it starts with twice the stock. */
@@ -99,6 +100,8 @@ export const emergencyPrice = (i: StockId) => STOCK_PRICE[i] * PACE.emergencyMar
 /** The house for sale appears once the player knows half of the recipes. Later the street stays open. */
 export const seesStreet = (s: Save) => !!s.bistro || RECIPE_IDS.filter(r => s.recipes[r].owned).length >= BISTRO_HOUSE.recipes
 export const canBuyBistro = (s: Save) => !s.bistro && seesStreet(s) && s.coins >= BISTRO_HOUSE.price
+/** Whether the gramophone shows this record at all. */
+export const offersRecord = (s: Save, r: RecordId) => !RECORDS[r].bistro || !!s.bistro
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
 
 // ---- Break actions. Each returns whether it happened.
@@ -158,7 +161,8 @@ export function toggleLoadout(s: Save, p: PowerupId): boolean {
 }
 /** Paid from the purse of the venue `at`. Plays there right away, unless the records take turns. */
 export function buyRecord(s: Save, r: RecordId, at: Save | Bistro = s): boolean {
-  if (s.records.includes(r) || !pay(at, RECORDS[r].price)) return false
+  const { price } = RECORDS[r]
+  if (price === null || !offersRecord(s, r) || s.records.includes(r) || !pay(at, price)) return false
   s.records = RECORD_IDS.filter(x => x === r || s.records.includes(x))
   if (at.gramophone !== 'mix') chooseRecord(s, r, at)
   return true
@@ -244,14 +248,16 @@ export function parseSave(json: string | null): Save | null {
     for (const u of UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, UPGRADES[u].length)
     for (const p of POWERUP_IDS) s.powerups[p] = int(raw.powerups?.[p], s.powerups[p], POWER.pieces)
     if (Array.isArray(raw.loadout)) s.loadout = POWERUP_IDS.filter(p => raw.loadout.includes(p)).sort((a, b) => raw.loadout.indexOf(a) - raw.loadout.indexOf(b)).slice(0, POWER.kinds)
-    if (Array.isArray(raw.records)) s.records = RECORD_IDS.filter(r => s.records.includes(r) || raw.records.includes(r))
-    readGramophone(s, raw, s)
+    if (Array.isArray(raw.records)) s.records = RECORD_IDS.filter(r => s.records.includes(r) || (!RECORDS[r].bistro && raw.records.includes(r)))
     const bistro = readBistro(raw.bistro)
     if (bistro) {
-      s.bistro = { ...bistro, gramophone: 'tiptoe', playing: 'tiptoe' }
-      readGramophone(s, raw.bistro, s.bistro)
+      Object.assign(openBistro(s), bistro)
+      s.records = RECORD_IDS.filter(r => s.records.includes(r) || raw.records?.includes?.(r))
+      // A bistro opened before it had music remembers a record nobody chose.
+      if (raw.records?.includes?.(BISTRO_RECORD)) readGramophone(s, raw.bistro, s.bistro!)
       if (raw.venue === 'bistro') s.venue = 'bistro'
     }
+    readGramophone(s, raw, s)
     for (const r of RECIPE_IDS) {
       const p = s.recipes[r], q = raw.recipes?.[r]
       if (!q) continue

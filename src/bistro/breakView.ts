@@ -1,62 +1,85 @@
 /** The break in the bistro: learn dishes, buy ingredients and let the place grow. */
 import { PACK } from '../game/break'
-import type { Save } from '../game/save'
+import type { RecordId } from '../game/content'
+import { buyRecord, chooseRecord, type Bistro, type Save } from '../game/save'
 import { t } from '../i18n'
-import { cs } from '../i18n/cs'
+import { music } from '../music/player'
 import { playerArt, waiterArt } from '../ui/art'
 import { openCard } from '../ui/dialog'
 import { el, img } from '../ui/dom'
+import { gramophoneButton, gramophoneCard, gramophoneSwitch } from '../ui/gramophone'
 import { money } from '../ui/money'
 import { sound, unlock } from '../ui/sound'
 import { streetButton } from '../ui/street'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, roomArt } from './art'
 import { BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, BISTRO_UPGRADE_IDS, BISTRO_UPGRADES, DESSERT, DISH_IDS, DISHES, uses, type BistroStockId, type BistroUpgradeId, type DishId } from './content'
-import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, buyItem, canOpenBistro, dishCost, dishPortions, learnDish, rescueBistro, setupOf, type BistroSave } from './save'
+import { bistroUpgradePrice, buyBistroUpgrade, buyDishPortions, buyItem, canOpenBistro, dishCost, dishPortions, learnDish, rescueBistro, setupOf } from './save'
 import { HOME, TABLE_X } from './shift'
-import { BREAK, DISH, itemName, UPGRADE } from './texts'
 
 export class BistroBreakView {
   readonly root = el('break bistro-break')
   private notice = ''
+  /** The gramophone is open above the break. */
+  private playing = false
 
-  private save: BistroSave
+  private save: Bistro
 
   constructor(
     private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void, private onStreet: (over: HTMLElement) => void,
   ) {
     const save = this.save = player.bistro!, gift = rescueBistro(save)
     if (gift) {
-      this.notice = cs.break.rescue(money(gift))
+      this.notice = t.break.rescue(money(gift))
       onChange()
     }
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
+    addEventListener('keydown', this.onKey)
     this.render()
   }
-  destroy() { this.root.remove() }
+  destroy() {
+    removeEventListener('keydown', this.onKey)
+    this.root.remove()
+  }
+
+  private onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.playing) this.showGramophone(false) }
+  private showGramophone(on: boolean) {
+    this.playing = on
+    if (!on) music.stopSample()
+    sound.page()
+    this.render()
+  }
 
   private act(from: HTMLElement) {
-    const d = from.closest<HTMLElement>('[data-do]')?.dataset
-    if (!d) return
+    const node = from.closest<HTMLElement>('[data-do]')
+    // The backdrop closes the gramophone, a click inside its card does not.
+    if (!node || (node.classList.contains('overlay') && from !== node)) return
     unlock()
+    const d = node.dataset
+    if (gramophoneSwitch(d, () => { if (this.playing) this.render() })) return
     const b = this.save, dish = d.dish as DishId
     this.notice = ''
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
       case 'street': sound.page(); return this.onStreet(this.root)
+      case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
         if (canOpenBistro(b)) { sound.page(); return b.shifts ? this.onOpen() : this.explain() }
-        this.notice = BREAK.empty
+        this.notice = t.bistro.empty
+        break
+      case 'record': case 'play':
+        ok = d.do === 'record' ? buyRecord(this.player, d.record as RecordId, b) : chooseRecord(this.player, d.record as RecordId | 'mix', b)
+        if (ok) music.play(b.playing, 'break')
         break
       case 'stock': ok = buyItem(b, d.stock as BistroStockId, Number(d.count)); break
       case 'portions': ok = buyDishPortions(b, dish, PACK); break
       case 'learn':
         ok = learnDish(b, dish)
-        if (ok) this.notice = BREAK.learned(DISH[dish])
+        if (ok) this.notice = t.bistro.learned(t.bistro.dish[dish])
         break
       case 'upgrade': ok = buyBistroUpgrade(b, d.upgrade as BistroUpgradeId); break
     }
-    if (ok) { sound.buy(); this.onChange() } else sound.refused()
+    if (ok) { d.do === 'play' ? sound.tap() : sound.buy(); this.onChange() } else sound.refused()
     this.render()
   }
 
@@ -71,32 +94,32 @@ export class BistroBreakView {
     const needed = BISTRO_STOCK_IDS.filter(i => b.recipes.some(d => uses(d, i)))
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${cs.break.slots}" aria-label="${cs.break.slots}">${img(playerArt(this.player.look))}</button><h1>${cs.break.title}</h1><span class="day">${BREAK.day(b.shifts + 1)}</span>
-        <p>${this.notice}</p>${streetButton(this.player)}<div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${BREAK.open}</button></header>
-      <section class="menu"><h2>${BREAK.dishes}</h2>${DISH_IDS.map(d => this.dish(d, poor)).join('')}</section>
-      <section class="stock"><h2>${BREAK.stock}</h2><div class="rows ${needed.length > 12 ? 'long' : ''}">${needed.map(i => `
-        <div class="row">${img(bistroItemArt(i))}<span>${itemName(i)}</span><b class="${b.stock[i] ? '' : 'zero'}">${b.stock[i]}</b>${[1, PACK].map(n => `
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><h1>${t.break.title}</h1><span class="day">${t.bistro.day(b.shifts + 1)}</span>
+        <p>${this.notice}</p>${streetButton(this.player)}${gramophoneButton()}<div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${t.bistro.start}</button></header>
+      <section class="menu"><h2>${t.bistro.dishes}</h2>${DISH_IDS.map(d => this.dish(d, poor)).join('')}</section>
+      <section class="stock"><h2>${t.bistro.stock}</h2><div class="rows ${needed.length > 12 ? 'long' : ''}">${needed.map(i => `
+        <div class="row">${img(bistroItemArt(i))}<span>${t.bistro.item[i]}</span><b class="${b.stock[i] ? '' : 'zero'}">${b.stock[i]}</b>${[1, PACK].map(n => `
           <button data-do="stock" data-stock="${i}" data-count="${n}" ${poor(BISTRO_STOCK_PRICE[i] * n)}>+${n}<small>${money(BISTRO_STOCK_PRICE[i] * n)}</small></button>`).join('')}
         </div>`).join('')}</div></section>
-      <section class="upgrades"><h2>${cs.break.upgrades}</h2>${BISTRO_UPGRADE_IDS.map(u => {
+      <section class="upgrades"><h2>${t.break.upgrades}</h2>${BISTRO_UPGRADE_IDS.map(u => {
         const price = bistroUpgradePrice(b, u)
         const dots = BISTRO_UPGRADES[u].map((_, i) => `<i class="${i < b.upgrades[u] ? 'on' : ''}"></i>`).join('')
-        return `<div class="upgrade"><div><b>${UPGRADE[u][0]}<span class="dots">${dots}</span></b><small>${UPGRADE[u][1]}</small></div>
-          ${price === null ? `<em>${cs.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
+        return `<div class="upgrade"><div><b>${t.bistro.upgrade[u][0]}<span class="dots">${dots}</span></b><small>${t.bistro.upgrade[u][1]}</small></div>
+          ${price === null ? `<em>${t.break.maxed}</em>` : `<button data-do="upgrade" data-upgrade="${u}" ${poor(price)}>${money(price)}</button>`}</div>`
       }).join('')}
-      <h2>${BREAK.yours}</h2>${this.picture()}</section>`
+      <h2>${t.bistro.yours}</h2>${this.picture()}</section>${this.playing ? gramophoneCard(this.player, b) : ''}`
     this.root.querySelector('.rows')!.scrollTop = scrolled
   }
 
   private dish(d: DishId, poor: (n: number) => string): string {
     const b = this.save, { price, bake, cost } = DISHES[d], known = b.recipes.includes(d), pack = dishCost(d) * PACK
     return `<div class="recipe ${known ? '' : 'locked'}"><div class="dish">${img(bistroDishArt(d))}</div><div>
-      <div class="line"><b class="name">${DISH[d]}</b><span class="price">${money(price)}</span></div>
-      <small>${BREAK.bake(bake)}${d === DESSERT ? `, ${BREAK.dessert}` : ''}</small>
-      <div class="needs">${DISHES[d].steps.map(i => `<span title="${itemName(i)}">${img(bistroItemArt(i))}</span>`).join('')}</div>
+      <div class="line"><b class="name">${t.bistro.dish[d]}</b><span class="price">${money(price)}</span></div>
+      <small>${t.bistro.bake(bake)}${d === DESSERT ? `, ${t.bistro.dessert}` : ''}</small>
+      <div class="needs">${DISHES[d].steps.map(i => `<span title="${t.bistro.item[i]}">${img(bistroItemArt(i))}</span>`).join('')}</div>
       <div class="line">${known
-        ? `<small>${cs.break.portions(dishPortions(b.stock, d))}</small><button data-do="portions" data-dish="${d}" ${poor(pack)}>${cs.break.addPortions(PACK, money(pack))}</button>`
-        : `<i></i><button class="learn" data-do="learn" data-dish="${d}" ${poor(cost)}>${cs.break.learn} ${money(cost)}</button>`}</div></div></div>`
+        ? `<small>${t.break.portions(dishPortions(b.stock, d))}</small><button data-do="portions" data-dish="${d}" ${poor(pack)}>${t.break.addPortions(PACK, money(pack))}</button>`
+        : `<i></i><button class="learn" data-do="learn" data-dish="${d}" ${poor(cost)}>${t.break.learn} ${money(cost)}</button>`}</div></div></div>`
   }
   /** The dining room and the kitchen just as they will look in the next shift. */
   private picture() {

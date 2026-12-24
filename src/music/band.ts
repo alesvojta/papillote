@@ -1,4 +1,4 @@
-/** Synthesised acoustic instruments: plucked strings, clarinet, brushes and wooden knocks. */
+/** Synthesised acoustic instruments: plucked strings, clarinet, accordion, brushes and wooden knocks. */
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 type Plucked = 'bass' | 'guitar'
 
@@ -7,6 +7,7 @@ class Kit {
   readonly noise: AudioBuffer
   readonly room: AudioBuffer
   readonly reed: PeriodicWave
+  readonly bellows: PeriodicWave
   private strings = new Map<string, { buffer: AudioBuffer; rate: number }>()
 
   constructor(private ctx: BaseAudioContext) {
@@ -28,6 +29,8 @@ class Kit {
     // Mostly odd harmonics, which is what makes a clarinet sound hollow.
     const harmonics = new Float32Array([0, 1, 0.04, 0.5, 0.05, 0.26, 0.07, 0.13, 0.06, 0.07, 0.03, 0.03])
     this.reed = ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics)
+    const bright = new Float32Array([0, 1, 0.62, 0.5, 0.36, 0.28, 0.2, 0.15, 0.11, 0.08, 0.06, 0.04, 0.03])
+    this.bellows = ctx.createPeriodicWave(new Float32Array(bright.length), bright)
   }
 
   /** Karplus-Strong: a burst of noise circulating in a loop as long as the string. */
@@ -143,6 +146,31 @@ export class Band {
     osc.start(t)
     osc.stop(end + 0.3)
     this.hiss(t, 0.09, volume * 0.1, f * 3, { pan, attack: 0.01 })
+  }
+
+  /** Three reeds slightly out of tune with each other, which gives the musette its shimmer. */
+  accordion(midi: number, t: number, length: number, volume: number, pan = 0.2) {
+    const c = this.ctx, f = hz(midi), end = t + Math.max(0.07, length)
+    const tone = c.createBiquadFilter(), gain = c.createGain()
+    tone.type = 'lowpass'
+    tone.Q.value = 0.3
+    tone.frequency.value = Math.min(4600, f * 5)
+    gain.gain.setValueAtTime(0, t)
+    gain.gain.linearRampToValueAtTime(volume * 0.42, t + 0.03)
+    // The bellows push a little into longer notes.
+    gain.gain.linearRampToValueAtTime(volume * (length > 0.4 ? 0.5 : 0.4), Math.max(t + 0.04, end - 0.03))
+    gain.gain.setTargetAtTime(0, end - 0.02, 0.022)
+    for (const cents of [-11, 0, 10]) {
+      const osc = c.createOscillator()
+      osc.setPeriodicWave(this.kit.bellows)
+      osc.frequency.value = f
+      osc.detune.value = cents
+      osc.connect(tone)
+      osc.start(t)
+      osc.stop(end + 0.25)
+    }
+    tone.connect(gain)
+    this.out(gain, pan)
   }
 
   /** Filtered noise: brushes, shaker, claps and breath. */

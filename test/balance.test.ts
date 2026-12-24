@@ -1,7 +1,7 @@
 /** Plays the game with a simulated person, to catch balance changes that break the pacing. */
 import { expect, it } from 'vitest'
 import { COOKS, MENU_SIZE, RECIPE_IDS, portionOf, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type Tier } from '../src/game/content'
-import { buyPortions, buyRecipe, buyUpgrade, hireCook, menuOf, newSave, newSharedSave, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
+import { buyBistro, buyPortions, buyRecipe, buyUpgrade, hireCook, menuOf, newSave, newSharedSave, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
 import { DUO } from '../src/game/movement'
 import { Shift } from '../src/game/shift'
 import { seeded } from './seeded'
@@ -50,14 +50,14 @@ function restock(save: Save, players: number) {
 }
 
 it.each([
-  ['beginner', 1.4, 1], ['practised player', 0.8, 1], ['pair of beginners', 1.4, 2], ['practised pair', 0.8, 2],
-] as const)('paces a %s', (name, delay, players) => {
+  ['beginner', 1.4, 1, [23, 29]], ['practised player', 0.8, 1, [18, 23]], ['pair of beginners', 1.4, 2, null], ['practised pair', 0.8, 2, null],
+] as const)('paces a %s', (name, delay, players, house) => {
   const save = players > 1 ? newSharedSave() : newSave()
   const log: string[] = []
-  let allRecipesAt = 0
+  let allRecipesAt = 0, houseAt = 0
   const hired: number[] = []
   const first = { served: 0, lost: 0 }
-  for (let n = 1; n <= 25; n++) {
+  for (let n = 1; n <= 30; n++) {
     restock(save, players)
     const before = save.coins
     const st = playShift(save, delay, n * 97, players)
@@ -73,11 +73,16 @@ it.each([
     if (!allRecipesAt && RECIPE_IDS.every(r => save.recipes[r].owned)) allRecipesAt = n
     if (players === 1 && allRecipesAt && hireCook(save)) hired.push(n)
     for (const u of UPGRADE_IDS) { const p = upgradePrice(save, u); if (p && save.coins - p > reserve) buyUpgrade(save, u) }
+    // The bistro comes after the cooks, who earn the coins for it.
+    if (!houseAt && hired.length === COOKS.prices.length && buyBistro(save)) { houseAt = n; save.venue = 'burgers' }
   }
-  console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'cooks hired after', hired.join(), JSON.stringify(save.upgrades))
+  console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'cooks hired after', hired.join(), 'house after', houseAt, JSON.stringify(save.upgrades))
   expect(first.served).toBeGreaterThanOrEqual(6)
   expect(allRecipesAt).toBeGreaterThanOrEqual(7)
   expect(allRecipesAt).toBeLessThanOrEqual(18)
+  // The shift after which the player can afford the bistro; a pair has none.
+  if (house) expect(houseAt).toBeGreaterThanOrEqual(house[0])
+  expect(houseAt).toBeLessThanOrEqual(house?.[1] ?? 0)
 })
 
 /** Coins left after paying for ingredients, on average, with everything learnt and bought. */

@@ -1,3 +1,5 @@
+import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
+import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
 import type { Dictionary } from './en'
@@ -31,12 +33,29 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   tiptoe: ['Po špičkách', 'rozverná polka, před koncem poskočí výš'],
   swing: ['Swing v kuchyni', 'kavárenský swing s kráčejícím kontrabasem'],
   bossa: ['Papírová bossa', 'měkká a houpavá, ze všech nejklidnější'],
+  valse: ['Valčík v papilotě', 'roztočený francouzský valčík s harmonikou'],
+  manouche: ['Swing pro Reného', 'pařížský swing se svižnými kytarami a klarinetem'],
+  tango: ['Tango při svíčkách', 'pomalé a dramatické, na pozdní večer'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
   notOrdered: 'Tohle si teď nikdo neobjednal', noMoney: 'Na to nemáš dost mincí', missing: 'Chybí', noUse: 'Teď by to k ničemu nebylo',
 }
 const shiftCount = (n: number) => `${n} ${n === 1 ? 'směna' : n > 1 && n < 5 ? 'směny' : 'směn'}`
+
+const bistroItem: Record<BistroItem, string> = {
+  ...item, salmon: 'losos', lemon: 'citron', dill: 'kopr', chicken: 'kuře', zucchini: 'cuketa', pear: 'hruška', honey: 'med',
+}
+const dish: Record<DishId, string> = { salmon: 'Losos', vegetables: 'Zelenina', chicken: 'Kuře', pear: 'Hruška s medem' }
+const bistroUpgrade: Record<BistroUpgradeId, [name: string, effect: string]> = {
+  pass: ['Delší linka', 'vejde se na ni o talíř víc'],
+  oven: ['Větší trouba', 'upeče o balíček víc'],
+  tray: ['Tác pro Reného', 'unese 3 talíře, přijdou i trojice'],
+  table: ['Třetí stůl', 'víc hostů naráz'],
+}
+const bistroRefused: Record<BistroRefusal, string> = {
+  passFull: 'Na lince není místo, zavolej Reného', notDone: 'Ještě se peče', nothingReady: 'René nemá co odnést', nothingWanted: 'Teď není co balit', noMoney: refused.noMoney,
+}
 
 export const cs: Dictionary = {
   thousands: '\u202f',
@@ -119,6 +138,19 @@ export const cs: Dictionary = {
       '<b>Zlatý lístek platí o 30 % víc</b>, když celý stůl dostane jídlo naráz. Začni tím, co se peče nejdéle.',
       'Nestíháš? Klikni na talíř a René odnese stolu <b>aspoň část</b>. Hosty to uklidní, bonus ale propadne.',
     ],
+    item: bistroItem, dish, upgrade: bistroUpgrade, refused: bistroRefused,
+    day: (n: number) => `U Reného, ${n}. směna`, dishes: 'Jídla', stock: 'Zásoby', yours: 'Tvoje bistro',
+    bake: (s: number) => `peče se ${s} s`, seconds: (s: number) => `${s} s`, dessert: 'dezert po hlavním jídle',
+    learned: (d: string) => `${d}: hosté si to můžou objednat. Dokup suroviny.`,
+    empty: 'Nejdřív nakup suroviny aspoň na jednu porci.',
+    wrap: 'balit', oven: 'trouba', emptyOven: 'prázdná trouba', takeOut: 'vyndat!', dry: 'vyschlo', table: (n: number) => `Stůl ${n}`,
+    missing: 'chybí', missingTitle: 'Tohle ti došlo', buyMissing: 'Dokoupit za', missingNote: 'Stojí to trojnásobek. Čas na balení zatím neběží.',
+    driedOut: 'Balíček v troubě vyschl, zaplatí za něj míň', allAtOnce: 'všichni naráz!',
+    ticket: {
+      eating: 'dobrou chuť!', carried: 'René už nese', ready: 'vše hotové, zavolej Reného', takeOut: 'vyndej ho z trouby',
+      dessert: 'dali by si dezert', wanted: 'klikni na jídlo a zabal ho', baking: 'peče se',
+    },
+    summary: { served: 'Vydaná jídla', gold: 'Stoly s bonusem', of: (n: number, all: number) => `${n} z ${all}`, dry: 'Vyschlá jídla', extra: 'z toho za stoly naráz' },
   },
   duo: {
     cooks: (name: string) => `vaří ${name}`, youCook: 'vaříš',

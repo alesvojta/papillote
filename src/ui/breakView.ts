@@ -1,16 +1,17 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
-import { COOKS, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
+import { COOKS, MENU_SIZE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId } from '../game/content'
 import { cookPrice, isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import type { DuoBreak, News } from '../net/duoBreak'
 import { mate } from '../net/shared'
-import { audioIcon, cookArt, dishArt, gramophoneArt, itemArt, playerArt, powerupArt, recordArt } from './art'
+import { cookArt, dishArt, itemArt, playerArt, powerupArt } from './art'
 import { el, escapeHtml, img } from './dom'
+import { gramophoneButton, gramophoneCard, gramophoneSwitch } from './gramophone'
 import { money } from './money'
 import { nameOf } from './names'
 import { streetButton } from './street'
-import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
+import { sound, unlock } from './sound'
 
 const BUYING = ['stock', 'portions', 'recipe', 'record', 'powerup', 'upgrade', 'hire']
 
@@ -160,14 +161,7 @@ export class BreakView {
     if (d.do === 'invite') { sound.page(); this.onInvite(); return }
     if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }
     if (d.do === 'gramophone' || d.do === 'cooks') { this.show(this.panel ? null : d.do); return }
-    if (d.do === 'sample') {
-      const id = d.record as RecordId
-      if (music.sampling === id) music.stopSample()
-      else music.sample(id, () => { if (this.panel === 'gramophone') this.render() })
-      this.render()
-      return
-    }
-    if (d.do === 'mute') { toggleMute(d.channel as Channel); sound.tap(); this.render(); return }
+    if (gramophoneSwitch(d, () => { if (this.panel === 'gramophone') this.render() })) return
     const action = readAction({ ...d, count: Number(d.count), tier: Number(d.tier), cook: Number(d.cook) })
     if (!action) return
     const ok = this.source.act(action), s = this.save
@@ -196,7 +190,7 @@ export class BreakView {
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
       <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
-        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>
+        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}${gramophoneButton()}
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
       <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>
@@ -220,7 +214,7 @@ export class BreakView {
           <b class="have">${s.powerups[p]}/${POWER.pieces}</b>
           <button data-do="powerup" data-power="${p}" ${full ? 'disabled' : poor(POWERUPS[p].price)}>${money(POWERUPS[p].price)}</button></div>`
       }).join('')}</section>
-      ${this.panel === 'gramophone' ? this.records(poor) : this.panel === 'cooks' ? this.kitchenStaff(poor) : ''}${this.waitCard()}`
+      ${this.panel === 'gramophone' ? gramophoneCard(s, s) : this.panel === 'cooks' ? this.kitchenStaff(poor) : ''}${this.waitCard()}`
     this.root.querySelector('.rows')!.scrollTop = scrolled
   }
 
@@ -270,25 +264,6 @@ export class BreakView {
       ${p.owned
         ? `<button class="${menuFull(this.save) ? 'full' : 'add'}" data-do="menu" data-recipe="${r}">${t.break.addToMenu}</button>`
         : `<button data-do="recipe" data-recipe="${r}" ${poor(cost)}>${t.break.learn}<small>${money(cost)}</small></button>`}</div>`
-  }
-
-  private records(poor: (n: number) => string): string {
-    const s = this.save, silent = isMuted('music'), mixing = s.gramophone === 'mix', canMix = s.records.length > 1
-    const card = (r: RecordId) => {
-      const owned = s.records.includes(r), sampling = music.sampling === r, chosen = s.gramophone === r
-      const spinning = !silent && (music.sampling ? sampling : s.playing === r)
-      return `<div class="record ${owned ? '' : 'new'} ${chosen ? 'chosen' : ''}">${img(recordArt(r), spinning ? 'spin' : '')}
-        <b>${t.record[r][0]}</b><small>${t.record[r][1]}</small><div>${owned
-          ? `<button data-do="play" data-record="${r}" aria-pressed="${chosen}">${chosen ? t.gramophone.chosen : t.gramophone.choose}</button>`
-          : `<button data-do="sample" data-record="${r}" ${silent ? 'disabled' : ''}>${sampling ? t.gramophone.stopSample : t.gramophone.sample}</button>
-            <button class="buy" data-do="record" data-record="${r}" ${poor(RECORDS[r].price)}>${t.gramophone.buy} ${money(RECORDS[r].price)}</button>`}</div></div>`
-    }
-    return `<div class="overlay" data-do="gramophone"><div class="card gramophone">
-      <h2>${img(gramophoneArt())}${t.gramophone.title}</h2><div class="coins">${money(s.coins)}</div>
-      <div class="records">${RECORD_IDS.map(card).join('')}</div>
-      <div class="switches"><button data-do="play" data-record="mix" aria-pressed="${mixing}" ${canMix ? '' : 'disabled'}>${canMix ? t.gramophone.mix : t.gramophone.mixLocked}</button>
-        ${(['music', 'effects'] as const).map(c => `<button class="${isMuted(c) ? 'off' : ''}" data-do="mute" data-channel="${c}">${audioIcon(c)}${t.audio[c][isMuted(c) ? 'off' : 'on']}</button>`).join('')}
-        <button class="big" data-do="gramophone">${t.gramophone.close}</button></div></div></div>`
   }
 
   private recipe(r: RecipeId, poor: (n: number) => string): string {

@@ -5,15 +5,15 @@
 ## Structure
 
 - `src/game`: the rules, without any drawing. Prices, recipes and pace are in `content.ts`, the movement of the player character in `movement.ts`.
-- `src/bistro`: the second venue, the bistro U Reného, with its own rules, content, saved data and screens. The player buys it on the street (`src/ui/street.ts`), which opens from the break and leads between the venues. Its screens are only in Czech so far.
+- `src/bistro`: the second venue, the bistro U Reného, with its own rules, content, saved data and screens. The player buys it on the street (`src/ui/street.ts`), which opens from the break and leads between the venues.
 - `src/ui`: screens, drawings and sounds.
-- `src/music`: music computed right in the browser. Notes and the entry of instruments are in `tunes.ts`, the instruments in `band.ts`.
+- `src/music`: music computed right in the browser. Notes and the entry of instruments are in `tunes.ts`, the accompaniment in `arranger.ts`, the instruments in `band.ts`. The bistro comes with a record of its own and two more to buy; every record owned plays in both venues.
 - `src/net`: the two-player game. One player's browser computes the shift (`hostShift.ts`); the other one follows it and sends commands (`guestShift.ts`). The first meeting is in `pairing.ts`, the shared break in `duoBreak.ts`, and the alternation of shifts and breaks in `session.ts`.
 - `src/i18n`: the texts. English (`en.ts`) is the source of truth, and the build fails when another language lacks a text. The browser's language decides at first; the player can switch on the title screen.
 - `relay`: the relay on Cloudflare that passes messages between the two players.
 - `test/venues.test.ts`: what the two venues share in a saved game and what they must never mix.
 - `test/bistro.test.ts`: the rules of the bistro, and a simulated player who plays 25 shifts from the first two tables to the grown bistro.
-- `test/balance.test.ts`: a simulated player plays 25 shifts and guards the pace of progress, and that hiring cooks pays off.
+- `test/balance.test.ts`: a simulated player plays 30 shifts and guards the pace of progress, when the bistro becomes affordable, and that hiring cooks pays off.
 
 ## The relay for two players
 

@@ -75,6 +75,11 @@ const ART = {
   record_tiptoe: record('#c9604b', 'M-12 8Q-16-2-9-9Q-2-14 1-6Q3 3-3 9Q-9 13-12 8ZM5-2Q4-9 9-11Q14-10 13-3Q10 2 5-2Z'),
   record_swing: record('#dfb04e', 'M-5-13L11-17V6A5.5 4.5 0 1 1 7 2V-9L-1-7V10A5.5 4.5 0 1 1-5 6Z'),
   record_bossa: record('#6fa35a', 'M-14 11Q-16-14 14-13Q14 14-8 10L4-3L-11 13Z'),
+  // An accordion
+  record_valse: record('#8d4a5c', 'M-16-10H-8V10H-16ZM8-10H16V10H8ZM-6-8L-3-11V11L-6 8ZM-1-11L2-8V8L-1 11ZM4-8L6-10V10L4 8Z'),
+  // A guitar and a candle
+  record_manouche: record('#3f7f8c', `${e(-6, 7, 9, 8)}${e(-1, 0, 6)}M0-4L11-17L15-13L4 1Z`),
+  record_tango: record('#a8452f', 'M-5-2H5V15H-5ZM0-18Q8-9 4-5Q0-2-4-5Q-8-9 0-18Z'),
   gramophone: [
     ['M-40 24H34V46H-40Z', '#99523a'], ['M-46 42H40V50H-46Z', '#6b3a22'], [e(-3, 24, 34, 7), '#3a2f33'], [e(-3, 23, 11, 2.5), '#c9604b', 1],
     ['M22 24Q34 4 16-6L10 0Q22 8 14 22Z', '#c98f1c'], ['M18 2Q-2 2-16 14Q-42-6-34-44Q2-46 26-10Z', '#f0b92e'],

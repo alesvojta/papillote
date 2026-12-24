@@ -1,19 +1,17 @@
-/** The bistro on screen. Texts are only in Czech so far. */
-import { cs } from '../i18n/cs'
-import { faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
+/** The bistro on screen. */
+import { t } from '../i18n'
+import { music } from '../music/player'
+import { audioIcon, faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
 import { el, img, Keyed, place } from '../ui/dom'
 import { money } from '../ui/money'
-import { sound, unlock } from '../ui/sound'
+import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt } from './art'
 import { DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
 import type { Look } from '../game/save'
 import { dishPortions, emergencyCost, type BistroSave } from './save'
-import { DISH, itemName, MISSING } from './texts'
-import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place, type Refusal } from './shift'
+import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place } from './shift'
 
-const REFUSED: Record<Refusal, string> = {
-  passFull: 'Na lince není místo, zavolej Reného', notDone: 'Ještě se peče', nothingReady: 'René nemá co odnést', nothingWanted: 'Teď není co balit', noMoney: cs.refused.noMoney,
-}
+const CHANNELS: Channel[] = ['music', 'effects']
 /** Where the player stands: packing, at the oven, at the pass. Only for show; clicks work at once. */
 const STAND = { board: 129, oven: 467, pass: 715 }
 const STROLL = { speed: 520, stay: 0.35 }
@@ -42,17 +40,18 @@ export class BistroView {
       <div class="player me-here"><div class="body">${img(playerArt(look))}</div></div>
       <div class="player waiter"><div class="body">${img(waiterArt())}</div><div class="hands"></div></div>
       <div class="worktop"><img src="${bg}" alt="" draggable="false"></div>
-      <button class="pack" data-do="any"><span class="waiting"></span><b>balit</b></button>
-      <div class="oven-name">trouba</div>
+      <button class="pack" data-do="any"><span class="waiting"></span><b>${t.bistro.wrap}</b></button>
+      <div class="oven-name">${t.bistro.oven}</div>
       ${this.shift.oven.map((_, i) => { const p = OVEN(setup.oven, i); return `<button class="oven" data-do="oven" data-slot="${i}" style="left:${p.x}px;top:${p.y}px"><u></u><span></span><i class="bar"><i></i></i><em></em></button>` }).join('')}
       ${this.shift.pass.map((_, i) => { const p = PASS(setup.pass, i); return `<button class="spot" data-do="plate" data-slot="${i}" style="left:${p.x - 42}px;top:${p.y - 46}px"></button>` }).join('')}
       <button class="big bell" data-do="bell">${img(powerupArt('bell'))}René!</button>
       <div class="tickets"></div>
       <div class="book-layer"></div>
       <div class="clock"></div>
-      <button class="round small pause" data-do="pause" aria-label="Pauza">Ⅱ</button>
+      ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
+      <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
       <div class="coins"></div>
-      <button class="big close-shop" data-do="close" hidden>Zavřít podnik</button>
+      <button class="big close-shop" data-do="close" hidden>${t.shift.close}</button>
       <div class="toasts"></div><div class="overlay" hidden></div>`
 
     const x = (p: Party) => TABLE_X[setup.tables][p.table]
@@ -73,7 +72,7 @@ export class BistroView {
       node.querySelectorAll<HTMLElement>('.food > div').forEach((f, k) => this.html(f, p.wishes[k].served ? img(bistroDishArt(p.wishes[k].dish)) : ''))
     })
     this.tickets = new Keyed(this.q('.tickets'), p => p.id, p => {
-      const node = el('ticket', `<h3>Stůl ${p.table + 1}</h3><strong>+30 %</strong><div class="wishes"></div><p></p><div class="bar"><i></i></div>`)
+      const node = el('ticket', `<h3>${t.bistro.table(p.table + 1)}</h3><strong>${t.shift.bonus}</strong><div class="wishes"></div><p></p><div class="bar"><i></i></div>`)
       node.style.top = `${84 + p.table * 180}px`
       node.style.setProperty('--tilt', `${[-1.5, 1.2, -1][p.table]}deg`)
       return node
@@ -84,6 +83,7 @@ export class BistroView {
     this.root.addEventListener('click', this.onClick)
     addEventListener('keydown', this.onKey)
     document.addEventListener('visibilitychange', this.onHide)
+    this.showMute()
     this.render()
   }
   destroy() {
@@ -95,6 +95,7 @@ export class BistroView {
     if (this.paused || this.ended) return
     this.shift.tick(dt)
     this.stroll(dt)
+    music.progress(1 - this.shift.timeLeft / PACE.shiftLength)
     this.flush()
     this.render()
   }
@@ -124,6 +125,7 @@ export class BistroView {
       case 'plate': s.tapPlate(slot); this.goTo('pass'); break
       case 'bell': s.call(); this.goTo('pass'); break
       case 'close': s.close(); break
+      case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
@@ -131,8 +133,17 @@ export class BistroView {
   }
   private pause(on: boolean) {
     this.paused = on
+    music.pause(on)
     this.q('.overlay').hidden = !on
-    if (on) this.q('.overlay').innerHTML = '<div class="card"><h1>Pauza</h1><button class="big" data-do="resume">Pokračovat</button></div>'
+    if (on) this.q('.overlay').innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button></div>`
+  }
+  private showMute() {
+    this.root.querySelectorAll<HTMLElement>('.mute').forEach(node => {
+      const c = node.dataset.channel as Channel
+      node.classList.toggle('off', isMuted(c))
+      node.title = t.audio[c][isMuted(c) ? 'off' : 'on']
+      node.setAttribute('aria-label', node.title)
+    })
   }
   private shake(node: HTMLElement) {
     node.querySelector('img')?.animate([0, -9, 9, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 220 })
@@ -157,17 +168,17 @@ export class BistroView {
       case 'lost': sound.orderLost(); this.float('✗', x(e.party), 'bad'); break
       case 'pick': sound.pick(this.shift.packing?.items.filter(i => i.picked).length ?? 5); break
       case 'mistake': sound.mistake(); break
-      case 'packFailed': sound.ruined(); this.toast(cs.shift.ruined, 'bad'); break
+      case 'packFailed': sound.ruined(); this.toast(t.shift.ruined, 'bad'); break
       case 'inOven': sound.page(); break
       case 'done': sound.cooked(); break
-      case 'dried': sound.mistake(); this.toast('Balíček v troubě vyschl, zaplatí za něj míň', 'bad'); break
+      case 'dried': sound.mistake(); this.toast(t.bistro.driedOut, 'bad'); break
       case 'out': case 'binned': sound.take(); break
       case 'bought': sound.buy(); break
       case 'called': sound.powerup.bell(); break
-      case 'served': sound.served(); if (e.gold) { sound.bonus(); this.float('všichni naráz!', x(e.party)) } break
+      case 'served': sound.served(); if (e.gold) { sound.bonus(); this.float(t.bistro.allAtOnce, x(e.party)) } break
       case 'paid': sound.buy(); this.float(`+${money(e.sum)}`, x(e.party)); break
-      case 'closing': sound.end(); this.toast('Dveře jsou zavřené, obsluž poslední hosty'); break
-      case 'refused': sound.refused(); this.toast(REFUSED[e.why], 'bad'); break
+      case 'closing': sound.end(); this.toast(t.shift.lastGuests); break
+      case 'refused': sound.refused(); this.toast(t.bistro.refused[e.why], 'bad'); break
       case 'end': this.finish(); break
     }
   }
@@ -202,8 +213,9 @@ export class BistroView {
     const sec = Math.ceil(s.timeLeft)
     if (sec !== this.lastSecond) {
       this.lastSecond = sec
-      this.q('.clock').textContent = s.closing ? 'zavřeno' : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+      this.q('.clock').textContent = s.closing ? t.shift.closed : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
       this.q('.clock').classList.toggle('low', sec <= 10)
+      this.q('.clock').classList.toggle('closed', s.closing)
       if (sec > 0 && sec <= 10) sound.tick()
     }
     this.html(this.q('.coins'), money(s.purse))
@@ -215,13 +227,13 @@ export class BistroView {
     node.className = `oven ${state}`
     const share = p ? p.baked / DISHES[p.dish].bake : 0
     this.html(node.querySelector('span')!, p ? img(parcelArt(state === 'raw' ? share < 0.55 ? 'flat' : 'rising' : state as 'done' | 'dry')) : '')
-    this.html(node.querySelector('u')!, p && state !== 'raw' ? state === 'done' ? 'vyndat!' : 'vyschlo' : '')
+    this.html(node.querySelector('u')!, p && state !== 'raw' ? state === 'done' ? t.bistro.takeOut : t.bistro.dry : '')
     const party = p && this.shift.partyOf(p.wish)
     this.html(node.querySelector('em')!, p ? `${img(bistroDishArt(p.dish))}${party ? party.table + 1 : '–'}` : '')
     // While done, the bar runs down until the parcel dries out.
     const left = state === 'done' ? 1 - (p!.baked - DISHES[p!.dish].bake) / PACE.juicy : Math.min(1, share)
     node.querySelector<HTMLElement>('.bar > i')!.style.transform = `scaleX(${left})`
-    node.setAttribute('aria-label', p ? DISH[p.dish] : 'prázdná trouba')
+    node.setAttribute('aria-label', p ? t.bistro.dish[p.dish] : t.bistro.emptyOven)
   }
 
   private drawTicket(node: HTMLElement, p: Party) {
@@ -232,11 +244,11 @@ export class BistroView {
         : place === 'oven' ? `<b class="hot">${parcel && doneness(parcel) !== 'raw' ? '!' : '<i></i>'}</b>` : place === 'board' ? '<b class="hot">…</b>'
         : place === 'wanted' ? '' : '<b class="ok">✓</b>'
     }
-    this.html(node.querySelector('.wishes')!, p.wishes.map((w, i) => `<button data-do="want" data-wish="${w.id}" class="at-${places[i]}" aria-label="${DISH[w.dish]}">
-      ${img(bistroDishArt(w.dish))}${mark(places[i], w.id)}${places[i] === 'wanted' && !dishPortions(s.stock, w.dish) ? '<small class="out">chybí</small>' : `<small>${DISHES[w.dish].bake} s</small>`}</button>`).join(''))
-    const text = p.eating !== null ? 'dobrou chuť!' : places.includes('carried') ? 'René už nese' : s.ready(p) ? 'vše hotové, zavolej Reného'
-      : p.wishes.some(w => s.oven.some(x => x?.wish === w.id && doneness(x) !== 'raw')) ? 'vyndej ho z trouby'
-      : places.includes('wanted') ? p.course === 'dessert' ? 'dali by si dezert' : 'klikni na jídlo a zabal ho' : 'peče se'
+    this.html(node.querySelector('.wishes')!, p.wishes.map((w, i) => `<button data-do="want" data-wish="${w.id}" class="at-${places[i]}" aria-label="${t.bistro.dish[w.dish]}">
+      ${img(bistroDishArt(w.dish))}${mark(places[i], w.id)}${places[i] === 'wanted' && !dishPortions(s.stock, w.dish) ? `<small class="out">${t.bistro.missing}</small>` : `<small>${t.bistro.seconds(DISHES[w.dish].bake)}</small>`}</button>`).join(''))
+    const say = t.bistro.ticket, text = p.eating !== null ? say.eating : places.includes('carried') ? say.carried : s.ready(p) ? say.ready
+      : p.wishes.some(w => s.oven.some(x => x?.wish === w.id && doneness(x) !== 'raw')) ? say.takeOut
+      : places.includes('wanted') ? p.course === 'dessert' ? say.dessert : say.wanted : say.baking
     this.html(node.querySelector('p')!, text)
     const gold = p.gold > 0 && p.eating === null, left = p.eating !== null ? p.eating / PACE.eat : p.patience / p.maxPatience
     node.classList.toggle('gold', gold)
@@ -255,16 +267,16 @@ export class BistroView {
       this.book = null
       if (p) {
         const { steps } = DISHES[p.dish], table = this.shift.partyOf(p.wish)!.table + 1
-        const book = el('book', `<div class="page left"><h2>${DISH[p.dish]}</h2><p class="rule">stůl ${table}, peče se ${DISHES[p.dish].bake} s</p><div class="steps">${
-          steps.map(i => `<div class="step" data-step="${i}">${img(bistroItemArt(i))}<span>${itemName(i)}</span></div>`).join('')}</div></div>
+        const book = el('book', `<div class="page left"><h2>${t.bistro.dish[p.dish]}</h2><p class="rule">${t.bistro.table(table)}, ${t.bistro.bake(DISHES[p.dish].bake)}</p><div class="steps">${
+          steps.map(i => `<div class="step" data-step="${i}">${img(bistroItemArt(i))}<span>${t.bistro.item[i]}</span></div>`).join('')}</div></div>
           <div class="page right">${p.missing.length ? this.missing(p.missing) : '<div class="items"></div><div class="bar time"><i></i></div>'}</div>
-          <button class="round close" data-do="leave" aria-label="Zavřít">✕</button>`)
+          <button class="round close" data-do="leave" aria-label="${t.gramophone.close}">✕</button>`)
         layer.append(book)
         this.book = { id: p.id, items: p.missing.length ? null : new Keyed(book.querySelector('.items')!, i => i.id, i => {
           const node = el('item', img(bistroItemArt(i.item)), 'button')
           node.dataset.do = 'pick'
           node.dataset.item = String(i.id)
-          node.setAttribute('aria-label', itemName(i.item))
+          node.setAttribute('aria-label', t.bistro.item[i.item])
           const wobble = (i.id * 47) % 24 - 12
           place(node, 6 + (i.slot % 5) * 113 + wobble / 2, 14 + Math.floor(i.slot / 5) * 112 - wobble / 2, `rotate(${wobble}deg)`)
           return node
@@ -282,8 +294,8 @@ export class BistroView {
   }
 
   private missing(items: BistroStockId[]): string {
-    return `<div class="missing"><h3>${MISSING.title}</h3><div>${items.map(i => `<span>${img(bistroItemArt(i))}${itemName(i)}</span>`).join('')}</div>
-      <button class="big" data-do="buy">${MISSING.buy} ${money(emergencyCost(items))}</button><p>${MISSING.note}</p></div>`
+    return `<div class="missing"><h3>${t.bistro.missingTitle}</h3><div>${items.map(i => `<span>${img(bistroItemArt(i))}${t.bistro.item[i]}</span>`).join('')}</div>
+      <button class="big" data-do="buy">${t.bistro.buyMissing} ${money(emergencyCost(items))}</button><p>${t.bistro.missingNote}</p></div>`
   }
 
   private toast(text: string, kind = '') {
@@ -299,14 +311,16 @@ export class BistroView {
   }
   private finish() {
     this.ended = true
+    // The tune closes with its own cadence; the plain signal is for when music is off.
+    if (!music.finish()) sound.end()
     const { stats } = this.shift
     const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
     this.q('.overlay').hidden = false
-    this.q('.overlay').innerHTML = `<div class="card receipt"><h1>Zavíráme!</h1>
-      ${row('Vydaná jídla', stats.guests)}${row('Stoly s bonusem', `${stats.gold} z ${stats.parties}`)}
-      ${row('Vyschlá jídla', stats.dry)}${row('Odešli hladoví', stats.lost)}
-      ${row('Tržba', money(stats.earned), 'line total')}${row('z toho za stoly naráz', money(stats.extra), 'sub')}
-      ${stats.emergency ? row(cs.summary.emergency, `−${money(stats.emergency)}`) + row(cs.summary.total, money(stats.earned - stats.emergency), 'total') : ''}
-      <button class="big" data-do="done">${cs.summary.next}</button></div>`
+    this.q('.overlay').innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
+      ${row(t.bistro.summary.served, stats.guests)}${row(t.bistro.summary.gold, t.bistro.summary.of(stats.gold, stats.parties))}
+      ${row(t.bistro.summary.dry, stats.dry)}${row(t.summary.lost, stats.lost)}
+      ${row(t.summary.earned, money(stats.earned), 'line total')}${row(t.bistro.summary.extra, money(stats.extra), 'sub')}
+      ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) + row(t.summary.total, money(stats.earned - stats.emergency), 'total') : ''}
+      <button class="big" data-do="done">${t.summary.next}</button></div>`
   }
 }

@@ -9,7 +9,7 @@ import { seeded } from './seeded'
 
 /** A game well under way in both venues. */
 function both(): Save {
-  const save = { ...newSave(), name: 'Jana', coins: 700, shifts: 21, records: ['tiptoe', 'swing'] } as Save
+  const save = { ...newSave(), name: 'Jana', coins: 700, shifts: 21, records: ['tiptoe', 'swing', 'valse'] } as Save
   save.cooks = ['fries', null]
   save.bistro = { ...grownBistro(), coins: 123, shifts: 4, gramophone: 'mix', playing: 'swing' }
   return save
@@ -23,8 +23,8 @@ describe('a saved game with two venues', () => {
     expect(reload(both())).toEqual(both())
   })
   it('reads every older version as a burger bar just as the player left it', () => {
-    const { bistro: _, ...published } = { ...both(), bistro: null }
-    expect(reload(published)).toEqual({ ...both(), bistro: null })
+    const { bistro: _, ...published } = { ...both(), records: ['tiptoe', 'swing'] }
+    expect(reload(published)).toEqual({ ...published, bistro: null })
     const { cooks: _c, records: _r, gramophone: _g, playing: _p, ...older } = published
     expect(reload({ ...older, version: 1 })).toMatchObject({ name: 'Jana', coins: 700, shifts: 21, cooks: [], records: ['tiptoe'], bistro: null })
     expect(reload({ ...older, version: 2, coins: 9800 })).toMatchObject({ version: 3, coins: 700, shifts: 21 })
@@ -33,7 +33,7 @@ describe('a saved game with two venues', () => {
     for (const waiter of ['working', 'off', null]) expect(reload({ ...both(), waiter })).toEqual(both())
   })
   it('repairs a damaged or forged bistro and leaves the burger bar alone', () => {
-    for (const bistro of [null, 'x', 7, true, []]) expect(reload({ ...both(), bistro })).toEqual({ ...both(), bistro: null })
+    for (const bistro of [null, 'x', 7, true, []]) expect(reload({ ...both(), bistro })).toEqual({ ...both(), records: ['tiptoe', 'swing'], bistro: null })
     const forged = {
       coins: -5, shifts: 'x', stock: { salmon: 2.7, patty: 9, pear: null, dill: -1 }, recipes: ['burger', 'pear', 'pear', { x: 1 }],
       upgrades: { oven: 99, table: -1, tray: '1', helipad: 3 }, gramophone: 'bossa', playing: 'bossa', cooks: ['burger'],
@@ -41,14 +41,14 @@ describe('a saved game with two venues', () => {
     const save = reload({ ...both(), bistro: forged })!, empty = Object.fromEntries(Object.keys(newBistro().stock).map(i => [i, 0]))
     expect(save.bistro).toEqual({
       coins: 0, shifts: 0, stock: { ...empty, salmon: 2 }, recipes: ['salmon', 'vegetables', 'pear'],
-      upgrades: { oven: BISTRO_UPGRADES.oven.length, table: 0, tray: 0, pass: 0 }, gramophone: 'tiptoe', playing: 'tiptoe',
+      upgrades: { oven: BISTRO_UPGRADES.oven.length, table: 0, tray: 0, pass: 0 }, gramophone: 'valse', playing: 'valse',
     })
     expect(burgers(save)).toEqual(burgers(both()))
     expect(reload({ ...both(), bistro: { stock: 5, recipes: 'x', upgrades: null } })!.bistro).toMatchObject({ coins: 0, recipes: ['salmon', 'vegetables'] })
   })
   it('opens the bistro from scratch, and only once', () => {
-    const save: Save = { ...both(), bistro: null }
-    expect(openBistro(save)).toMatchObject(newBistro())
+    const save: Save = { ...both(), records: ['tiptoe', 'swing'], bistro: null }
+    expect(openBistro(save)).toMatchObject({ ...newBistro(), gramophone: 'valse', playing: 'valse' })
     openBistro(save).coins = 77
     expect(openBistro(save).coins).toBe(77)
     expect(burgers(save)).toEqual(burgers(both()))
@@ -110,7 +110,7 @@ describe('the purse of the bistro', () => {
   it('pays for a record played in both venues, each remembering its own choice', () => {
     const save = both(), bistro = save.bistro!
     expect(buyRecord(save, 'bossa', bistro)).toBe(false)
-    bistro.coins = RECORDS.bossa.price
+    bistro.coins = RECORDS.bossa.price!
     expect(buyRecord(save, 'bossa', bistro)).toBe(true)
     expect([save.coins, bistro.coins]).toEqual([700, 0])
     expect(chooseRecord(save, 'bossa')).toBe(true)
@@ -120,10 +120,22 @@ describe('the purse of the bistro', () => {
   })
 })
 
+it('the records of the bistro are not for sale without it, its own never is, and a bistro opened before it had one plays it', () => {
+  const save = { ...newSave(), coins: 9999 }
+  expect([buyRecord(save, 'valse'), chooseRecord(save, 'valse')]).toEqual([false, false])
+  expect(reload({ ...save, records: ['tiptoe', 'valse'], gramophone: 'valse' })).toMatchObject({ records: ['tiptoe'], gramophone: 'tiptoe' })
+  const open: Save = { ...both(), coins: 9999 }
+  expect([buyRecord(save, 'tango'), buyRecord(open, 'tango'), open.records.includes('tango')]).toEqual([false, true, true])
+  expect(reload(open)).toEqual(open)
+  expect(reload({ ...open, bistro: null })!.records).toEqual(['tiptoe', 'swing'])
+  const silent = { ...both(), records: ['tiptoe'], bistro: { ...both().bistro, gramophone: 'tiptoe', playing: 'tiptoe' } }
+  expect(reload(silent)).toMatchObject({ records: ['tiptoe', 'valse'], bistro: { gramophone: 'valse', playing: 'valse' } })
+})
+
 it('a shared restaurant has no bistro, whatever its file or the other browser says', () => {
   const shared = found({ name: 'A', look: newSave().look })
   expect(shared.save.bistro).toBeNull()
-  const forged = { ...shared, save: { ...shared.save, bistro: grownBistro(), venue: 'bistro' } }
+  const forged = { ...shared, save: { ...shared.save, records: ['tiptoe', 'valse', 'tango'], gramophone: 'valse', bistro: grownBistro(), venue: 'bistro' } }
   expect(parseShared(JSON.stringify(forged))).toEqual(shared)
   expect(readCopy(forged)!.save.bistro).toBeNull()
 })
