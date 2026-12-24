@@ -12,7 +12,7 @@ import { SLOTS, solo, type Slot } from '../slots'
 import { el, escapeHtml, img } from '../ui/dom'
 import { money } from '../ui/money'
 import { unlock } from '../ui/sound'
-import { grownSushi, newSushi, type SushiSave } from './save'
+import { buyRolls, grownSushi, newSushi, rescueSushi, type SushiSave } from './save'
 import { SushiView } from './view'
 
 const stage = document.getElementById('stage')!, frame = document.getElementById('app')!
@@ -32,6 +32,11 @@ function play(from: HTMLElement, sushi: SushiSave, look: Look, done: () => void)
   view = new SushiView(sushi, look, done)
   screen.append(view.root)
 }
+/** There is no shop yet, so everything is topped up as far as the coins go. */
+function restock(s: SushiSave) {
+  rescueSushi(s)
+  for (let n = 0; n < 10; n++) for (const k of s.kinds) if (s.stock[k] < 10) buyRolls(s, k, 1)
+}
 /** The button for one saved game. Only a player with a bistro can have a sushi bar. */
 function saved(slot: Slot): string {
   const save = solo.load(slot)
@@ -43,14 +48,8 @@ function intro() {
   view?.destroy()
   view = null
   music.stop()
-  const node = el('screen sushi-intro', `<div class="card"><h1>Kolem dokola</h1><ol>
-    <li>Hosté si berou z pásu, na co mají zrovna chuť. Malý obrázek ukazuje, co budou chtít potom.</li>
-    <li>Vpravo vyber rolku. Další si můžeš naplánovat, už když krájíš.</li>
-    <li>Řízni třikrát, vždy když je nůž nad červenou čárkou: klepni na prkénko, na tlačítko, nebo zmáčkni mezerník.</li>
-    <li>Z rolky jsou čtyři talířky. Křivé se prodají levněji.</li>
-    <li>Talířek s hodinami jede poslední kolečko: všechny hosty ještě jednou objede a před prkénkem zmizí.</li>
-    <li>Kdo dostane všechno, přidá bonus, větší za vyšší komínek.</li></ol>
-    <p>Uložená hra (podnik se otevře zadarmo, výdělek zůstane v jeho kase):</p><div class="saved">${SLOTS.map(saved).join('')}</div>
+  const node = el('screen sushi-intro', `<div class="card"><h1>${t.sushi.howTitle}</h1><ol>${t.sushi.how.map(h => `<li>${h}</li>`).join('')}</ol>
+    <p>Uložená hra (podnik se otevře zadarmo, výdělek zůstane v jeho kase, zásoby se před směnou samy dokoupí):</p><div class="saved">${SLOTS.map(saved).join('')}</div>
     <p>Nanečisto (nic se neuloží):</p><div><button data-setup="start">Začátky</button><button data-setup="grown">Rozjetý podnik</button></div></div>`)
   node.addEventListener('click', e => {
     const { setup, slot } = (e.target as HTMLElement).closest<HTMLElement>('[data-setup], [data-slot]')?.dataset ?? {}
@@ -61,6 +60,7 @@ function intro() {
     if (!slot) return
     const s = Number(slot) as Slot, save = solo.load(s), sushi = save && openSushi(save)
     if (!sushi) return
+    restock(sushi)
     music.play(nextRecord(save, Math.random, sushi), 'shift')
     // Saved only after the shift, like in the other venues.
     play(node, sushi, save.look, () => { solo.store(s, save); intro() })

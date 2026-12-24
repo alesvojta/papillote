@@ -3,6 +3,7 @@ import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, PowerupId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
+import type { Kind } from '../sushi/content'
 
 const item: Record<ItemId, string> = {
   bunBottom: 'bottom bun', bunTop: 'top bun', patty: 'patty', lettuce: 'lettuce', cheese: 'cheese',
@@ -150,6 +151,26 @@ export const en = {
       dessert: 'they’d like a dessert', wanted: 'click a dish to wrap it', baking: 'baking',
     },
     summary: { served: 'Dishes served', gold: 'Tables with a bonus', of: (n: number, all: number) => `${n} of ${all}`, dry: 'Dried-out dishes', extra: 'whole-table bonuses in that' },
+  },
+  sushi: {
+    howTitle: 'Welcome to Round & Round',
+    how: [
+      '<b>Guests take from the belt</b> whatever they crave right now. The small picture shows what they will want next.',
+      '<b>Choose a roll on the right.</b> You can plan the next one while you are still cutting.',
+      '<b>Cut three times</b>, when the knife is above a red line: tap the board or the button, or press the space bar.',
+      'A roll makes four plates. <b>Crooked ones sell for less.</b>',
+      '<b>A plate with a clock</b> is on its last lap. You pay a fine for wasted plates.',
+      'Guests who get everything add a bonus, <b>bigger for a taller stack</b>.',
+      '<b>Out of ingredients?</b> Tap the red card to buy them at triple price.',
+    ],
+    kind: { cucumber: 'Cucumber', salmon: 'Salmon', avocado: 'Avocado', shrimp: 'Shrimp', tuna: 'Tuna' } satisfies Record<Kind, string>,
+    choose: 'What will you cut?', cut: 'cut', pick: 'choose a roll', cutsLeft: (n: number) => `${n} ${n === 1 ? 'cut' : 'cuts'} left`,
+    stockFor: (n: number) => `stock for ${n} ${n === 1 ? 'roll' : 'rolls'}`, buyFor: (sum: string) => `buy for ${sum}`, noMoney: refused.noMoney,
+    onBoard: 'on the board', planned: 'next', later: 'next', yum: 'yum', precise: 'precise!', crooked: 'crooked', full: 'The belt is full, plates are waiting',
+    summary: {
+      plates: 'Plates eaten', whole: 'Happy guests', lost: 'Left early', crooked: 'Crooked plates', spoiled: 'Wasted plates',
+      bonus: 'stack bonuses in that', waste: 'Fine for wasted plates',
+    },
   },
   duo: {
     cooks: (name: string) => `${name} cooks`, youCook: 'you cook',

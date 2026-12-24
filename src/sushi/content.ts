@@ -15,7 +15,9 @@ export const FIRST_KINDS: Kind[] = ['cucumber', 'salmon']
 
 /** Every roll needs rice, seaweed and its own filling. The sushi bar has its own stock. */
 export type SushiStockId = 'rice' | 'nori' | Kind
-export const SUSHI_STOCK_IDS: SushiStockId[] = ['rice', 'nori', ...KINDS]
+/** Coins for as much as one roll takes. Not balanced yet. */
+export const SUSHI_STOCK_PRICE: Record<SushiStockId, number> = { rice: 3, nori: 3, cucumber: 4, salmon: 8, avocado: 10, shrimp: 14, tuna: 18 }
+export const SUSHI_STOCK_IDS = Object.keys(SUSHI_STOCK_PRICE) as SushiStockId[]
 export const rollNeeds = (k: Kind): SushiStockId[] => ['rice', 'nori', k]
 
 /** Prices of the levels, not balanced yet. `UPGRADE_STEP` says what each level brings. */
@@ -64,6 +66,8 @@ export const PACE = {
   perPlate: 10,
   /** Bonus for each plate on the stack of a guest who got everything. */
   stackBonus: 0.06,
+  /** How many times more an ingredient costs in the middle of a shift. */
+  emergencyMarkup: 3,
 }
 
 /** The belt on the stage: the middle line of a rounded rectangle, followed clockwise from the top left. */

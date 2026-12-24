@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { beltPoint, PACE, ROLLS, type Kind } from '../src/sushi/content'
-import { grownSushi, newSushi } from '../src/sushi/save'
+import { beltPoint, PACE, ROLLS, SUSHI_STOCK_IDS, SUSHI_STOCK_PRICE, type Kind } from '../src/sushi/content'
+import { buyRolls, grownSushi, newSushi, rescueSushi, rollCost, rollsLeft } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
 import { play, PLAYERS, STEP } from './sushiPlayer'
@@ -8,8 +8,14 @@ import { play, PLAYERS, STEP } from './sushiPlayer'
 /** Set to true to see the numbers. */
 const SHOW = false
 type SetupId = 'start' | 'grown'
+/** Enough of everything, so that nothing has to be bought. */
+const ample = (setup: SetupId) => {
+  const save = setup === 'grown' ? grownSushi() : newSushi()
+  for (const i of SUSHI_STOCK_IDS) save.stock[i] = 200
+  return save
+}
 /** The only place where the tests set up a shift. */
-const open = (setup: SetupId, seed: number) => new SushiShift(setup === 'grown' ? grownSushi() : newSushi(), seeded(seed))
+const open = (setup: SetupId, seed: number) => new SushiShift(ample(setup), seeded(seed))
 const run = (s: SushiShift, seconds: number) => { for (let t = 0; t < seconds; t += STEP) s.tick(STEP) }
 /** Cuts the whole roll, precisely or far from every mark. */
 function slice(s: SushiShift, kind: Kind, well = true) {
@@ -98,6 +104,74 @@ it('an impatient guest pays only for what they ate', () => {
   run(s, 70)
   expect(s.coins).toBe(ROLLS.salmon.price)
   expect(s.stats.lost).toBe(1)
+})
+
+describe('ingredients', () => {
+  /** Nobody comes, so only the player's own steps count. */
+  const quiet = (save = newSushi()) => {
+    const s = new SushiShift(save, seeded(1))
+    ;(s as unknown as { nextIn: number }).nextIn = 1e9
+    return s
+  }
+  it('are used when a roll gets on the board, not when it is planned', () => {
+    const save = newSushi(), s = quiet(save)
+    s.choose('salmon')
+    expect(s.stock).toMatchObject({ rice: 19, nori: 19, salmon: 9, cucumber: 10 })
+    s.choose('cucumber')
+    s.choose('cucumber')
+    expect(s.stock.cucumber).toBe(10)
+    expect(save).toEqual(newSushi())
+  })
+  it('that ran out are bought for more with one click, only those missing', () => {
+    const s = quiet({ ...newSushi(), stock: { ...newSushi().stock, cucumber: 0 } })
+    s.choose('cucumber')
+    expect(s.roll!.kind).toBe('cucumber')
+    expect(s.stats.emergency).toBe(SUSHI_STOCK_PRICE.cucumber * PACE.emergencyMarkup)
+    expect(s.purse).toBe(30 - s.stats.emergency)
+    expect(s.stock).toMatchObject({ rice: 19, cucumber: 0 })
+  })
+  it('bought for a plan that is cancelled stay in stock', () => {
+    const s = quiet({ ...newSushi(), stock: { ...newSushi().stock, cucumber: 0 } })
+    s.choose('salmon')
+    s.choose('cucumber')
+    s.choose('cucumber')
+    expect([s.next, rollsLeft(s.stock, 'cucumber')]).toEqual([null, 1])
+  })
+  it('cannot be bought without coins, and another kind can still be cut', () => {
+    const s = quiet({ ...newSushi(), coins: 5, stock: { ...newSushi().stock, cucumber: 0 } })
+    s.choose('cucumber')
+    expect([s.roll, s.purse]).toEqual([null, 5])
+    expect(s.drain()).toEqual([{ type: 'noMoney' }])
+    s.choose('salmon')
+    expect(s.roll!.kind).toBe('salmon')
+  })
+  it('of wasted plates are fined at the end, rounded only as a whole, and an uncut roll goes back', () => {
+    const save = { ...newSushi(), coins: 100 }, s = quiet(save)
+    slice(s, 'cucumber')
+    slice(s, 'salmon')
+    s.belt[s.belt.findIndex(p => p?.kind === 'salmon')] = null
+    s.choose('salmon')
+    s.timeLeft = 0
+    s.tick(STEP)
+    const fine = Math.round(rollCost('cucumber') + rollCost('salmon') * 3 / 4)
+    expect(s.stats).toMatchObject({ spoiled: 7, waste: fine })
+    expect(save).toMatchObject({ coins: 100 - fine, shifts: 1, stock: { rice: 18, nori: 18, cucumber: 9, salmon: 9 } })
+  })
+  it('never put the purse in debt', () => {
+    const save = { ...newSushi(), coins: 3 }, s = quiet(save)
+    slice(s, 'cucumber')
+    s.timeLeft = 0
+    s.tick(STEP)
+    expect([s.stats.waste, save.coins]).toEqual([3, 0])
+  })
+  it('can always be bought again, because a neighbour helps out', () => {
+    const save = { ...newSushi(), coins: 7, stock: { ...newSushi().stock, rice: 0 } }
+    const gift = rescueSushi(save)
+    expect(gift).toBeGreaterThan(0)
+    expect(save.coins).toBe(7 + gift)
+    expect([buyRolls(save, 'cucumber', 4), buyRolls(save, 'tuna', 1), rollsLeft(save.stock, 'cucumber')]).toEqual([true, false, 4])
+    expect([rescueSushi(save), rescueSushi(newSushi())]).toEqual([0, 0])
+  })
 })
 
 const average = (setup: SetupId, who: keyof typeof PLAYERS) => {

@@ -1,6 +1,4 @@
-/**
- * The sushi bar on screen. For now there is no shop, and the texts are in Czech only.
- */
+/** The sushi bar on screen. */
 import type { Look } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -11,17 +9,9 @@ import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { barArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
 import { beltPoint, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
-import type { SushiSave } from './save'
+import { emergencyCost, missingFor, rollsLeft, type SushiSave } from './save'
 import { SushiShift, type Guest, type Plate, type SushiEvent } from './shift'
 
-const TEXT = {
-  kind: { cucumber: 'Okurka', salmon: 'Losos', avocado: 'Avokádo', shrimp: 'Kreveta', tuna: 'Tuňák' } satisfies Record<Kind, string>,
-  choose: 'Co nakrájíš teď?', cut: 'říznout', pick: 'vyber rolku', perPlate: 'talířek', onBoard: 'na prkénku', planned: 'potom',
-  later: 'potom', yum: 'mňam', precise: 'přesně!', crooked: 'křivě', full: 'Pás je plný, talířky čekají',
-  left: (n: number) => n === 1 ? 'zbývá 1 řez' : `zbývají ${n} řezy`,
-  plates: 'Snědené talířky', whole: 'Spokojení hosté', lost: 'Odešli dřív', crookedPlates: 'Křivě nakrájené', spoiled: 'Propadlé talířky',
-  bonus: 'z toho za komínky', again: 'Zpátky',
-}
 const CHANNELS: Channel[] = ['music', 'effects']
 const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
 /** Where the bubble, the stack and the plate being eaten are, from the middle of the guest. */
@@ -50,13 +40,13 @@ export class SushiView {
     this.root.innerHTML = `${img(barArt(), 'backdrop')}
       <div class="belt">${s.belt.map(() => '<u class="spot-mark"></u>').join('')}</div>
       <div class="chef"><div>${img(playerArt(look))}</div></div>
-      <button class="board" data-do="cut" aria-label="${TEXT.cut}"><span class="roll-art"></span><span class="marks"></span></button>
+      <button class="board" data-do="cut" aria-label="${t.sushi.cut}"><span class="roll-art"></span><span class="marks"></span></button>
       <div class="knife">${img(knifeArt())}</div>
       <div class="waiting"></div>
-      <button class="cut" data-do="cut">${TEXT.cut}</button><div class="cuts-left"></div>
+      <button class="cut" data-do="cut">${t.sushi.cut}</button><div class="cuts-left"></div>
       <div class="plates"></div><div class="guests"></div>
-      <h2 class="choose">${TEXT.choose}</h2>
-      ${setup.kinds.map((k, i) => `<button class="kind" data-do="choose" data-kind="${k}" style="top:${122 + i * 102}px">${img(plateArt(k))}<b>${TEXT.kind[k]}</b><span>${TEXT.perPlate} ${money(ROLLS[k].price)}</span><kbd>${i + 1}</kbd><em></em></button>`).join('')}
+      <h2 class="choose">${t.sushi.choose}</h2>
+      ${setup.kinds.map((k, i) => `<button class="kind" data-do="choose" data-kind="${k}" style="top:${122 + i * 102}px">${img(plateArt(k))}<b>${t.sushi.kind[k]}</b><i>${money(ROLLS[k].price)}</i><span></span><kbd>${i + 1}</kbd><em></em></button>`).join('')}
       <div class="clock"></div>
       ${CHANNELS.map(c => `<button class="round small mute" data-do="mute" data-channel="${c}">${audioIcon(c)}</button>`).join('')}
       <button class="round small pause" data-do="pause" aria-label="${t.shift.paused}">Ⅱ</button>
@@ -162,7 +152,9 @@ export class SushiView {
       case 'rolled': sound.page(); break
       case 'landed': sound.served(); break
       case 'spoiled': sound.mistake(); break
-      case 'full': sound.refused(); this.toast(TEXT.full, 'bad'); break
+      case 'full': sound.refused(); this.toast(t.sushi.full, 'bad'); break
+      case 'bought': sound.buy(); break
+      case 'noMoney': sound.refused(); this.toast(t.sushi.noMoney, 'bad'); break
       case 'end': this.finish(); break
     }
   }
@@ -170,7 +162,7 @@ export class SushiView {
     if (precise) sound.pick(4); else sound.mistake()
     this.q('.knife img').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(20px)' }, { transform: 'translateY(0)' }], { duration: 150 })
     this.q('.chef > div').animate([{ transform: 'none' }, { transform: 'translateY(4px)' }, { transform: 'none' }], { duration: 150 })
-    const node = el(`verdict ${precise ? '' : 'bad'}`, precise ? TEXT.precise : TEXT.crooked)
+    const node = el(`verdict ${precise ? '' : 'bad'}`, precise ? t.sushi.precise : t.sushi.crooked)
     node.style.left = `${ROLL.x + (this.shift.roll?.knife ?? 0.75) * ROLL.w}px`
     this.root.append(node)
     setTimeout(() => node.remove(), 700)
@@ -190,10 +182,14 @@ export class SushiView {
     this.drawRoll()
     this.html(this.q('.waiting'), s.waiting.map(p => img(plateArt(p.kind, p.crooked))).join(''))
     this.root.querySelectorAll<HTMLElement>('.kind').forEach(node => {
-      const k = node.dataset.kind, on = s.roll?.kind === k, next = s.next === k
+      const k = node.dataset.kind as Kind, on = s.roll?.kind === k, next = s.next === k
       node.classList.toggle('on', on)
       node.classList.toggle('next', next)
-      this.html(node.querySelector('em')!, next ? TEXT.planned : on ? TEXT.onBoard : '')
+      const left = rollsLeft(s.stock, k), price = emergencyCost(missingFor(s.stock, k))
+      node.classList.toggle('out', !left && !next)
+      node.classList.toggle('few', left > 0 && left < 3)
+      this.html(node.querySelector('span')!, left ? t.sushi.stockFor(left) : t.sushi.buyFor(money(price)))
+      this.html(node.querySelector('em')!, next ? t.sushi.planned : on ? t.sushi.onBoard : '')
     })
     const sec = Math.ceil(s.timeLeft)
     if (sec !== this.lastSecond) {
@@ -215,14 +211,14 @@ export class SushiView {
       this.html(this.q('.roll-art'), roll ? img(rollArt(roll.kind, roll.marks.flatMap(m => m.cut ?? []))) : '')
       const wide = this.setup.tolerance * 2 * ROLL.w
       this.html(this.q('.marks'), roll ? roll.marks.filter(m => m.cut === null).map(m => `<i style="left:${m.at * ROLL.w}px;width:${wide}px"></i>`).join('') : '')
-      this.html(this.q('.cuts-left'), roll ? TEXT.left(PACE.cuts - made) : this.shift.waiting.length ? '' : TEXT.pick)
+      this.html(this.q('.cuts-left'), roll ? t.sushi.cutsLeft(PACE.cuts - made) : this.shift.waiting.length ? '' : t.sushi.pick)
     }
     if (roll) place(knife, ROLL.x + roll.knife * ROLL.w, 0)
   }
   private drawGuest(node: HTMLElement, g: Guest) {
     const s = this.shift, now = s.craving(g), later = s.later(g)
-    this.html(node.querySelector('.now')!, now ? img(plateArt(now)) : `<span>${TEXT.yum}</span>`)
-    this.html(node.querySelector('.later')!, later ? `<small>${TEXT.later}</small>${img(plateArt(later))}` : '')
+    this.html(node.querySelector('.now')!, now ? img(plateArt(now)) : `<span>${t.sushi.yum}</span>`)
+    this.html(node.querySelector('.later')!, later ? `<small>${t.sushi.later}</small>${img(plateArt(later))}` : '')
     this.html(node.querySelector('.stack')!, g.stack.map((p, i) => `<div style="top:${-i * 9}px">${img(emptyPlateArt(p.kind))}</div>`).join(''))
     this.html(node.querySelector('.eaten')!, g.plate ? img(plateArt(g.plate.kind, g.plate.crooked)) : '')
     const left = g.plate ? 1 : Math.max(0, g.patience / PACE.patience), bar = node.querySelector<HTMLElement>('.bar i')!
@@ -251,9 +247,11 @@ export class SushiView {
     const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
     this.q('.overlay').hidden = false
     this.q('.overlay').innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
-      ${row(TEXT.plates, stats.plates)}${row(TEXT.whole, stats.whole)}${row(TEXT.lost, stats.lost)}
-      ${row(TEXT.crookedPlates, stats.crooked)}${row(TEXT.spoiled, stats.spoiled)}
-      ${row(t.summary.earned, money(stats.earned), 'line total')}${row(TEXT.bonus, money(stats.bonus), 'sub')}
-      <button class="big" data-do="done">${TEXT.again}</button></div>`
+      ${row(t.sushi.summary.plates, stats.plates)}${row(t.sushi.summary.whole, stats.whole)}${row(t.sushi.summary.lost, stats.lost)}
+      ${row(t.sushi.summary.crooked, stats.crooked)}${row(t.sushi.summary.spoiled, stats.spoiled)}
+      ${row(t.summary.earned, money(stats.earned), 'line total')}${row(t.sushi.summary.bonus, money(stats.bonus), 'sub')}
+      ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}${stats.waste ? row(t.sushi.summary.waste, `−${money(stats.waste)}`) : ''}
+      ${stats.emergency || stats.waste ? row(t.summary.total, money(stats.earned - stats.emergency - stats.waste), 'total') : ''}
+      <button class="big" data-do="done">${t.summary.next}</button></div>`
   }
 }

@@ -152,6 +152,26 @@ export const cs: Dictionary = {
     },
     summary: { served: 'Vydaná jídla', gold: 'Stoly s bonusem', of: (n: number, all: number) => `${n} z ${all}`, dry: 'Vyschlá jídla', extra: 'z toho za stoly naráz' },
   },
+  sushi: {
+    howTitle: 'Vítej v Kolem dokola',
+    how: [
+      '<b>Hosté si berou z pásu</b>, na co mají zrovna chuť. Malý obrázek ukazuje, co budou chtít potom.',
+      '<b>Vpravo vyber rolku.</b> Další si můžeš naplánovat, už když krájíš.',
+      '<b>Třikrát řízni</b>, když je nůž nad červenou čárkou: klepni na prkénko nebo na tlačítko, případně zmáčkni mezerník.',
+      'Z rolky jsou čtyři talířky. <b>Křivé se prodají levněji.</b>',
+      '<b>Talířek s hodinami</b> jede poslední kolečko. Za propadlé talířky platíš postih.',
+      'Kdo dostane všechno, přidá bonus, <b>větší za vyšší komínek</b>.',
+      '<b>Došly suroviny?</b> Klepni na červenou kartu a dokoupíš je za trojnásobek.',
+    ],
+    kind: { cucumber: 'Okurka', salmon: 'Losos', avocado: 'Avokádo', shrimp: 'Kreveta', tuna: 'Tuňák' },
+    choose: 'Co nakrájíš teď?', cut: 'říznout', pick: 'vyber rolku', cutsLeft: (n: number) => n === 1 ? 'zbývá 1 řez' : `zbývají ${n} řezy`,
+    stockFor: (n: number) => `zásoby na ${n} ${n === 1 ? 'rolku' : n < 5 ? 'rolky' : 'rolek'}`, buyFor: (sum: string) => `dokoupit za ${sum}`, noMoney: refused.noMoney,
+    onBoard: 'na prkénku', planned: 'potom', later: 'potom', yum: 'mňam', precise: 'přesně!', crooked: 'křivě', full: 'Pás je plný, talířky čekají',
+    summary: {
+      plates: 'Snědené talířky', whole: 'Spokojení hosté', lost: 'Odešli dřív', crooked: 'Křivě nakrájené', spoiled: 'Propadlé talířky',
+      bonus: 'z toho za komínky', waste: 'Postih za propadlé talířky',
+    },
+  },
   duo: {
     cooks: (name: string) => `vaří ${name}`, youCook: 'vaříš',
     doing: {

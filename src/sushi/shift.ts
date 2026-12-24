@@ -1,6 +1,7 @@
 /** One shift in the sushi bar, without any drawing. The view sends commands, calls `tick` and drains events. */
-import { setupOf, type SushiSave } from './save'
-import { DROP, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
+import { wasteFine } from '../game/save'
+import { emergencyCost, missingFor, rollCost, setupOf, type SushiSave } from './save'
+import { DROP, PACE, rollNeeds, ROLLS, SEATS, type Kind, type Setup } from './content'
 
 export interface Plate { id: number; kind: Kind; crooked: boolean; /** Laps travelled. */ age: number; /** On its last lap, which always leads past every guest. */ last: boolean }
 export interface Guest {
@@ -24,14 +25,15 @@ export type SushiEvent =
   | { type: 'arrived' | 'lost' | 'took'; guest: Guest }
   | { type: 'paid'; guest: Guest; sum: number; bonus: number }
   | { type: 'cut'; precise: boolean }
-  | { type: 'rolled' | 'landed' | 'spoiled' | 'full' | 'end' }
+  | { type: 'rolled' | 'landed' | 'spoiled' | 'full' | 'bought' | 'noMoney' | 'end' }
 
 export class SushiShift {
   timeLeft = PACE.shiftLength
   over = false
-  /** Earned so far. The save gets it only when the shift ends, so an unfinished one changes nothing. */
+  /** Earned so far, before anything spent. The save gets it only when the shift ends, so an unfinished one changes nothing. */
   coins = 0
   readonly setup: Setup
+  readonly stock: SushiSave['stock']
   guests: Guest[] = []
   roll: Roll | null = null
   /** The roll to cut next, chosen ahead. */
@@ -41,15 +43,19 @@ export class SushiShift {
   belt: (Plate | null)[]
   /** Laps the belt has made. */
   turn = 0
-  readonly stats = { plates: 0, guests: 0, whole: 0, lost: 0, crooked: 0, spoiled: 0, earned: 0, bonus: 0 }
+  /** `waste` is the fine for spoiled plates, paid at the end. */
+  readonly stats = { plates: 0, guests: 0, whole: 0, lost: 0, crooked: 0, spoiled: 0, earned: 0, bonus: 0, emergency: 0, waste: 0 }
 
   private readonly before: number
   private ids = 0
   private nextIn = 0.5
+  /** What the ingredients of spoiled plates cost, four times over, since a roll makes four. */
+  private wasted = 0
   private events: SushiEvent[] = []
 
   constructor(private save: SushiSave, private rng: () => number = Math.random) {
     this.setup = setupOf(save)
+    this.stock = { ...save.stock }
     this.before = save.coins
     this.belt = Array(this.setup.places).fill(null)
   }
@@ -59,7 +65,7 @@ export class SushiShift {
     return out
   }
   /** Everything there is to spend right now. */
-  get purse() { return this.before + this.coins }
+  get purse() { return this.before + this.coins - this.stats.emergency - this.stats.waste }
   /** Where a place on the belt is now, as a share of the way around. */
   at(place: number) { return (place / this.belt.length + this.turn) % 1 }
   craving(g: Guest): Kind | null { return g.plate ? null : g.wants[g.stack.length] ?? null }
@@ -68,11 +74,25 @@ export class SushiShift {
 
   // ---- Commands
 
-  /** Puts a roll on the board, or plans it as the next one; a second click cancels the plan. */
+  /**
+   * Puts a roll on the board, or plans it as the next one; a second click cancels the plan.
+   * Missing ingredients are bought on the spot, for more than between shifts.
+   */
   choose(kind: Kind) {
     if (this.over || !this.setup.kinds.includes(kind)) return
-    this.next = this.next === kind ? null : kind
+    if (this.next === kind) { this.next = null; return }
+    if (!this.buyMissing(kind)) return
+    this.next = kind
     this.startRoll()
+  }
+  private buyMissing(kind: Kind): boolean {
+    const missing = missingFor(this.stock, kind), price = emergencyCost(missing)
+    if (!missing.length) return true
+    if (this.purse < price) { this.events.push({ type: 'noMoney' }); return false }
+    this.stats.emergency += price
+    for (const i of missing) this.stock[i]++
+    this.events.push({ type: 'bought' })
+    return true
   }
   /** Cuts where the knife is. It counts for the nearest mark left. */
   cut() {
@@ -122,7 +142,7 @@ export class SushiShift {
       if ((this.at(i) - DROP + 1) % 1 >= step) return
       if (!p.last) { p.last = p.age >= this.setup.laps - 1.5; return }
       this.belt[i] = null
-      this.stats.spoiled++
+      this.spoil(p)
       this.events.push({ type: 'spoiled' })
     })
   }
@@ -187,8 +207,14 @@ export class SushiShift {
     this.events.push({ type: 'paid', guest: g, sum: sum + bonus, bonus })
   }
 
+  private spoil(p: Plate) {
+    this.stats.spoiled++
+    this.wasted += rollCost(p.kind)
+  }
   private startRoll() {
     if (this.roll || this.waiting.length || !this.next || this.over) return
+    // Only now, because a plan can still be cancelled. Only one roll is planned at a time, so nothing can run out meanwhile.
+    for (const i of rollNeeds(this.next)) this.stock[i]--
     const marks = Array.from({ length: PACE.cuts }, (_, i) => ({ at: (i + 1) / (PACE.cuts + 1) + (this.rng() * 2 - 1) * PACE.stray, cut: null, precise: false }))
     this.roll = { id: ++this.ids, kind: this.next, marks, knife: 0, way: 1, pause: PACE.cutPause }
     this.next = null
@@ -211,11 +237,15 @@ export class SushiShift {
       if (g.stack.length < g.wants.length) this.stats.lost++
       this.leave(g)
     }
-    this.stats.spoiled += this.belt.filter(Boolean).length + this.waiting.length
+    for (const p of [...this.belt, ...this.waiting]) if (p) this.spoil(p)
     this.belt.fill(null)
     this.waiting = []
+    // An unfinished roll goes back to the stock.
+    if (this.roll) for (const i of rollNeeds(this.roll.kind)) this.stock[i]++
     this.roll = null
     this.next = null
+    this.stats.waste = wasteFine(this.purse, [Math.round(this.wasted / (PACE.cuts + 1))])
+    this.save.stock = this.stock
     this.save.coins = this.purse
     this.save.shifts++
     this.events.push({ type: 'end' })
