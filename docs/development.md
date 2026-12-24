@@ -22,6 +22,7 @@ The version is in `package.json` and the settings show it. A new venue raises th
 - `test/sushi.test.ts`: the rules of the sushi bar, and simulated players compared with a real shift. `test/sushiPrices.test.ts` checks that every roll and upgrade earns back its price.
 - `test/journey.test.ts`: simulated people play the whole way from the burger bar to the grown sushi bar, to guard the pace of all three venues together.
 - `test/balance.test.ts`: a simulated player plays 30 shifts and guards the pace of progress, when the bistro becomes affordable, and that hiring cooks pays off.
+- `test/profit.test.ts`: compares what a shift brings in the three grown venues. Each next one should earn about as much as the one before, or slightly more.
 
 ## Stars of a dish
 
@@ -51,7 +52,7 @@ In the burger bar every dish can be cooked at one of four levels, shown as stars
 
 Packing a dish follows the same four levels, with these differences (`BISTRO_TIER` and `PACE` in `src/bistro/content.ts`):
 
-- **Pay** is 1×, 1.15×, 1.3× and 1.5×. There is no extra pay for a perfect dish.
+- **Pay** is 1×, 1.2×, 1.35× and 1.6×. There is no extra pay for a perfect dish.
 - **Extra ingredients** are 5, 5, 6 and 7.
 
 ### In the sushi bar
@@ -62,10 +63,10 @@ There is no recipe to remember, so the stars change the cutting (`ROLL_TIER` in 
 |---|---|---|---|---|
 | Marks | almost even | anywhere | almost even | anywhere |
 | Knife | 1× | 1× | 1.3× faster | 1.5× faster |
-| Pay for a precise plate | 1× | 1.1× | 1.15× | 1.25× |
+| Pay for a precise plate | 1× | 1.15× | 1.3× | 1.55× |
 
 - **A crooked plate** always pays 60% of the 1★ price, so a level too hard for the player brings little.
-- **The pay grows slowly** because a faster knife also gets more rolls done.
+- **The pay grows more slowly than in the burger bar** because a faster knife also gets more rolls done.
 - **Unlocking** counts only rolls with all three cuts precise.
 - **Marks** always keep far enough from each other to be cut in one pass (`apart` in `PACE`).
 

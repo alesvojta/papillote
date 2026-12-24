@@ -18,10 +18,10 @@ export const BISTRO_STOCK_IDS = Object.keys(BISTRO_STOCK_PRICE) as BistroStockId
  * `cost` = coins to learn it; 0 = known from the start.
  */
 export const DISHES: Record<DishId, { steps: BistroStockId[]; price: number; bake: number; cost: number }> = {
-  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 32, bake: 8, cost: 0 },
-  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 32, bake: 6, cost: 0 },
-  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 43, bake: 12, cost: 800 },
-  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 26, bake: 5, cost: 1600 },
+  salmon: { steps: ['salmon', 'lemon', 'dill', 'butter'], price: 34, bake: 8, cost: 0 },
+  vegetables: { steps: ['zucchini', 'tomato', 'onion', 'garlic', 'oil'], price: 34, bake: 6, cost: 0 },
+  chicken: { steps: ['chicken', 'mushroom', 'potato', 'garlic', 'salt'], price: 70, bake: 12, cost: 800 },
+  pear: { steps: ['pear', 'honey', 'butter', 'sugar'], price: 52, bake: 5, cost: 1600 },
 }
 /** Whether the item belongs to the dish. */
 export const uses = (d: DishId, item: BistroItem) => (DISHES[d].steps as BistroItem[]).includes(item)
@@ -41,9 +41,9 @@ export const LOOKALIKE: Partial<Record<BistroItem, BistroItem>> = {
  */
 export const BISTRO_TIER: Record<Tier, (typeof TIER)[Tier]> = {
   1: { ...TIER[1], decoys: 5 },
-  2: { ...TIER[2], decoys: 5, pay: 1.15 },
-  3: { ...TIER[3], decoys: 6, pay: 1.3 },
-  4: { ...TIER[4], decoys: 7, pay: 1.5 },
+  2: { ...TIER[2], decoys: 5, pay: 1.2 },
+  3: { ...TIER[3], decoys: 6, pay: 1.35 },
+  4: { ...TIER[4], decoys: 7, pay: 1.6 },
 }
 
 /** How far the bistro has grown. */
@@ -85,6 +85,8 @@ export const PACE = {
   gold: 24, goldPerGuest: 8,
   /** The full share holds for the `goldSteady` part of that time, then fades to nothing. */
   goldShare: 0.3, goldSteady: 0.6,
+  /** Paid on top for each guest beyond the first when the whole table is served at once, golden or not. Bigger tables would not pay off without it. */
+  wholeShare: 0.2,
   /** Share of full patience given back when only some of the table get their food. */
   calm: 0.4,
   eat: 7,

@@ -31,7 +31,7 @@ function withParty(size: number, setup: SetupId = 'start'): [BistroShift, Party]
 }
 const takeAll = (s: BistroShift) => s.oven.forEach((p, i) => { if (p && doneness(p) !== 'raw') s.takeOut(i) })
 
-it('a whole table served at once pays the golden bonus when it leaves', () => {
+it('a whole table served at once pays both bonuses when it leaves', () => {
   const [s, party] = withParty(2)
   for (const w of party.wishes) pack(s, w.id)
   run(s, 11.2)
@@ -40,7 +40,7 @@ it('a whole table served at once pays the golden bonus when it leaves', () => {
   s.call()
   run(s, 6)
   const sum = party.wishes.reduce((n, w) => n + DISHES[w.dish].price, 0)
-  expect(party.bill).toBe(Math.round(sum * 1.3))
+  expect(party.bill).toBe(sum + Math.round(sum * (0.3 + PACE.wholeShare)))
   expect(s.coins).toBe(0)
   run(s, PACE.eat)
   expect(s.coins).toBeGreaterThanOrEqual(party.bill)

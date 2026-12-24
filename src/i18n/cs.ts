@@ -148,7 +148,7 @@ export const cs: Dictionary = {
       '<b>Klikni na jídlo</b> na lístku a zabal suroviny do papíru. Můžeš naklikat víc jídel za sebou.',
       'Balíček se peče sám. Až se nafoukne, <b>vyndej ho z trouby</b>, jinak vyschne.',
       '<b>Zazvoň na Reného</b> zvonkem nebo mezerníkem. Jen on nosí talíře.',
-      '<b>Zlatý lístek platí až o 30 % víc</b>, když celý stůl dostane jídlo naráz. Bonus postupně klesá. Začni tím, co se peče nejdéle.',
+      '<b>Obsluž celý stůl naráz:</b> dva hosté přidají 20 %, tři 40 %. Dokud je lístek zlatý, dostaneš až 30 % navíc. Začni tím, co se peče nejdéle.',
       'Nestíháš? Klikni na talíř a René odnese stolu <b>aspoň část</b>. Hosty to uklidní, bonus ale propadne.',
     ],
     item: bistroItem, dish, upgrade: bistroUpgrade, refused: bistroRefused,

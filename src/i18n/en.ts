@@ -149,7 +149,7 @@ export const en = {
       '<b>Click a dish</b> on a slip and wrap the ingredients in paper. You can click several dishes in a row.',
       'The parcel bakes on its own. When it puffs up, <b>take it out of the oven</b> before it dries out.',
       '<b>Ring for René</b> with the bell or the space bar. Only he carries plates.',
-      '<b>A golden slip pays up to 30% more</b> when the whole table is served at once. The bonus fades with time. Start with whatever bakes longest.',
+      '<b>Serve the whole table at once:</b> two guests add 20%, three add 40%. A golden slip adds up to 30% more. Start with whatever bakes longest.',
       'Falling behind? Click a plate and René takes the table <b>at least a part</b>. It calms the guests, but the bonus is lost.',
     ],
     item: bistroItem, dish, upgrade: bistroUpgrade, refused: bistroRefused,

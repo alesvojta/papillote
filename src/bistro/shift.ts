@@ -40,7 +40,7 @@ export type Refusal = 'passFull' | 'notDone' | 'nothingReady' | 'nothingWanted' 
 export type BistroEvent =
   | { type: 'arrived' | 'lost'; party: Party }
   | { type: 'pick' | 'mistake' | 'packFailed' | 'inOven' | 'done' | 'dried' | 'out' | 'binned' | 'called' | 'bought' | 'end' }
-  | { type: 'served'; party: Party; gold: boolean; whole: boolean }
+  | { type: 'served'; party: Party; /** With a bonus of any kind. */ gold: boolean; whole: boolean }
   | { type: 'paid'; party: Party; sum: number }
   | { type: 'swap' }
   | { type: 'tierUp'; dish: DishId; tier: Tier }
@@ -52,7 +52,7 @@ export const doneness = (p: Parcel): Doneness =>
 const packTime = (d: DishId) => PACE.orderBase + PACE.orderPerStep * DISHES[d].steps.length
 
 const goldTime = (guests: number) => PACE.gold + PACE.goldPerGuest * guests
-/** The share of the price paid on top if the whole table was served right now. */
+/** The share of the price paid on top for a golden slip if the whole table was served right now. */
 export const goldBonus = (p: Party) => PACE.goldShare * fading(p.gold, goldTime(p.wishes.length), PACE.goldSteady)
 
 /** Where René stands: at the pass and by each table. */
@@ -416,7 +416,7 @@ export class BistroShift {
       if (dry) this.stats.dry++
       sum += Math.round(x.price * (dry ? PACE.dryPay : 1))
     }
-    const extra = whole ? Math.round(sum * goldBonus(party)) : 0, gold = extra > 0
+    const extra = whole ? Math.round(sum * (goldBonus(party) + PACE.wholeShare * (mine.length - 1))) : 0, gold = extra > 0
     party.bill += sum + extra
     this.stats.extra += extra
     this.stats.guests += mine.length

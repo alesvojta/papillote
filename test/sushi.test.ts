@@ -286,10 +286,10 @@ describe('simulated players', () => {
   })
   it('the skilled one does about as well as the user did', () => {
     // The user's shift in the grown bar on 2026-12-24: 80 plates, 24 happy guests, 3 lost, 3 crooked, 8 spoiled, 1658 coins.
-    // Plates had other prices then; today's bring about 3 % more.
+    // Plates had other prices then; today's bring about 12 % less.
     const { plates, whole, lost, crooked, spoiled, earned } = average('noCat', 'skilled')
     expect(Math.abs(plates / 80 - 1)).toBeLessThan(0.1)
-    expect(Math.abs(earned / 1658 - 1)).toBeLessThan(0.1)
+    expect(Math.abs(earned / (1658 * 0.88) - 1)).toBeLessThan(0.1)
     expect(Math.abs(whole / 24 - 1)).toBeLessThan(0.2)
     for (const few of [lost, crooked]) {
       expect(few).toBeGreaterThan(1)

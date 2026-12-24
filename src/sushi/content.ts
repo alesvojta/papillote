@@ -10,10 +10,10 @@ export type Kind = 'cucumber' | 'salmon' | 'avocado' | 'shrimp' | 'tuna'
  */
 export const ROLLS: Record<Kind, { price: number; sweep: number; cost: number }> = {
   cucumber: { price: 8, sweep: 4.8, cost: 0 },
-  salmon: { price: 11, sweep: 4.4, cost: 0 },
-  avocado: { price: 17, sweep: 4, cost: 600 },
-  shrimp: { price: 22, sweep: 3.6, cost: 800 },
-  tuna: { price: 28, sweep: 3.2, cost: 1000 },
+  salmon: { price: 10, sweep: 4.4, cost: 0 },
+  avocado: { price: 14, sweep: 4, cost: 600 },
+  shrimp: { price: 18, sweep: 3.6, cost: 800 },
+  tuna: { price: 23, sweep: 3.2, cost: 1000 },
 }
 export const KINDS = Object.keys(ROLLS) as Kind[]
 export const FIRST_KINDS = KINDS.filter(k => ROLLS[k].cost === 0)
@@ -24,9 +24,9 @@ export const FIRST_KINDS = KINDS.filter(k => ROLLS[k].cost === 0)
  */
 export const ROLL_TIER: Record<Tier, { pay: number; speed: number; uneven: boolean }> = {
   1: { pay: 1, speed: 1, uneven: false },
-  2: { pay: 1.1, speed: 1, uneven: true },
-  3: { pay: 1.15, speed: 1.3, uneven: false },
-  4: { pay: 1.25, speed: 1.5, uneven: true },
+  2: { pay: 1.15, speed: 1, uneven: true },
+  3: { pay: 1.3, speed: 1.3, uneven: false },
+  4: { pay: 1.55, speed: 1.5, uneven: true },
 }
 
 /** Every roll needs rice, seaweed and its own filling. The sushi bar has its own stock. */
