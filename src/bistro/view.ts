@@ -4,6 +4,7 @@ import { music } from '../music/player'
 import { audioIcon, faceArt, playerArt, powerupArt, waiterArt } from '../ui/art'
 import { el, img, Keyed, place } from '../ui/dom'
 import { money } from '../ui/money'
+import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, parcelArt, PASS, roomArt } from './art'
 import { DISHES, PACE, type BistroItem, type BistroStockId, type Setup } from './content'
@@ -12,6 +13,7 @@ import { dishPortions, emergencyCost, type BistroSave } from './save'
 import { BistroShift, doneness, TABLE_X, type BistroEvent, type Parcel, type Party, type Place } from './shift'
 
 const CHANNELS: Channel[] = ['music', 'effects']
+const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
 /** Where the player stands: packing, at the oven, at the pass. Only for show; clicks work at once. */
 const STAND = { board: 129, oven: 467, pass: 715 }
 const STROLL = { speed: 520, stay: 0.35 }
@@ -102,8 +104,9 @@ export class BistroView {
 
   // ---- Input
 
-  private onPointer = (e: PointerEvent) => { if (e.button === 0) this.act(e.target as HTMLElement) }
-  private onClick = (e: MouseEvent) => { if (e.detail === 0) this.act(e.target as HTMLElement) }
+  private onPointer = (e: PointerEvent) => { if (e.button === 0 && !isSettings(e)) this.act(e.target as HTMLElement) }
+  // The settings open with the click; opened sooner, they would get the rest of a tap themselves.
+  private onClick = (e: MouseEvent) => { if (e.detail === 0 || isSettings(e)) this.act(e.target as HTMLElement) }
   private onKey = (e: KeyboardEvent) => {
     if (this.ended || e.repeat) return
     if (e.key === 'Escape') this.shift.packing && !this.paused ? this.shift.stopPacking() : this.pause(!this.paused)
@@ -127,6 +130,7 @@ export class BistroView {
       case 'close': s.close(); break
       case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
+      case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
       case 'resume': this.pause(false); break
       case 'done': this.onDone(); break
     }
@@ -135,7 +139,7 @@ export class BistroView {
     this.paused = on
     music.pause(on)
     this.q('.overlay').hidden = !on
-    if (on) this.q('.overlay').innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button></div>`
+    if (on) this.q('.overlay').innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button><br><button class="plain" data-do="settings">${t.settings.title}</button></div>`
   }
   private showMute() {
     this.root.querySelectorAll<HTMLElement>('.mute').forEach(node => {
@@ -318,9 +322,10 @@ export class BistroView {
     this.q('.overlay').hidden = false
     this.q('.overlay').innerHTML = `<div class="card receipt"><h1>${t.summary.title}</h1>
       ${row(t.bistro.summary.served, stats.guests)}${row(t.bistro.summary.gold, t.bistro.summary.of(stats.gold, stats.parties))}
-      ${row(t.bistro.summary.dry, stats.dry)}${row(t.summary.lost, stats.lost)}
+      ${row(t.bistro.summary.dry, stats.dry)}${row(t.summary.ruined, stats.ruined)}${row(t.summary.lost, stats.lost)}
       ${row(t.summary.earned, money(stats.earned), 'line total')}${row(t.bistro.summary.extra, money(stats.extra), 'sub')}
-      ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) + row(t.summary.total, money(stats.earned - stats.emergency), 'total') : ''}
+      ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}${stats.waste ? row(t.summary.waste, `−${money(stats.waste)}`) : ''}
+      ${stats.emergency || stats.waste ? row(t.summary.total, money(stats.earned - stats.emergency - stats.waste), 'total') : ''}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
   }
 }

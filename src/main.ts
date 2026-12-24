@@ -19,6 +19,7 @@ import { BreakView } from './ui/breakView'
 import { tell } from './ui/dialog'
 import { el, img } from './ui/dom'
 import { PairView } from './ui/pairView'
+import { closeSettings } from './ui/settings'
 import { ShiftView } from './ui/shiftView'
 import { openStreet } from './ui/street'
 import { TitleView } from './ui/titleView'
@@ -39,6 +40,7 @@ fit()
 
 let current: { root: HTMLElement; destroy(): void; frame?(dt: number): void } | null = null
 function show(view: NonNullable<typeof current>) {
+  closeSettings()
   current?.destroy()
   current = view
   screen.append(view.root)

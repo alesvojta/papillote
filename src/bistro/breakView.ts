@@ -9,6 +9,7 @@ import { openCard } from '../ui/dialog'
 import { el, img } from '../ui/dom'
 import { gramophoneButton, gramophoneCard, gramophoneSwitch } from '../ui/gramophone'
 import { money } from '../ui/money'
+import { openSettings, settingsButton } from '../ui/settings'
 import { sound, unlock } from '../ui/sound'
 import { streetButton } from '../ui/street'
 import { bistroDishArt, bistroItemArt, clothArt, OVEN, roomArt } from './art'
@@ -61,6 +62,7 @@ export class BistroBreakView {
     let ok = false
     switch (d.do) {
       case 'title': sound.page(); return this.onTitle()
+      case 'settings': sound.page(); return openSettings({ onLanguage: () => this.render() })
       case 'street': sound.page(); return this.onStreet(this.root)
       case 'gramophone': return this.showGramophone(!this.playing)
       case 'open':
@@ -94,8 +96,8 @@ export class BistroBreakView {
     const needed = BISTRO_STOCK_IDS.filter(i => b.recipes.some(d => uses(d, i)))
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><h1>${t.break.title}</h1><span class="day">${t.bistro.day(b.shifts + 1)}</span>
-        <p>${this.notice}</p>${streetButton(this.player)}${gramophoneButton()}<div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${t.bistro.start}</button></header>
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.bistro.day(b.shifts + 1)}</span></div>
+        <p>${this.notice}</p>${streetButton(this.player)}${gramophoneButton()}${settingsButton()}<div class="coins">${money(b.coins)}</div><button class="big" data-do="open">${t.bistro.start}</button></header>
       <section class="menu"><h2>${t.bistro.dishes}</h2>${DISH_IDS.map(d => this.dish(d, poor)).join('')}</section>
       <section class="stock"><h2>${t.bistro.stock}</h2><div class="rows ${needed.length > 12 ? 'long' : ''}">${needed.map(i => `
         <div class="row">${img(bistroItemArt(i))}<span>${t.bistro.item[i]}</span><b class="${b.stock[i] ? '' : 'zero'}">${b.stock[i]}</b>${[1, PACK].map(n => `

@@ -10,6 +10,7 @@ import { el, escapeHtml, img } from './dom'
 import { gramophoneButton, gramophoneCard, gramophoneSwitch } from './gramophone'
 import { money } from './money'
 import { nameOf } from './names'
+import { openSettings, settingsButton } from './settings'
 import { streetButton } from './street'
 import { sound, unlock } from './sound'
 
@@ -157,6 +158,7 @@ export class BreakView {
       return
     }
     if (d.do === 'title') { sound.page(); this.onTitle(); return }
+    if (d.do === 'settings') { sound.page(); openSettings({ onLanguage: () => { this.notice = ''; this.render() } }); return }
     if (d.do === 'street') { sound.page(); this.onStreet(this.root); return }
     if (d.do === 'invite') { sound.page(); this.onInvite(); return }
     if (d.do === 'tab') { this.others = d.tab === 'others'; sound.page(); this.render(); return }
@@ -189,8 +191,8 @@ export class BreakView {
     const tab = (id: string, label: string, on: boolean, extra = '') => `<button class="tab" data-do="tab" data-tab="${id}" aria-pressed="${on}">${label}${extra}</button>`
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span>
-        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}${gramophoneButton()}
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.shift(s.shifts + 1)}</span></div>
+        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? '' : streetButton(s) + this.cooksButton()}${gramophoneButton()}${settingsButton()}
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
       <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>

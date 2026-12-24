@@ -113,6 +113,8 @@ export const COOKS = {
   seconds: 15,
   /** Customers come this much sooner with none, one or two at work; otherwise cooks would only take the player's orders. */
   gap: [1, 0.7, 0.55],
+  /** How many times likelier a customer orders the dish of a cook who has nothing to do. */
+  idleWish: 2.5,
 }
 
 /** Gramophone records. They only change the music, never the rules. Those of the bistro stay out of sight until it opens; the one without a price comes with it. */

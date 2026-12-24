@@ -48,6 +48,10 @@ _Avoid_: Modal, okno, minihra
 Hotové jídlo čekající v kuchyni na to, až ho postavička odnese k výdeji.
 _Avoid_: Produkt, výsledek
 
+**Zkažené jídlo** (Ruined dish):
+Jídlo, které hráč nedodělal včas, nebo hotové jídlo, které na konci směny nikdo nedostal. Za nevydané jídlo se navíc platí postih ve výši ceny jeho surovin.
+_Avoid_: Odpad, ztráta
+
 **Výdej** (Pass):
 Místo v kuchyni, kde postavička předá talíř a splní tím objednávku.
 _Avoid_: Okénko, pult

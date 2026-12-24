@@ -10,7 +10,7 @@ import {
   type ItemId, type PowerupId, type RecipeId, type StockId, type Tier,
 } from './content'
 import { SOLO, walk, type Point, type Stands } from './movement'
-import { addMastery, emergencyPrice, isWorking, menuOf, portions, type Save } from './save'
+import { addMastery, emergencyPrice, isWorking, menuOf, portionCost, portions, wasteFine, type Save } from './save'
 
 export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
@@ -44,7 +44,8 @@ export type GameEvent =
   | { type: 'powerup'; powerup: PowerupId }
   | { type: 'refused'; why: Refusal; missing?: StockId[]; who: number }
 
-export interface Stats { served: number; lost: number; ruined: number; earned: number; bonus: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
+/** `ruined` includes the dishes left over at the end, `waste` is the fine paid for those. */
+export interface Stats { served: number; lost: number; ruined: number; waste: number; earned: number; bonus: number; emergency: number; tierUps: { recipe: RecipeId; tier: Tier }[] }
 
 /** What each player has to themselves. */
 export interface Player {
@@ -143,7 +144,7 @@ export class Shift implements ShiftSource {
   /** Dishes the golden bell will still double. */
   bell = 0
   readonly menu: RecipeId[]
-  readonly stats: Stats = { served: 0, lost: 0, ruined: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
+  readonly stats: Stats = { served: 0, lost: 0, ruined: 0, waste: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
 
   private nextOrderIn = 1
   private ids = 0
@@ -324,7 +325,7 @@ export class Shift implements ShiftSource {
     if (this.orders.length === 0) this.nextOrderIn = Math.min(this.nextOrderIn, 1.5)
     if (this.nextOrderIn > 0 || this.orders.length >= this.seats) return
     this.nextOrderIn = this.orderGap() * (0.8 + this.rng() * 0.4)
-    const recipe = this.pickFrom(this.menu)
+    const recipe = this.nextWish()
     const maxPatience = (34 + RECIPES[recipe].steps.length * 4) * (1 + 0.15 * this.save.upgrades.stools)
     const taken = this.orders.map(o => o.seat)
     const seat = Array.from({ length: this.seats }, (_, i) => i).find(i => !taken.includes(i))!
@@ -335,6 +336,13 @@ export class Shift implements ShiftSource {
     }
     this.orders.push(order)
     this.events.push({ type: 'orderIn', order })
+  }
+
+  /** Customers rather order what an idle cook can make right away. */
+  private nextWish(): RecipeId {
+    const weights = this.menu.map(r => this.cooks.some(c => c.recipe === r && !c.dish) && !this.open(r).length && portions(this.save, r) > 0 ? COOKS.idleWish : 1)
+    let at = this.rng() * weights.reduce((sum, w) => sum + w, 0)
+    return this.menu.find((_, i) => (at -= weights[i]) < 0) ?? this.menu.at(-1)!
   }
 
   /** Word gets around: more shifts and a longer menu bring customers faster. */
@@ -501,9 +509,20 @@ export class Shift implements ShiftSource {
       if (c.dish) for (const i of portionOf(c.recipe)) this.save.stock[i]++
       c.dish = null
     }
+    this.writeOff()
     this.over = true
     this.save.shifts++
     this.events.push({ type: 'end' })
+  }
+
+  /** Finished dishes that nobody got, on the counter or in someone's hands. */
+  private writeOff() {
+    const left = [...this.plates, ...this.players.flatMap(p => p.carrying)]
+    this.plates = []
+    for (const p of this.players) p.carrying = []
+    this.stats.ruined += left.length
+    this.stats.waste = wasteFine(this.save.coins, left.map(p => portionCost(p.recipe)))
+    this.save.coins -= this.stats.waste
   }
 
   private refuse(why: Refusal, who: number): false {
@@ -520,7 +539,6 @@ export class Shift implements ShiftSource {
     const plain = this.shuffle(PLAIN_DECOYS.filter(d => !steps.includes(d) && !twins.includes(d)))
     return [...twins, ...plain].slice(0, decoys)
   }
-  private pickFrom<T>(list: T[]): T { return list[Math.floor(this.rng() * list.length)] }
   private shuffle<T>(list: T[]): T[] {
     const a = [...list]
     for (let i = a.length - 1; i > 0; i--) {

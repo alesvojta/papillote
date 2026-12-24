@@ -64,6 +64,7 @@ export const en = {
     effects: { on: 'Sounds are on', off: 'Sounds are off' },
   },
   dialog: { cancel: 'Back', ok: 'Got it' },
+  settings: { title: 'Settings', language: 'Language', music: 'Music', effects: 'Sounds', done: 'Done' },
   gramophone: {
     title: 'Gramophone', mix: 'A different record each shift', mixLocked: 'Two records needed to alternate', chosen: 'now playing', choose: 'Play',
     sample: 'Sample', stopSample: 'Stop', buy: 'Buy', close: 'Close',
@@ -83,7 +84,6 @@ export const en = {
     4: 'no recipe, right order, things get shuffled',
   },
   title: {
-    language: 'Language',
     tagline: 'the restaurant that can’t keep up',
     how: [
       '<b>Click an order slip.</b> You walk to a table and the cookbook opens.',
@@ -186,7 +186,7 @@ export const en = {
     exists: 'This restaurant is already here', existsText: 'To replace it with the file, delete it first.',
   },
   summary: {
-    title: 'Closing time!', served: 'Guests served', lost: 'Left hungry', ruined: 'Ruined dishes',
+    title: 'Closing time!', served: 'Guests served', lost: 'Left hungry', ruined: 'Ruined dishes', waste: 'Dishes left over',
     earned: 'Takings', bonus: 'quick bonuses in that', emergency: 'Emergency purchases', total: 'Total', next: 'Take a break',
   },
 }

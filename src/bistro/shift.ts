@@ -1,7 +1,8 @@
 /** One shift in the bistro, without any drawing. The view sends commands, calls `tick` and drains events. */
 import { walk, type Point } from '../game/movement'
+import { wasteFine } from '../game/save'
 import { DECOYS, DISHES, PACE, uses, type BistroItem, type BistroStockId, type DishId, type Setup } from './content'
-import { emergencyCost, setupOf, type BistroSave } from './save'
+import { dishCost, emergencyCost, setupOf, type BistroSave } from './save'
 
 /** One dish somebody ordered. */
 export interface Wish { id: number; dish: DishId; served: boolean }
@@ -60,7 +61,8 @@ export class BistroShift {
   readonly rene = { at: { ...HOME }, carrying: [] as Parcel[], walking: false }
   /** Tables René was called for; null leaves the choice to him. */
   calls: (number | null)[] = []
-  readonly stats = { guests: 0, parties: 0, gold: 0, parts: 0, lost: 0, dry: 0, earned: 0, extra: 0, emergency: 0 }
+  /** `ruined` counts dishes not wrapped in time and those left over at the end, `waste` is the fine paid for the latter. */
+  readonly stats = { guests: 0, parties: 0, gold: 0, parts: 0, lost: 0, dry: 0, ruined: 0, earned: 0, extra: 0, emergency: 0, waste: 0 }
 
   private readonly before: number
   private ids = 0
@@ -80,7 +82,7 @@ export class BistroShift {
     return out
   }
   /** Everything there is to spend right now. */
-  get purse() { return this.before + this.coins - this.stats.emergency }
+  get purse() { return this.before + this.coins - this.stats.emergency - this.stats.waste }
   get closing() { return this.timeLeft <= 0 }
 
   partyOf(wish: number | null) { return this.parties.find(p => p.wishes.some(w => w.id === wish)) }
@@ -260,6 +262,7 @@ export class BistroShift {
     this.packing.time -= dt
     if (this.packing.time > 0) return
     this.packing = null
+    this.stats.ruined++
     this.events.push({ type: 'packFailed' })
     this.startPacking()
   }
@@ -357,10 +360,21 @@ export class BistroShift {
     for (const p of [...this.parties]) this.leave(p)
     this.over = true
     this.putBack()
+    this.writeOff()
     this.save.coins = this.purse
     this.save.stock = this.stock
     this.save.shifts++
     this.events.push({ type: 'end' })
+  }
+  /** Everything wrapped that no guest got, wherever it is. */
+  private writeOff() {
+    const left = [this.board, ...this.oven, ...this.pass, ...this.rene.carrying].filter((p): p is Parcel => !!p)
+    this.board = null
+    this.oven.fill(null)
+    this.pass.fill(null)
+    this.rene.carrying = []
+    this.stats.ruined += left.length
+    this.stats.waste = wasteFine(this.purse, left.map(p => dishCost(p.dish)))
   }
   private refuse(why: Refusal) { this.events.push({ type: 'refused', why }) }
   private shuffle<T>(list: T[]): T[] {

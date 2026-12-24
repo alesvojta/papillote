@@ -42,6 +42,21 @@ it('a whole table served at once pays the golden bonus when it leaves', () => {
   run(s, PACE.eat)
   expect(s.coins).toBeGreaterThanOrEqual(party.bill)
 })
+it('writes off what no guest got by closing time, wherever it is', () => {
+  const parcel = (id: number) => ({ id, dish: 'salmon' as const, wish: null, baked: 0 })
+  const close = (coins: number) => {
+    const save = { ...ample('start'), coins }, s = new BistroShift(save, seeded(1))
+    s.board = parcel(1)
+    s.oven[0] = parcel(2)
+    s.pass[0] = parcel(3)
+    s.rene.carrying = [parcel(4)]
+    s.timeLeft = 0
+    s.close()
+    return { coins: save.coins, ruined: s.stats.ruined, waste: s.stats.waste }
+  }
+  expect(close(100)).toEqual({ coins: 100 - 4 * dishCost('salmon'), ruined: 4, waste: 4 * dishCost('salmon') })
+  expect(close(10)).toEqual({ coins: 0, ruined: 4, waste: 10 })
+})
 it('serving in parts calms the guests but loses the bonus', () => {
   const [s, party] = withParty(2)
   pack(s, party.wishes[0].id)
@@ -178,7 +193,8 @@ describe('ingredients', () => {
     expect(save.coins).toBe(100)
     s.timeLeft = 0
     s.close()
-    expect(save.coins).toBe(100 - 3 * dishCost('salmon') + s.coins)
+    // Both the vegetables and the salmon are left over.
+    expect(save.coins).toBe(100 - 3 * dishCost('salmon') + s.coins - dishCost('vegetables') - dishCost('salmon'))
   })
   it('that nobody can pay for leave the dish to be closed, and the rest of the plan stays', () => {
     const { s, wish } = empty(5)

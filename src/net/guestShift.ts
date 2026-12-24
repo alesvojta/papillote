@@ -26,7 +26,7 @@ export class GuestShift implements DuoShift {
   players: Player[] = DUO.start.map((at, spot) => ({ at: { ...at }, queue: [], carrying: [], table: null, choosing: false, spot, cooked: 0, served: 0 }))
   espresso = 0
   bell = 0
-  stats: Stats = { served: 0, lost: 0, ruined: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
+  stats: Stats = { served: 0, lost: 0, ruined: 0, waste: 0, earned: 0, bonus: 0, emergency: 0, tierUps: [] }
   over = false
 
   private stop: Halt = { why: 'wait' }

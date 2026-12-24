@@ -11,11 +11,32 @@ const muted: Record<Channel, boolean> = {
   music: (stored('music') ?? stored('effects')) === '1',
 }
 
+const VOLUME: Record<Channel, string> = { effects: 'undercooked.volume.effects', music: 'undercooked.volume.music' }
+/** Music starts quieter, so that it stays in the background. */
+const DEFAULT: Record<Channel, number> = { effects: 1, music: 0.6 }
+const readVolume = (c: Channel) => {
+  const v = Number(localStorage.getItem(VOLUME[c]))
+  return v > 0 && v <= 1 ? v : DEFAULT[c]
+}
+/** The chosen volume, kept while muted so that unmuting returns to it. Never zero. */
+const volume: Record<Channel, number> = { effects: readVolume('effects'), music: readVolume('music') }
+
 export const isMuted = (c: Channel) => muted[c]
-export function toggleMute(c: Channel) {
-  muted[c] = !muted[c]
+/** Where the slider stands, 0 to 1. */
+export const volumeOf = (c: Channel) => muted[c] ? 0 : volume[c]
+/** What the sound is multiplied by. Squared, because hearing is not linear. */
+export const gainOf = (c: Channel) => volumeOf(c) ** 2
+function mute(c: Channel, on: boolean) {
+  muted[c] = on
   // Both are stored, so music stops following the old shared switch.
   for (const k of ['music', 'effects'] as const) localStorage.setItem(KEY[k], muted[k] ? '1' : '0')
+}
+export const toggleMute = (c: Channel) => mute(c, !muted[c])
+export function setVolume(c: Channel, v: number) {
+  mute(c, v <= 0)
+  if (v <= 0) return
+  volume[c] = Math.min(1, v)
+  localStorage.setItem(VOLUME[c], String(volume[c]))
 }
 /** The shared audio context; null until the first gesture. */
 export const audio = () => ctx
@@ -25,7 +46,7 @@ export function unlock() {
   if (ctx.state !== 'running') void ctx.resume()
 }
 
-function tone(freq: number, at: number, length: number, volume = 0.12, wave: Wave = 'triangle', slideTo = freq) {
+function tone(freq: number, at: number, length: number, loud = 0.12, wave: Wave = 'triangle', slideTo = freq) {
   if (!ctx || muted.effects) return
   const t = ctx.currentTime + at
   const osc = ctx.createOscillator(), gain = ctx.createGain()
@@ -33,13 +54,13 @@ function tone(freq: number, at: number, length: number, volume = 0.12, wave: Wav
   osc.frequency.setValueAtTime(freq, t)
   osc.frequency.exponentialRampToValueAtTime(slideTo, t + length)
   gain.gain.setValueAtTime(0, t)
-  gain.gain.linearRampToValueAtTime(volume, t + 0.006)
+  gain.gain.linearRampToValueAtTime(loud * gainOf('effects'), t + 0.006)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
   osc.connect(gain).connect(ctx.destination)
   osc.start(t)
   osc.stop(t + length + 0.02)
 }
-function rustle(length: number, volume = 0.08, freq = 2400) {
+function rustle(length: number, loud = 0.08, freq = 2400) {
   if (!ctx || muted.effects) return
   const n = Math.floor(ctx.sampleRate * length)
   const buffer = ctx.createBuffer(1, n, ctx.sampleRate)
@@ -49,7 +70,7 @@ function rustle(length: number, volume = 0.08, freq = 2400) {
   src.buffer = buffer
   filter.type = 'bandpass'
   filter.frequency.value = freq
-  gain.gain.value = volume
+  gain.gain.value = loud * gainOf('effects')
   src.connect(filter).connect(gain).connect(ctx.destination)
   src.start()
 }

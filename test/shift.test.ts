@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MENU_SIZE, PACE, POWER, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
-import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, rescue, toggleMenu, type Save } from '../src/game/save'
+import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Save } from '../src/game/save'
 import { Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
 
@@ -170,6 +170,20 @@ describe('shift', () => {
       save.powerups.espresso = 1
       expect(s.use('espresso')).toBe(false)
     })
+  })
+
+  it('writes off finished dishes that nobody got, on the counter and in hands', () => {
+    const close = (coins: number) => {
+      const save = { ...newSave(), coins }, s = new Shift(save, seeded(3))
+      for (const r of ['burger', 'fries'] as const) { s.cook(r); cookAll(s) }
+      s.players[0].carrying = s.plates.splice(0, 1)
+      s.timeLeft = 0
+      s.close()
+      return { coins: save.coins, ruined: s.stats.ruined, waste: s.stats.waste, left: s.plates.length + s.carrying.length }
+    }
+    const fine = portionCost('burger') + portionCost('fries')
+    expect(close(100)).toEqual({ coins: 100 - fine, ruined: 2, waste: fine, left: 0 })
+    expect(close(2)).toEqual({ coins: 0, ruined: 2, waste: 2, left: 0 })
   })
 
   it('ends by itself once customers are gone', () => {

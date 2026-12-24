@@ -1,6 +1,5 @@
 import { newSave, starCount, type Bistro, type Look, type Save, type Venue } from '../game/save'
-import { language, setLanguage, t } from '../i18n'
-import { LANGUAGES, type Language } from '../i18n/language'
+import { t } from '../i18n'
 import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
 import { found, readPerson, type Shared } from '../net/shared'
@@ -10,6 +9,7 @@ import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
 import { money } from './money'
 import { nameOf } from './names'
+import { openSettings, settingsButton } from './settings'
 import { sound, unlock } from './sound'
 
 export interface TitleActions {
@@ -88,7 +88,7 @@ export class TitleView {
       case 'export': if (save ?? game) exportGame((save ?? game)!, game ? t.pair.fileName : 'papillote'); return
       case 'cancel': this.editing = null; break
       case 'done': this.finish(); return
-      case 'language': this.keepTexts(); setLanguage(node.dataset.language as Language); break
+      case 'settings': sound.page(); openSettings({ onLanguage: () => { this.keepTexts(); this.render() } }); return
       case 'how': this.showHow = !this.showHow; break
       case 'look': {
         const part = node.dataset.part as keyof Look
@@ -159,17 +159,13 @@ export class TitleView {
   }
 
   private render() {
-    this.root.innerHTML = this.languages() + (this.editing ? this.editor(this.editing) : `
+    this.root.innerHTML = settingsButton() + (this.editing ? this.editor(this.editing) : `
       <h1>Papillote</h1><p>${t.title.tagline}</p>
       <div class="kinds"><button data-do="one" aria-pressed="${!forTwo}">${t.pair.solo}</button><button data-do="two" aria-pressed="${forTwo}">${t.pair.duo}</button></div>
       <div class="slots">${SLOTS.map(s => forTwo ? this.sharedSlot(s) : this.slot(s)).join('')}</div>
       <button class="plain" data-do="how">${t.title.howTitle}</button>
       ${img(dishArt('cheeseburger'), 'hero')}
       ${this.showHow ? `<div class="overlay" data-do="how"><div class="card">${this.how(t.title.how)}<button class="big" data-do="how">${t.title.gotIt}</button></div></div>` : ''}`)
-  }
-  private languages() {
-    return `<div class="languages" role="group" aria-label="${t.title.language}">${Object.entries(LANGUAGES).map(([id, name]) =>
-      `<button data-do="language" data-language="${id}" lang="${id}" aria-pressed="${id === language}">${name}</button>`).join('')}</div>`
   }
   private how(lines: string[]) {
     return `<h2>${t.title.howTitle}</h2><ol>${lines.map(h => `<li>${h}</li>`).join('')}</ol>`

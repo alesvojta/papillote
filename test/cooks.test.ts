@@ -76,6 +76,28 @@ describe('a cook in a shift', () => {
     s.close()
     expect(save.stock).toEqual(newSave().stock)
   })
+  it('gets orders for its dish more often, unless the ingredients ran out', () => {
+    const share = (patties: number, cooks: Save['cooks']) => {
+      let mine = 0, all = 0
+      for (let seed = 1; seed <= 100; seed++) {
+        const save = newSave()
+        for (const i of portionOf('burger')) save.stock[i] = 50
+        save.stock.patty = patties
+        save.cooks = cooks
+        const s = new Shift(save, seeded(seed))
+        for (let t = 0; t < 130; t += 0.05) {
+          s.tick(0.05)
+          for (const e of s.drain()) if (e.type === 'orderIn') { all++; if (e.order.recipe === 'burger') mine++ }
+          s.plates = []
+          s.orders = s.orders.slice(-1)
+        }
+      }
+      return mine / all
+    }
+    const wanted = share(50, ['burger'])
+    expect(wanted).toBeGreaterThan(share(0, ['burger']) + 0.08)
+    expect(wanted).toBeGreaterThan(share(50, []) + 0.08)
+  })
   it('brings more customers, but not on a day off or without a dish on the menu', () => {
     const arrivals = (cooks: Save['cooks']) => {
       const s = new Shift(withCook(cooks), seeded(5))

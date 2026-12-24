@@ -85,10 +85,24 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .choice .chosen { outline: 4px solid var(--red); outline-offset: 2px; }
 .editor .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
 
-/* Language */
-.languages { position: absolute; top: 10px; right: 14px; display: flex; gap: 4px; }
-.languages button { min-height: 44px; padding: 4px 14px; font-size: 22px; border-radius: 10px; color: #ffe9b8; }
-.languages [aria-pressed='true'] { background: #41605a; color: var(--paper); }
+/* Settings */
+.gear { display: grid; place-items: center; flex: none; width: 50px; height: 50px; border-radius: 50%; background: #8a5a3c; color: var(--paper); box-shadow: var(--lift); }
+.title > .gear { position: absolute; top: 14px; right: 16px; }
+.settings { position: relative; width: 620px; padding: 26px 40px 32px; color: var(--ink); }
+.settings h2 { font-size: 44px; line-height: 1.1; margin-bottom: 16px; color: var(--brown); }
+.settings .setting, .settings label { display: flex; align-items: center; gap: 14px; min-height: 72px; border-top: 2px dashed #d9c49a; font-size: 28px; text-align: left; }
+.settings .setting span { margin-right: auto; }
+.settings .setting button { min-width: 130px; min-height: 50px; padding: 4px 18px; font-size: 26px; border-radius: 10px; background: var(--cream); box-shadow: var(--lift); }
+.settings .setting [aria-pressed='true'] { background: var(--gold); }
+.settings label svg { flex: none; width: 30px; height: 30px; color: #8a5a3c; }
+.settings label span { width: 90px; }
+.settings output { width: 74px; text-align: right; }
+.settings input { flex: 1; min-width: 0; height: 48px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer; touch-action: none; --track: linear-gradient(90deg, var(--gold) var(--at), #e0cfae var(--at)); }
+.settings input:focus-visible { outline: 3px solid #2f4a52; border-radius: 10px; }
+.settings input::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: var(--track); }
+.settings input::-moz-range-track { height: 14px; border-radius: 7px; background: var(--track); }
+.settings input::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: -11px; border-radius: 50%; background: var(--red); box-shadow: var(--lift); }
+.settings input::-moz-range-thumb { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--red); box-shadow: var(--lift); }
 
 /* Two players on the title screen */
 .kinds { display: inline-flex; gap: 6px; padding: 5px; margin-top: 10px; border-radius: 16px; background: #41605a; }
@@ -268,13 +282,13 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 /* Break */
 .break { background: #55796f; padding: 14px 18px; display: grid; grid-template: 66px 1fr / 476px 404px 1fr; gap: 12px 14px; }
 .break header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; color: var(--paper); }
-.break header h1 { font-size: 50px; }
+.break header h1 { font-size: 44px; line-height: 40px; }
 .break header p { flex: 1; text-align: center; color: #ffe9b8; }
 .break header .coins { color: var(--ink); }
 .me { width: 62px; height: 62px; border-radius: 50%; background: #d9b98f; overflow: hidden; box-shadow: var(--lift); flex: none; }
 .me img { width: 88px; margin: -4px 0 0 -13px; }
 .me[data-do='gramophone'] img { width: 58px; margin: 1px auto; }
-.break .day { font-size: 26px; opacity: .8; }
+.break .day { display: block; font-size: 23px; line-height: 24px; opacity: .8; white-space: nowrap; }
 .break section { background: var(--paper); border-radius: 8px; padding: 6px 14px; box-shadow: var(--lift); }
 .break h2 { font-size: 32px; line-height: 38px; color: var(--brown); }
 .break small { font-size: 18px; opacity: .8; }
@@ -309,7 +323,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .recipe .stars { justify-content: flex-start; margin: 2px 0; }
 .recipe .stars small { margin-left: auto; }
 .break section .star { min-width: 56px; padding: 0; }
-.break section .star.chosen { background: var(--gold); }
+/* Also under the mouse, which stays on the star just clicked. */
+.break section .star.chosen, .break section .star.chosen:not(:disabled):hover { background: var(--gold); }
 .tier-info { font-size: 17px; line-height: 1.05; }
 .tier-info b { color: var(--red); }
 .row { display: flex; align-items: center; gap: 7px; height: 47px; border-top: 2px dashed #d9c49a; }
@@ -469,6 +484,6 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .slot .places .here { background: var(--cream); }
 .slot .places b { margin-right: auto; }
 .slot .places span { min-width: 74px; text-align: right; }
-/* One more button in the header leaves less room for notices. */
-.break header:has([data-do='street']) { gap: 12px; }
-.break header:has([data-do='street']) p { font-size: 20px; line-height: 1.02; }
+/* A full header leaves less room for notices. */
+.break header:has([data-do='street'], .partner) { gap: 12px; }
+.break header:has([data-do='street'], .partner) p { font-size: 20px; line-height: 1.02; }

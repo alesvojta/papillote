@@ -65,6 +65,7 @@ export const cs: Dictionary = {
     effects: { on: 'Zvuky jsou zapnuté', off: 'Zvuky jsou vypnuté' },
   },
   dialog: { cancel: 'Zpět', ok: 'Rozumím' },
+  settings: { title: 'Nastavení', language: 'Jazyk', music: 'Hudba', effects: 'Zvuky', done: 'Hotovo' },
   gramophone: {
     title: 'Gramofon', mix: 'Každou směnu jiná deska', mixLocked: 'Střídat půjde od dvou desek', chosen: 'na gramofonu', choose: 'Pustit',
     sample: 'Ukázka', stopSample: 'Zastavit', buy: 'Koupit', close: 'Zavřít',
@@ -84,7 +85,6 @@ export const cs: Dictionary = {
     4: 'bez receptu, správné pořadí, prohazování',
   },
   title: {
-    language: 'Jazyk',
     tagline: 'restaurace, kde se nestíhá',
     how: [
       '<b>Klikni na lístek</b> s objednávkou. Dojdeš ke stolu a otevře se kuchařka.',
@@ -187,7 +187,7 @@ export const cs: Dictionary = {
     exists: 'Tahle restaurace už tu je', existsText: 'Pokud ji chceš nahradit souborem, nejdřív ji smaž.',
   },
   summary: {
-    title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla',
+    title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla', waste: 'Postih za nevydaná jídla',
     earned: 'Tržba', bonus: 'z toho za rychlost', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',
   },
 }

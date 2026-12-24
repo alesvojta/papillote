@@ -1,6 +1,6 @@
 /** The gramophone: plays the wanted tune, follows the shift and falls silent when paused, muted or in a hidden tab. */
 import type { RecordId } from '../game/content'
-import { audio, isMuted } from '../ui/sound'
+import { audio, gainOf, isMuted } from '../ui/sound'
 import { beatLength, layersAt, liftAt, playBeat, playEnding, type Mood } from './arranger'
 import { Band } from './band'
 import { TUNES, type Layer } from './tunes'
@@ -15,10 +15,14 @@ let wanted: { id: RecordId; mood: Mood } | null = null
 let sample: { id: RecordId; onEnd: () => void } | null = null
 let progress = 0
 let paused = false
+/** Sounds even where the game is quiet, so that the volume can be set by ear. */
+let preview = false
 let beat = 0
 let layers = new Set<Layer>()
 let key = 0
 let master: GainNode | null = null
+/** The player's volume, behind the compressor so that it does not change the tone. */
+let output: GainNode | null = null
 /** Exists only while sounding. */
 let run: { bus: GainNode; band: Band; next: number } | null = null
 
@@ -31,7 +35,9 @@ function begin(ctx: AudioContext, id: RecordId) {
     comp.release.value = 0.18
     master = ctx.createGain()
     master.gain.value = 1.07
-    master.connect(comp).connect(ctx.destination)
+    output = ctx.createGain()
+    output.gain.value = gainOf('music')
+    master.connect(comp).connect(output).connect(ctx.destination)
   }
   const bus = ctx.createGain()
   bus.connect(master)
@@ -54,9 +60,10 @@ function restart(fade?: number) {
 function tick() {
   const ctx = audio()
   if (!ctx) return
-  const current = sample ?? wanted
-  if (paused || document.hidden || isMuted('music') || !current) { hush(); return }
-  const { id } = current, mood = sample ? 'shift' : wanted!.mood, { beats } = TUNES[id]
+  const current: { id: RecordId; mood: Mood } | null = sample ? { id: sample.id, mood: 'shift' } : wanted ?? (preview ? { id: 'tiptoe', mood: 'break' } : null)
+  if ((paused && !preview) || document.hidden || isMuted('music') || !current) { hush(); return }
+  output?.gain.setTargetAtTime(gainOf('music'), ctx.currentTime, 0.03)
+  const { id, mood } = current, { beats } = TUNES[id]
   const now = run ?? begin(ctx, id)
   // A throttled timer may arrive late; carry on from the present instead of rushing.
   if (now.next < ctx.currentTime) now.next = ctx.currentTime + 0.05
@@ -95,6 +102,7 @@ export const music = {
   /** Elapsed share of the shift, 0 to 1. */
   progress(share: number) { progress = share },
   pause(on: boolean) { paused = on },
+  preview(on: boolean) { preview = on },
   /** Plays a short sample, then returns to the wanted tune. */
   sample(id: RecordId, onEnd: () => void) {
     sample = { id, onEnd }

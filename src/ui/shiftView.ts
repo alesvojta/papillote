@@ -9,6 +9,7 @@ import { BookView } from './bookView'
 import { el, escapeHtml, img, Keyed, place } from './dom'
 import { money } from './money'
 import { nameOf } from './names'
+import { closeSettings, openSettings } from './settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from './sound'
 
 const CHANNELS: Channel[] = ['music', 'effects']
@@ -30,6 +31,7 @@ const DUO_ROOM: Room = {
 }
 /** Hired cooks stand at the worktop, out of the player's way. */
 const COOK_SPOTS = [{ x: 190, y: 424 }, { x: 190, y: 552 }]
+const isSettings = (e: Event) => !!(e.target as HTMLElement).closest('[data-do=settings]')
 const at = (b: Box) => `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
 
 export class ShiftView {
@@ -175,10 +177,11 @@ export class ShiftView {
   // ---- Input
 
   private onPointer = (e: PointerEvent) => {
-    if (e.button === 0) this.act(e.target as HTMLElement)
+    // The settings open with the click; opened sooner, they would get the rest of a tap themselves.
+    if (e.button === 0 && !isSettings(e)) this.act(e.target as HTMLElement)
   }
   private onClick = (e: MouseEvent) => {
-    if (e.detail === 0) this.act(e.target as HTMLElement)
+    if (e.detail === 0 || isSettings(e)) this.act(e.target as HTMLElement)
   }
   private onKey = (e: KeyboardEvent) => {
     // By physical key: on a Czech keyboard the number row types letters.
@@ -225,6 +228,8 @@ export class ShiftView {
       case 'close': s.close(); break
       case 'mute': toggleMute(d.channel as Channel); this.showMute(); break
       case 'pause': this.setPaused(true); break
+      // Without the language, since a running shift is not drawn again.
+      case 'settings': sound.page(); openSettings({ onClose: () => this.showMute() }); break
       case 'resume': this.setPaused(false); break
       case 'done': this.onDone(); break
       case 'exit': this.onLeave(); break
@@ -237,7 +242,7 @@ export class ShiftView {
     music.pause(on)
     const o = this.q('.overlay')
     o.hidden = !on
-    if (on) o.innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button></div>`
+    if (on) o.innerHTML = `<div class="card"><h1>${t.shift.paused}</h1><button class="big" data-do="resume">${t.shift.resume}</button><br><button class="plain" data-do="settings">${t.settings.title}</button></div>`
   }
   /** The overlay of a shared shift; it changes only when its text does. */
   private shownHalt = ''
@@ -250,9 +255,11 @@ export class ShiftView {
       : halt.why === 'replaced' ? [t.duo.replaced, t.duo.replacedText, false, true]
       : [halt.why === 'offline' ? t.duo.offline : t.duo.waitFor(name(1 - this.me)), t.duo.lost, false, true]
     const html = title && `<div class="card"><h1>${title}</h1>${text ? `<p>${text}</p>` : ''}${
-      resume ? `<button class="big" data-do="resume">${t.shift.resume}</button>` : ''}${leave ? `<br><button class="plain" data-do="exit">${t.duo.leave}</button>` : ''}</div>`
+      resume ? `<button class="big" data-do="resume">${t.shift.resume}</button>` : ''}${resume ? `<br><button class="plain" data-do="settings">${t.settings.title}</button>` : ''}${leave ? `<br><button class="plain" data-do="exit">${t.duo.leave}</button>` : ''}</div>`
     if (html === this.shownHalt) return
     this.shownHalt = html
+    // The other player may have resumed the game meanwhile.
+    if (!resume) closeSettings()
     music.pause(!!halt)
     this.q('.overlay').innerHTML = html
     this.q('.overlay').hidden = !html
@@ -443,7 +450,8 @@ export class ShiftView {
       ${row(t.summary.earned, money(stats.earned), 'line')}
       ${stats.bonus ? row(t.summary.bonus, money(stats.bonus), 'sub') : ''}
       ${stats.emergency ? row(t.summary.emergency, `−${money(stats.emergency)}`) : ''}
-      ${row(t.summary.total, money(stats.earned - stats.emergency), 'total')}
+      ${stats.waste ? row(t.summary.waste, `−${money(stats.waste)}`) : ''}
+      ${row(t.summary.total, money(stats.earned - stats.emergency - stats.waste), 'total')}
       ${this.duo ? this.shift.players.map((p, i) => row(escapeHtml(nameOf(this.duo!.people, i)), t.duo.share(p.cooked, p.served), 'sub')).join('') : ''}
       ${stats.tierUps.map(u => `<p>★ ${t.shift.tierUp(t.recipe[u.recipe], t.tier[u.tier])}</p>`).join('')}
       <button class="big" data-do="done">${t.summary.next}</button></div>`
