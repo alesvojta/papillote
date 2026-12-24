@@ -88,7 +88,7 @@ export const cs: Dictionary = {
     1: 's receptem, pořadí je jedno',
     2: 's receptem, ale ve správném pořadí',
     3: 'bez receptu, pořadí je jedno, prohazování',
-    4: 'bez receptu, správné pořadí, prohazování',
+    4: 'bez receptu, v pořadí, výběr prohazuje',
   },
   title: {
     tagline: 'restaurace, kde se nestíhá',

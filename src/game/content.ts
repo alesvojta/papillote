@@ -61,14 +61,16 @@ export function portionOf(recipe: RecipeId): StockId[] {
 export type Tier = 1 | 2 | 3 | 4
 export const TIERS: Tier[] = [1, 2, 3, 4]
 export const TIER: Record<Tier, {
-  hint: boolean; ordered: boolean; pay: number; decoys: number; lookalikes: number; swaps: boolean
+  hint: boolean; ordered: boolean; pay: number; decoys: number; lookalikes: number
+  /** When two ingredients on the table swap places: never, every `swapEvery` seconds, or after each right pick. */
+  swaps: 'never' | 'timer' | 'pick'
   /** Dishes cooked at this tier needed to unlock the next one. */
   toNext: number
 }> = {
-  1: { hint: true, ordered: false, pay: 1, decoys: 4, lookalikes: 0, swaps: false, toNext: 4 },
-  2: { hint: true, ordered: true, pay: 1.25, decoys: 5, lookalikes: 1, swaps: false, toNext: 6 },
-  3: { hint: false, ordered: false, pay: 1.5, decoys: 6, lookalikes: 2, swaps: true, toNext: 8 },
-  4: { hint: false, ordered: true, pay: 2, decoys: 7, lookalikes: 3, swaps: true, toNext: Infinity },
+  1: { hint: true, ordered: false, pay: 1, decoys: 4, lookalikes: 0, swaps: 'never', toNext: 4 },
+  2: { hint: true, ordered: true, pay: 1.25, decoys: 5, lookalikes: 1, swaps: 'never', toNext: 6 },
+  3: { hint: false, ordered: false, pay: 1.5, decoys: 6, lookalikes: 2, swaps: 'timer', toNext: 8 },
+  4: { hint: false, ordered: true, pay: 2, decoys: 7, lookalikes: 3, swaps: 'pick', toNext: Infinity },
 }
 
 export type UpgradeId = 'boots' | 'tray' | 'clock' | 'stools' | 'seat'
@@ -140,7 +142,8 @@ export const PACE = {
   bonusSteady: 0.6,
   mistakeSeconds: 2,
   peekSeconds: 2,
-  swapEvery: 3.5,
+  /** Short enough that even a quick player meets it, long enough for the move itself (0.55 s) to settle. */
+  swapEvery: 1.5,
   emergencyMarkup: 3,
   /** Two players get customers this much sooner, which keeps each about as busy as one player alone. */
   duoGap: 0.5,

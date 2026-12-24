@@ -226,6 +226,7 @@ export class Shift implements ShiftSource {
     if (!result) return false
     this.events.push({ type: result === 'right' ? 'pick' : 'mistake', who })
     if (isDone(me.table!)) this.finishDish(me)
+    else if (result === 'right' && TIER[me.table!.tier].swaps === 'pick') this.swapItems(me.table!, who)
     return result === 'right'
   }
 
@@ -336,10 +337,15 @@ export class Shift implements ShiftSource {
       this.events.push({ type: 'ruined', who })
       return
     }
-    if (!TIER[t.tier].swaps) return
+    if (TIER[t.tier].swaps !== 'timer') return
     t.swapIn -= dt
     if (t.swapIn > 0) return
     t.swapIn = PACE.swapEvery
+    this.swapItems(t, who)
+  }
+
+  /** Any two may move, needed or not, so the swap never gives the hidden recipe away. */
+  private swapItems(t: TableSession, who: number) {
     const [a, b] = this.shuffle(t.items.filter(i => !i.picked))
     if (!a || !b) return
     ;[a.slot, b.slot] = [b.slot, a.slot]

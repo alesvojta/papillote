@@ -88,8 +88,8 @@ export const en = {
   tierInfo: {
     1: 'with the recipe, in any order',
     2: 'with the recipe, but in the right order',
-    3: 'no recipe, any order, things get shuffled',
-    4: 'no recipe, right order, things get shuffled',
+    3: 'no recipe, any order, things keep swapping',
+    4: 'no recipe, right order, a swap after every pick',
   },
   title: {
     tagline: 'the restaurant that can’t keep up',

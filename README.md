@@ -50,7 +50,7 @@ npm test         # tests, including a simulated player who guards the balance
 npm run build    # typecheck + production build into dist/
 ```
 
-How the code is organised and how to run the relay for two players is in [docs/development.md](docs/development.md). The project vocabulary is in [GLOSSARY.md](GLOSSARY.md) and the design decisions in [docs/adr/](docs/adr/), both in Czech.
+How the code is organised, what the stars of a dish do and how to run the relay for two players is in [docs/development.md](docs/development.md). The project vocabulary is in [GLOSSARY.md](GLOSSARY.md) and the design decisions in [docs/adr/](docs/adr/), both in Czech.
 
 ## License
 

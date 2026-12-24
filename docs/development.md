@@ -22,6 +22,30 @@ The version is in `package.json` and the settings show it. A new venue raises th
 - `test/journey.test.ts`: simulated people play the whole way from the burger bar to the grown sushi bar, to guard the pace of all three venues together.
 - `test/balance.test.ts`: a simulated player plays 30 shifts and guards the pace of progress, when the bistro becomes affordable, and that hiring cooks pays off.
 
+## Stars of a dish
+
+In the burger bar every dish can be cooked at one of four levels, shown as stars; the code calls them tiers. The player picks the level during the break. The bistro and the sushi bar have no stars. The numbers are in `TIER` and `PACE` in `src/game/content.ts`, the rules in `src/game/shift.ts`.
+
+| | 1★ Apprentice | 2★ By the Book | 3★ By Heart | 4★ Master |
+|---|---|---|---|---|
+| Recipe | shown | shown | hidden | hidden |
+| Order of ingredients | any | the right one | any | the right one |
+| Pay | 1× | 1.25× | 1.5× | 2× |
+| Extra ingredients on the table | 4 | 5 | 6 | 7 |
+| of which lookalikes, at most | 0 | 1 | 2 | 3 |
+| Swapping | no | no | every 1.5 s | after each right pick |
+| Dishes needed to unlock the next star | 4 | 6 | 8 | – |
+
+- **Swapping** makes two random ingredients not picked yet change places. At 3★ it runs on a timer, which picking neither triggers nor resets. At 4★ there is no timer: each right pick except the last one causes a swap, a mistake does not. The two are chosen from everything on the table, so the swap does not give away what belongs to the recipe.
+- **Lookalikes** are easy to mistake for an ingredient of the recipe, such as garlic for onion or sugar for salt.
+- **A mistake** takes 2 s off the time to cook. When the order matters, a right ingredient picked too early is a mistake too.
+- **Peeking** at a hidden recipe shows it for 2 s. The dish then pays 1× and does not count toward the next star.
+- **A perfect dish**, with no mistake and no peeking, pays 10% more at every level.
+- **Unlocking** counts only dishes cooked at the highest level unlocked so far. Each dish has its own stars.
+- **The same at every level:** the time to cook and the ingredients used up.
+- **Hired cooks** always get the 1× price and earn no stars.
+- **In the game for two** the unlocked stars are shared, but each player picks their own level.
+
 ## The relay for two players
 
 Run it locally with `npm install && npm run dev` in the `relay` folder. `npm run deploy` uploads it to Cloudflare. It is deployed separately from the game.

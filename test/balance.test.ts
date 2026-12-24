@@ -27,7 +27,8 @@ it.each([
   console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'cooks hired after', hired.join(), 'house after', houseAt, JSON.stringify(save.upgrades))
   expect(first.served).toBeGreaterThanOrEqual(6)
   expect(allRecipesAt).toBeGreaterThanOrEqual(7)
-  expect(allRecipesAt).toBeLessThanOrEqual(18)
+  // Luck alone moves a beginner between 17 and 21.
+  expect(allRecipesAt).toBeLessThanOrEqual(21)
   // The shift after which the player can afford the bistro; a pair has none.
   if (house) expect(houseAt).toBeGreaterThanOrEqual(house[0])
   expect(houseAt).toBeLessThanOrEqual(house?.[1] ?? 0)

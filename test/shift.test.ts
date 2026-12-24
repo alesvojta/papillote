@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MENU_SIZE, PACE, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId } from '../src/game/content'
+import { MENU_SIZE, PACE, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId, type Tier } from '../src/game/content'
 import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Save } from '../src/game/save'
 import { quickBonus, Shift, type GameEvent } from '../src/game/shift'
 import { seeded } from './seeded'
@@ -110,6 +110,51 @@ describe('shift', () => {
     const s = new Shift(save, seeded(6))
     for (let i = 0; i < 4; i++) { s.cook('burger'); cookAll(s); s.plates = [] }
     expect(save.recipes.burger.unlocked).toBe(2)
+  })
+
+  describe('swapping on the table', () => {
+    const cooking = (tier: Tier) => {
+      const save = newSave()
+      Object.assign(save.recipes.burger, { tier, unlocked: 4 })
+      const s = new Shift(save, seeded(8))
+      s.cook('burger')
+      s.drain()
+      return s
+    }
+    const swaps = (events: GameEvent[]) => events.filter(e => e.type === 'swap').length
+    const slots = (s: Shift) => new Map(s.table!.items.map(i => [i.id, i.slot]))
+    const pickNamed = (s: Shift, n: string) => { s.pick(s.table!.items.find(i => i.item === n)!.id); return swaps(s.drain()) }
+
+    it('never happens at tiers 1 and 2', () => {
+      for (const tier of [1, 2] as const) {
+        const s = cooking(tier)
+        expect(pickNamed(s, 'bunBottom')).toBe(0)
+        expect(swaps(run(s, 5))).toBe(0)
+      }
+    })
+
+    it('comes with time at tier 3, not with picks', () => {
+      const s = cooking(3)
+      expect(pickNamed(s, 'patty')).toBe(0)
+      expect(swaps(run(s, PACE.swapEvery - 0.2))).toBe(0)
+      expect(swaps(run(s, 0.4))).toBe(1)
+      expect(swaps(run(s, PACE.swapEvery))).toBe(1)
+    })
+
+    it('comes with each right pick but the last at tier 4, not with time or mistakes', () => {
+      const s = cooking(4)
+      expect(swaps(run(s, 2))).toBe(0)
+      expect(pickNamed(s, 'bunTop')).toBe(0)
+      const before = slots(s)
+      expect(pickNamed(s, 'bunBottom')).toBe(1)
+      const moved = s.table!.items.filter(i => i.slot !== before.get(i.id))
+      expect(moved).toHaveLength(2)
+      expect(moved.some(i => i.picked)).toBe(false)
+      expect(pickNamed(s, 'patty')).toBe(1)
+      expect(pickNamed(s, 'lettuce')).toBe(1)
+      expect(pickNamed(s, 'bunTop')).toBe(0)
+      expect(s.plates).toHaveLength(1)
+    })
   })
 
   it('refuses to cook without stock or counter space', () => {
