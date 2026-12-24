@@ -4,6 +4,8 @@ Hráč může mít víc podniků a v každém začíná od začátku. Mince, sm�
 
 Uložená hra zůstává ve verzi 3. Její nejvyšší úroveň je dál hráč a burgrárna, bistro je v novém poli `bistro`, které je `null`, dokud ho hráč neotevře. Bistro má vlastní suroviny, recepty a vylepšení i vlastní čtení ze souboru. Jeho pravidla dostanou jen data bistra, takže na kasu burgrárny nedosáhnou.
 
+Sushi bar je stejným způsobem v poli `sushi`. Otevřít ho může jen hráč, který má bistro, proto se bez bistra při čtení zahodí.
+
 Pole `venue` říká, ve kterém podniku hráč je, a hra v něm příště pokračuje.
 
 ## Zvažované možnosti
@@ -15,6 +17,6 @@ Pole `venue` říká, ve kterém podniku hráč je, a hra v něm příště pokr
 ## Důsledky
 
 - Starší uložené hry se načtou beze změny. Když starší verze hry otevře novější pozici, bistro nevidí a při uložení ho zahodí.
-- Společná restaurace používá stejná data jako burgrárna. Bistro se z ní při čtení vždy odstraní.
+- Společná restaurace používá stejná data jako burgrárna. Ostatní podniky se z ní při čtení vždy odstraní.
 - Další podnik přidá další pole. Koupě placená z více kas je možná, musí ale vzniknout jako výslovná akce nad celou uloženou hrou.
-- Směna v bistru připíše tržbu do kasy až na konci, takže předčasně opuštěná směna nic nezmění.
+- Směna v bistru i v sushi baru připíše tržbu do kasy až na konci, takže předčasně opuštěná směna nic nezmění.

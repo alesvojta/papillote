@@ -1,6 +1,5 @@
 /**
- * The sushi bar on screen. A playable trial for now: no shop, no saving and texts in Czech only.
- * They move to `src/i18n` once the shift proves to be fun.
+ * The sushi bar on screen. For now there is no shop, and the texts are in Czech only.
  */
 import type { Look } from '../game/save'
 import { t } from '../i18n'
@@ -12,6 +11,7 @@ import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { barArt, emptyPlateArt, knifeArt, plateArt, ROLL, rollArt } from './art'
 import { beltPoint, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
+import type { SushiSave } from './save'
 import { SushiShift, type Guest, type Plate, type SushiEvent } from './shift'
 
 const TEXT = {
@@ -34,6 +34,7 @@ const AROUND = {
 export class SushiView {
   readonly root = el('shift sushi')
   private shift: SushiShift
+  private setup: Setup
   private paused = false
   private ended = false
   private lastSecond = -1
@@ -44,8 +45,8 @@ export class SushiView {
   private guests: Keyed<Guest>
   private q = <T extends HTMLElement>(s: string) => this.root.querySelector<T>(s)!
 
-  constructor(private setup: Setup, look: Look, private onDone: () => void) {
-    const s = this.shift = new SushiShift(setup)
+  constructor(save: SushiSave, look: Look, private onDone: () => void) {
+    const s = this.shift = new SushiShift(save), setup = this.setup = s.setup
     this.root.innerHTML = `${img(barArt(), 'backdrop')}
       <div class="belt">${s.belt.map(() => '<u class="spot-mark"></u>').join('')}</div>
       <div class="chef"><div>${img(playerArt(look))}</div></div>
@@ -202,7 +203,7 @@ export class SushiView {
       if (sec > 0 && sec <= 10) sound.tick()
       if (sec === PACE.closingSoon) this.toast(t.shift.closingSoon)
     }
-    this.html(this.q('.coins'), money(s.coins))
+    this.html(this.q('.coins'), money(s.purse))
   }
   private drawRoll() {
     const { roll } = this.shift, knife = this.q('.knife')

@@ -121,7 +121,7 @@ export const en = {
     buyHint: 'Missing? Click to buy at triple price',
   },
   street: {
-    title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
+    title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sushi: 'Round & Round', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
     about: 'An evening bistro with its own purse. A fresh start.',
     burgerFacts: (shifts: number, known: number, all: number) => `${shifts} ${shifts === 1 ? 'shift' : 'shifts'}, ${known} of ${all} recipes`,
     purse: (sum: string, shifts: number) => `${sum} in the purse, ${shifts} ${shifts === 1 ? 'shift' : 'shifts'}`,

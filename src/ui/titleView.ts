@@ -1,4 +1,4 @@
-import { newSave, starCount, type Bistro, type Look, type Save, type Venue } from '../game/save'
+import { newSave, openVenues, starCount, venueOf, type Look, type Save } from '../game/save'
 import { t } from '../i18n'
 import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
@@ -191,14 +191,16 @@ export class TitleView {
     const on = `data-slot="${slot}"`
     return `<div class="slot"><h2 class="${name.length > 16 ? 'long' : ''}">${escapeHtml(name)}</h2>
       ${picture}
-      ${save.bistro ? this.places(save, save.bistro) : `<div class="facts"><span>${money(save.coins)}</span><span>${starCount(save)} ★</span><span>${t.break.shift(save.shifts + 1)}</span></div>`}
+      ${openVenues(save).length > 1 ? this.places(save) : `<div class="facts"><span>${money(save.coins)}</span><span>${starCount(save)} ★</span><span>${t.break.shift(save.shifts + 1)}</span></div>`}
       <button class="big" data-do="play" ${on}>${t.title.play}</button>
       <div class="tools"><button data-do="edit" ${on}>${t.title.edit}</button><button data-do="export" ${on}>${t.title.export}</button><button data-do="delete" ${on}>${t.title.delete}</button></div></div>`
   }
   /** Each venue with its own purse; the marked one is where the game goes on. */
-  private places(save: Save, bistro: Bistro): string {
-    const row = (venue: Venue, at: { coins: number; shifts: number }) => `<div class="${save.venue === venue ? 'here' : ''}"><b>${t.street[venue]}</b><span>${money(at.coins)}</span><span>${t.break.shift(at.shifts + 1)}</span></div>`
-    return `<div class="places">${row('burgers', save)}${row('bistro', bistro)}</div>`
+  private places(save: Save): string {
+    return `<div class="places">${openVenues(save).map(venue => {
+      const { coins, shifts } = venueOf(save, venue)!
+      return `<div class="${save.venue === venue ? 'here' : ''}"><b>${t.street[venue]}</b><span>${money(coins)}</span><span>${t.break.shift(shifts + 1)}</span></div>`
+    }).join('')}</div>`
   }
   private editor(e: Editing): string {
     const row = (part: keyof Look, label: string) => `<div class="choice"><span>${label}</span>${LOOKS[part].map((c, i) => `

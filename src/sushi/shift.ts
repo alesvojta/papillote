@@ -1,4 +1,5 @@
 /** One shift in the sushi bar, without any drawing. The view sends commands, calls `tick` and drains events. */
+import { setupOf, type SushiSave } from './save'
 import { DROP, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
 
 export interface Plate { id: number; kind: Kind; crooked: boolean; /** Laps travelled. */ age: number; /** On its last lap, which always leads past every guest. */ last: boolean }
@@ -28,7 +29,9 @@ export type SushiEvent =
 export class SushiShift {
   timeLeft = PACE.shiftLength
   over = false
+  /** Earned so far. The save gets it only when the shift ends, so an unfinished one changes nothing. */
   coins = 0
+  readonly setup: Setup
   guests: Guest[] = []
   roll: Roll | null = null
   /** The roll to cut next, chosen ahead. */
@@ -40,18 +43,23 @@ export class SushiShift {
   turn = 0
   readonly stats = { plates: 0, guests: 0, whole: 0, lost: 0, crooked: 0, spoiled: 0, earned: 0, bonus: 0 }
 
+  private readonly before: number
   private ids = 0
   private nextIn = 0.5
   private events: SushiEvent[] = []
 
-  constructor(readonly setup: Setup, private rng: () => number = Math.random) {
-    this.belt = Array(setup.places).fill(null)
+  constructor(private save: SushiSave, private rng: () => number = Math.random) {
+    this.setup = setupOf(save)
+    this.before = save.coins
+    this.belt = Array(this.setup.places).fill(null)
   }
   drain() {
     const out = this.events
     this.events = []
     return out
   }
+  /** Everything there is to spend right now. */
+  get purse() { return this.before + this.coins }
   /** Where a place on the belt is now, as a share of the way around. */
   at(place: number) { return (place / this.belt.length + this.turn) % 1 }
   craving(g: Guest): Kind | null { return g.plate ? null : g.wants[g.stack.length] ?? null }
@@ -208,6 +216,8 @@ export class SushiShift {
     this.waiting = []
     this.roll = null
     this.next = null
+    this.save.coins = this.purse
+    this.save.shifts++
     this.events.push({ type: 'end' })
   }
   private random(n: number) { return Math.floor(this.rng() * n) }

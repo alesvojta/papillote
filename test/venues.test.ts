@@ -3,8 +3,11 @@ import { BISTRO_UPGRADES } from '../src/bistro/content'
 import { grownBistro, newBistro } from '../src/bistro/save'
 import { BistroShift } from '../src/bistro/shift'
 import { BISTRO_HOUSE, RECIPE_IDS, RECORDS } from '../src/game/content'
-import { buyBistro, buyRecord, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, openBistro, parseSave, seesStreet, type Save } from '../src/game/save'
+import { buyBistro, buyRecord, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
+import { KINDS, SUSHI_UPGRADES } from '../src/sushi/content'
+import { grownSushi, newSushi, setupOf } from '../src/sushi/save'
+import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
 
 /** A game well under way in both venues. */
@@ -12,6 +15,12 @@ function both(): Save {
   const save = { ...newSave(), name: 'Jana', coins: 700, shifts: 21, records: ['tiptoe', 'swing', 'valse'] } as Save
   save.cooks = ['fries', null]
   save.bistro = { ...grownBistro(), coins: 123, shifts: 4, gramophone: 'mix', playing: 'swing' }
+  return save
+}
+/** A game with the sushi bar as well. */
+function three(): Save {
+  const save = both()
+  save.sushi = { ...grownSushi(), coins: 456, shifts: 2, gramophone: 'swing', playing: 'swing' }
   return save
 }
 const reload = (save: unknown) => parseSave(JSON.stringify(save))
@@ -24,7 +33,7 @@ describe('a saved game with two venues', () => {
   })
   it('reads every older version as a burger bar just as the player left it', () => {
     const { bistro: _, ...published } = { ...both(), records: ['tiptoe', 'swing'] }
-    expect(reload(published)).toEqual({ ...published, bistro: null })
+    expect(reload(published)).toEqual({ ...published, bistro: null, sushi: null })
     const { cooks: _c, records: _r, gramophone: _g, playing: _p, ...older } = published
     expect(reload({ ...older, version: 1 })).toMatchObject({ name: 'Jana', coins: 700, shifts: 21, cooks: [], records: ['tiptoe'], bistro: null })
     expect(reload({ ...older, version: 2, coins: 9800 })).toMatchObject({ version: 3, coins: 700, shifts: 21 })
@@ -52,6 +61,69 @@ describe('a saved game with two venues', () => {
     openBistro(save).coins = 77
     expect(openBistro(save).coins).toBe(77)
     expect(burgers(save)).toEqual(burgers(both()))
+  })
+})
+
+describe('a saved game with the sushi bar', () => {
+  it('survives storing, export and import', () => {
+    expect(reload(three())).toEqual(three())
+    expect(reload({ ...three(), venue: 'sushi' })).toEqual({ ...three(), venue: 'sushi' })
+  })
+  it('reads a published game with a bistro just as the player left it', () => {
+    const { sushi: _, ...published } = both()
+    expect(reload(published)).toEqual({ ...published, sushi: null })
+    expect(reload({ ...published, venue: 'sushi' })!.venue).toBe('burgers')
+  })
+  it('repairs a damaged or forged sushi bar and leaves the other venues alone', () => {
+    for (const sushi of [null, 'x', 7, true, []]) expect(reload({ ...both(), sushi })).toEqual(both())
+    const forged = {
+      coins: -5, shifts: 'x', stock: { rice: 2.7, patty: 9, tuna: null, nori: -1 }, kinds: ['tuna', 'tuna', 'burger', { x: 1 }],
+      upgrades: { belt: 99, stools: -1, covers: '1', helipad: 3 }, gramophone: 'bossa', playing: 'moon',
+    }
+    const empty = Object.fromEntries(Object.keys(newSushi().stock).map(i => [i, 0]))
+    expect(reload({ ...both(), sushi: forged })).toEqual({ ...both(), sushi: {
+      coins: 0, shifts: 0, stock: { ...empty, rice: 2 }, kinds: ['cucumber', 'salmon', 'tuna'],
+      upgrades: { belt: SUSHI_UPGRADES.belt.length, stools: 0, covers: 0, knife: 0 }, gramophone: 'tiptoe', playing: 'tiptoe',
+    } })
+    expect(reload({ ...both(), sushi: { stock: 5, kinds: 'x', upgrades: null } })!.sushi).toMatchObject({ coins: 0, kinds: ['cucumber', 'salmon'] })
+  })
+  it('opens from scratch, only once and only for somebody with a bistro', () => {
+    const save = both()
+    expect(openVenues(save)).toEqual(['burgers', 'bistro'])
+    expect(goTo(save, 'sushi')).toBe(false)
+    expect(openSushi(save)).toMatchObject(newSushi())
+    openSushi(save)!.coins = 77
+    expect(openSushi(save)!.coins).toBe(77)
+    expect({ ...save, sushi: null }).toEqual(both())
+    expect(openVenues(save)).toEqual(['burgers', 'bistro', 'sushi'])
+    expect(openSushi(newSave())).toBeNull()
+    expect(reload({ ...three(), bistro: null, venue: 'sushi' })).toMatchObject({ bistro: null, sushi: null, venue: 'burgers' })
+  })
+  it('has its own purse and gramophone, and the player can go to any open venue', () => {
+    const save = three()
+    save.sushi!.coins = RECORDS.bossa.price!
+    expect(buyRecord(save, 'bossa', save.sushi!)).toBe(true)
+    expect([save.coins, save.bistro!.coins, save.sushi!.coins]).toEqual([700, 123, 0])
+    expect([save.gramophone, save.bistro!.gramophone, save.sushi!.gramophone]).toEqual(['tiptoe', 'mix', 'bossa'])
+    expect(buyRecord(save, 'tango', save.sushi!)).toBe(false)
+    expect([goTo(save, 'sushi'), goTo(save, 'sushi'), goTo(save, 'bistro'), goTo(save, 'burgers')]).toEqual([true, false, true, true])
+  })
+  it('gets the takings only when the shift ends, and no other venue gets anything', () => {
+    const save = three(), s = new SushiShift(save.sushi!, seeded(1))
+    s.tick(0.05)
+    s.coins = 60
+    expect(s.purse).toBe(516)
+    s.timeLeft = 0
+    expect(save).toEqual(three())
+    s.tick(0)
+    s.tick(0)
+    expect(save).toEqual({ ...three(), sushi: { ...three().sushi, coins: 516, shifts: 3 } })
+  })
+  it('grows with what was learned and bought', () => {
+    expect(setupOf(newSushi())).toEqual({ kinds: ['cucumber', 'salmon'], seats: 4, places: 12, laps: 3, tolerance: 0.025 })
+    const grown = setupOf(grownSushi())
+    expect(grown).toMatchObject({ kinds: KINDS, seats: 6, places: 16, laps: 4 })
+    expect(grown.tolerance).toBeCloseTo(0.035)
   })
 })
 
@@ -132,10 +204,10 @@ it('the records of the bistro are not for sale without it, its own never is, and
   expect(reload(silent)).toMatchObject({ records: ['tiptoe', 'valse'], bistro: { gramophone: 'valse', playing: 'valse' } })
 })
 
-it('a shared restaurant has no bistro, whatever its file or the other browser says', () => {
+it('a shared restaurant has no other venue, whatever its file or the other browser says', () => {
   const shared = found({ name: 'A', look: newSave().look })
   expect(shared.save.bistro).toBeNull()
-  const forged = { ...shared, save: { ...shared.save, records: ['tiptoe', 'valse', 'tango'], gramophone: 'valse', bistro: grownBistro(), venue: 'bistro' } }
+  const forged = { ...shared, save: { ...shared.save, records: ['tiptoe', 'valse', 'tango'], gramophone: 'valse', bistro: grownBistro(), sushi: grownSushi(), venue: 'sushi' } }
   expect(parseShared(JSON.stringify(forged))).toEqual(shared)
-  expect(readCopy(forged)!.save.bistro).toBeNull()
+  expect(readCopy(forged)!.save).toMatchObject({ bistro: null, sushi: null, venue: 'burgers' })
 })

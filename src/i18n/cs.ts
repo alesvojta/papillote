@@ -122,7 +122,7 @@ export const cs: Dictionary = {
     buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
   },
   street: {
-    title: 'Ulice', burgers: 'Burgrárna', bistro: 'U Reného', sale: 'Na prodej', house: 'Zavřený dům', here: 'tady jsi', go: 'Přejít sem', buy: 'Koupit',
+    title: 'Ulice', burgers: 'Burgrárna', bistro: 'U Reného', sushi: 'Kolem dokola', sale: 'Na prodej', house: 'Zavřený dům', here: 'tady jsi', go: 'Přejít sem', buy: 'Koupit',
     about: 'Večerní bistro s vlastní kasou. Začneš v něm od začátku.',
     burgerFacts: (shifts: number, known: number, all: number) => `${shiftCount(shifts)}, ${known} z ${all} receptů`,
     purse: (sum: string, shifts: number) => `v kase ${sum}, ${shiftCount(shifts)}`,

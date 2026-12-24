@@ -11,9 +11,9 @@
 .sushi .plate s::after { top: 8px; height: 7px; transform-origin: 50% 1px; transform: rotate(-60deg); }
 @keyframes land { from { transform: translateY(-46px) scale(1.25); opacity: 0; } }
 
-.sushi .chef { position: absolute; left: 244px; top: 316px; width: 136px; height: 123px; overflow: hidden; pointer-events: none; }
+.sushi .chef { position: absolute; left: 388px; top: 316px; width: 136px; height: 123px; overflow: hidden; pointer-events: none; }
 .sushi .chef img { width: 136px; }
-.sushi .board { position: absolute; left: 242px; top: 442px; width: 372px; height: 140px; border-radius: 14px; }
+.sushi .board { position: absolute; left: 386px; top: 442px; width: 372px; height: 140px; border-radius: 14px; }
 .sushi .roll-art, .sushi .marks { position: absolute; pointer-events: none; }
 .sushi .roll-art { left: 16px; top: 32px; }
 .sushi .roll-art img { width: 348px; }
@@ -24,12 +24,13 @@
 .sushi .knife { position: absolute; left: -29px; top: 396px; pointer-events: none; will-change: transform; }
 .sushi .knife img { width: 60px; }
 .sushi:not(.cutting) .knife { display: none; }
-.sushi .waiting { position: absolute; left: 252px; top: 466px; display: flex; pointer-events: none; }
+.sushi .waiting { position: absolute; left: 396px; top: 466px; display: flex; pointer-events: none; }
 .sushi .waiting img { width: 88px; }
-.sushi .cut { position: absolute; left: 626px; top: 452px; width: 132px; height: 88px; border-radius: 14px; font-size: 36px; background: var(--red); color: var(--paper); box-shadow: var(--lift); }
+/* On the left, so that the left thumb cuts while the right one chooses rolls. */
+.sushi .cut { position: absolute; left: 242px; top: 452px; width: 132px; height: 88px; border-radius: 14px; font-size: 36px; background: var(--red); color: var(--paper); box-shadow: var(--lift); }
 .sushi .cut:active { transform: translateY(2px); }
 .sushi:not(.cutting) .cut { opacity: .45; }
-.sushi .cuts-left { position: absolute; left: 616px; width: 152px; top: 550px; text-align: center; color: var(--paper); pointer-events: none; }
+.sushi .cuts-left { position: absolute; left: 232px; width: 152px; top: 550px; text-align: center; color: var(--paper); pointer-events: none; }
 .sushi .verdict { position: absolute; top: 404px; transform: translateX(-50%); padding: 3px 14px; border-radius: 9px; background: var(--gold); box-shadow: var(--lift); pointer-events: none; animation: verdict .7s forwards; }
 .sushi .verdict.bad { background: #a8452f; color: var(--paper); }
 @keyframes verdict { from { opacity: 0; } 20%, 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -16px); } }
@@ -71,6 +72,9 @@
 
 .sushi-intro { background: #2f3d63; display: grid; place-items: center; }
 .sushi-intro .card { width: 860px; padding: 28px 48px; }
-.sushi-intro ol { text-align: left; font-size: 25px; padding-left: 30px; margin: 14px 0 20px; }
+.sushi-intro ol { text-align: left; font-size: 22px; padding-left: 30px; margin: 8px 0 10px; }
 .sushi-intro li { margin-bottom: 7px; }
 .sushi-intro .card > div { display: flex; justify-content: center; gap: 18px; }
+.sushi-intro p { margin: 10px 0 8px; }
+.sushi-intro button { padding: 8px 24px; border-radius: 10px; font-size: 24px; background: var(--cream); box-shadow: var(--lift); }
+.sushi-intro button:disabled { opacity: .5; box-shadow: none; }

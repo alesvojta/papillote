@@ -47,8 +47,8 @@ export function readPerson(x: any): Person {
   return { name: name.trim().replace(/^Hráč [12]$/, ''), look }
 }
 export function readCopy(x: any): Copy | null {
-  // Without the bistro from the start, so that nothing it brings gets in either.
-  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null }))
+  // Without the other venues from the start, so that nothing they bring gets in either.
+  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null, sushi: null }))
   if (!save) return null
   save.cooks = []
   const tiers = [0, 1].map(i => {

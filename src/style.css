@@ -491,6 +491,8 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 
 /* A saved game with more venues */
 .slot .places { width: 100%; margin: 0 0 8px; }
+/* The third row takes its room from the picture. */
+.slot:has(.places > :nth-child(3)) > img { width: 150px; }
 .slot .places > div { display: flex; gap: 8px; padding: 0 8px; border-radius: 7px; font-size: 21px; line-height: 27px; white-space: nowrap; }
 .slot .places .here { background: var(--cream); }
 .slot .places b { margin-right: auto; }

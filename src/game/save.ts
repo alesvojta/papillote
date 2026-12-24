@@ -1,9 +1,10 @@
 import {
-  BISTRO_HOUSE, BISTRO_RECORD, COOKS, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, MENU_SIZE, PACE, portionOf, POWER, POWERUP_IDS, POWERUPS, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES,
   type PowerupId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
 import { newBistro, readBistro, type BistroSave } from '../bistro/save'
+import { newSushi, readSushi, type SushiSave } from '../sushi/save'
 
 export interface RecipeProgress {
   owned: boolean
@@ -24,9 +25,12 @@ export interface Gramophone {
   /** The record on it now, from the latest shift. */
   playing: RecordId
 }
-export type Venue = 'burgers' | 'bistro'
+export const VENUES = ['burgers', 'bistro', 'sushi'] as const
+export type Venue = (typeof VENUES)[number]
 /** The bistro the player has opened, with a gramophone of its own. */
 export type Bistro = BistroSave & Gramophone
+/** The sushi bar the player has opened, with a gramophone of its own. */
+export type Sushi = SushiSave & Gramophone
 /**
  * One player's game. The name, look and records belong to the player; everything else at the
  * top level belongs to the burger bar, the first venue. A shared restaurant is a burger bar too.
@@ -49,6 +53,8 @@ export interface Save extends Gramophone {
   cooks: (RecipeId | null)[]
   /** Null until the player opens it. Always null in a shared restaurant. */
   bistro: Bistro | null
+  /** Null until the player opens it, which takes a bistro. Always null in a shared restaurant. */
+  sushi: Sushi | null
   /** Where the player is, so the game goes on there next time. */
   venue: Venue
 }
@@ -66,8 +72,8 @@ export function newSave(): Save {
     // One of each to try out.
     powerups: { espresso: 1, pretzels: 1, broom: 0, bell: 0 },
     loadout: ['espresso', 'pretzels'],
-    records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: 'tiptoe', playing: 'tiptoe',
-    cooks: [], bistro: null, venue: 'burgers',
+    records: RECORD_IDS.filter(r => RECORDS[r].price === 0), gramophone: FIRST_RECORD, playing: FIRST_RECORD,
+    cooks: [], bistro: null, sushi: null, venue: 'burgers',
   }
 }
 
@@ -75,6 +81,12 @@ export function newSave(): Save {
 export function openBistro(s: Save): Bistro {
   if (!s.records.includes(BISTRO_RECORD)) s.records = [...s.records, BISTRO_RECORD]
   return s.bistro ??= { ...newBistro(), gramophone: BISTRO_RECORD, playing: BISTRO_RECORD }
+}
+
+/** The player opens the sushi bar, again from scratch. Only somebody with a bistro can. */
+export function openSushi(s: Save): Sushi | null {
+  if (!s.bistro) return null
+  return s.sushi ??= { ...newSushi(), gramophone: FIRST_RECORD, playing: FIRST_RECORD }
 }
 
 /** A restaurant for two gets more customers, so it starts with twice the stock. */
@@ -85,6 +97,10 @@ export function newSharedSave(): Save {
 }
 
 // ---- Derived numbers
+
+/** What belongs to a venue, its purse included, or null when it is not open. */
+export const venueOf = (s: Save, venue: Venue): Save | Bistro | Sushi | null => (venue === 'burgers' ? s : s[venue])
+export const openVenues = (s: Save) => VENUES.filter(v => venueOf(s, v))
 
 export const menuOf = (s: Save) => RECIPE_IDS.filter(r => s.recipes[r].owned && s.recipes[r].onMenu)
 export const menuFull = (s: Save) => menuOf(s).length >= MENU_SIZE
@@ -103,7 +119,7 @@ export const wasteFine = (coins: number, costs: number[]) => Math.min(coins, cos
 export const seesStreet = (s: Save) => !!s.bistro || RECIPE_IDS.filter(r => s.recipes[r].owned).length >= BISTRO_HOUSE.recipes
 export const canBuyBistro = (s: Save) => !s.bistro && seesStreet(s) && s.coins >= BISTRO_HOUSE.price
 /** Whether the gramophone shows this record at all. */
-export const offersRecord = (s: Save, r: RecordId) => !RECORDS[r].bistro || !!s.bistro
+export const offersRecord = (s: Save, r: RecordId) => !!venueOf(s, RECORDS[r].venue ?? 'burgers')
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
 
 // ---- Break actions. Each returns whether it happened.
@@ -162,7 +178,7 @@ export function toggleLoadout(s: Save, p: PowerupId): boolean {
   return true
 }
 /** Paid from the purse of the venue `at`. Plays there right away, unless the records take turns. */
-export function buyRecord(s: Save, r: RecordId, at: Save | Bistro = s): boolean {
+export function buyRecord(s: Save, r: RecordId, at: Save | Bistro | Sushi = s): boolean {
   const { price } = RECORDS[r]
   if (price === null || !offersRecord(s, r) || s.records.includes(r) || !pay(at, price)) return false
   s.records = RECORD_IDS.filter(x => x === r || s.records.includes(x))
@@ -202,7 +218,7 @@ export function buyBistro(s: Save): boolean {
   return goTo(s, 'bistro')
 }
 export function goTo(s: Save, venue: Venue): boolean {
-  if (venue === s.venue || (venue === 'bistro' && !s.bistro)) return false
+  if (venue === s.venue || !venueOf(s, venue)) return false
   s.venue = venue
   return true
 }
@@ -250,16 +266,17 @@ export function parseSave(json: string | null): Save | null {
     for (const u of UPGRADE_IDS) s.upgrades[u] = int(raw.upgrades?.[u], 0, UPGRADES[u].length)
     for (const p of POWERUP_IDS) s.powerups[p] = int(raw.powerups?.[p], s.powerups[p], POWER.pieces)
     if (Array.isArray(raw.loadout)) s.loadout = POWERUP_IDS.filter(p => raw.loadout.includes(p)).sort((a, b) => raw.loadout.indexOf(a) - raw.loadout.indexOf(b)).slice(0, POWER.kinds)
-    if (Array.isArray(raw.records)) s.records = RECORD_IDS.filter(r => s.records.includes(r) || (!RECORDS[r].bistro && raw.records.includes(r)))
-    const bistro = readBistro(raw.bistro)
-    if (bistro) {
-      Object.assign(openBistro(s), bistro)
-      s.records = RECORD_IDS.filter(r => s.records.includes(r) || raw.records?.includes?.(r))
-      // A bistro opened before it had music remembers a record nobody chose.
-      if (raw.records?.includes?.(BISTRO_RECORD)) readGramophone(s, raw.bistro, s.bistro!)
-      if (raw.venue === 'bistro') s.venue = 'bistro'
-    }
+    const records: unknown[] = Array.isArray(raw.records) ? raw.records : []
+    const bistro = readBistro(raw.bistro), sushi = readSushi(raw.sushi)
+    if (bistro) Object.assign(openBistro(s), bistro)
+    if (bistro && sushi) Object.assign(openSushi(s)!, sushi)
+    // Only now is it known which venues are open, and so which records there can be.
+    s.records = RECORD_IDS.filter(r => s.records.includes(r) || (records.includes(r) && offersRecord(s, r)))
+    // A bistro opened before it had music remembers a record nobody chose.
+    if (s.bistro && records.includes(BISTRO_RECORD)) readGramophone(s, raw.bistro, s.bistro)
+    if (s.sushi) readGramophone(s, raw.sushi, s.sushi)
     readGramophone(s, raw, s)
+    if (openVenues(s).includes(raw.venue)) s.venue = raw.venue
     for (const r of RECIPE_IDS) {
       const p = s.recipes[r], q = raw.recipes?.[r]
       if (!q) continue

@@ -48,7 +48,7 @@ const r = (x: number, y: number, w: number, h: number, f: string, rx = 0, s = tr
 const p = (d: string, f: string, s = true) => `<path d="${d}" fill="${f}"${s ? ' filter="url(#s)"' : ''}/>`
 
 /** The roll on the board, shared by the painting and the moving parts. */
-export const ROLL = { x: 272, y: 512, w: 308 }
+export const ROLL = { x: 416, y: 512, w: 308 }
 export const knifeArt = () => picture(svg(60, 160, p('M22 56H36V148Q22 136 22 112Z', '#e8edec') + p('M22 56H26V126Q22 116 22 112Z', '#b9c4c4', false) + r(20, 6, 18, 52, '#5a3426', 7)))
 
 /** Pieces of the roll between the cuts made so far, slightly apart. Drawn anew only after a cut. */
@@ -74,7 +74,7 @@ export function barArt(): string {
   b += r(122, 222, 756, 490, '#8f6238', 118) + r(122, 212, 756, 490, '#dcb27a', 118) + r(150, 242, 700, 430, '#c3965f', 98, false)
   b += belt('#39434f', 66) + belt('#56626e', 54)
   b += r(224, 314, 552, 286, '#c99a63', 46) + r(232, 322, 536, 270, '#a87849', 40, false)
-  b += r(242, 442, 372, 140, '#f0d9ac', 14) + r(250, 450, 356, 124, '#e4c792', 10, false)
+  b += r(386, 442, 372, 140, '#f0d9ac', 14) + r(394, 450, 356, 124, '#e4c792', 10, false)
   b += r(1000, -10, 300, 740, '#3b4a78')
   for (const s of [82, 918]) b += r(s - 5, 510, 10, 44, '#8f6238') + `<ellipse cx="${s}" cy="556" rx="24" ry="8" fill="#8f6238" filter="url(#s)"/><ellipse cx="${s}" cy="506" rx="36" ry="12" fill="#d9604a" filter="url(#s)"/>`
   for (const l of [166, 334, 500, 666, 834]) {

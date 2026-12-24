@@ -1,4 +1,4 @@
-/** Everything tunable in the sushi bar Kolem dokola, the third venue. Coins and stock come later. */
+/** Everything tunable in the sushi bar Kolem dokola, the third venue. */
 export type Kind = 'cucumber' | 'salmon' | 'avocado' | 'shrimp' | 'tuna'
 
 /** `price` = one plate, `sweep` = seconds the knife takes to cross the roll. */
@@ -10,6 +10,26 @@ export const ROLLS: Record<Kind, { price: number; sweep: number }> = {
   tuna: { price: 25, sweep: 3.2 },
 }
 export const KINDS = Object.keys(ROLLS) as Kind[]
+/** Known from the start. */
+export const FIRST_KINDS: Kind[] = ['cucumber', 'salmon']
+
+/** Every roll needs rice, seaweed and its own filling. The sushi bar has its own stock. */
+export type SushiStockId = 'rice' | 'nori' | Kind
+export const SUSHI_STOCK_IDS: SushiStockId[] = ['rice', 'nori', ...KINDS]
+export const rollNeeds = (k: Kind): SushiStockId[] => ['rice', 'nori', k]
+
+/** Prices of the levels, not balanced yet. `UPGRADE_STEP` says what each level brings. */
+export type SushiUpgradeId = 'belt' | 'stools' | 'covers' | 'knife'
+export const SUSHI_UPGRADES: Record<SushiUpgradeId, number[]> = {
+  belt: [400, 900],
+  stools: [700, 1500],
+  covers: [1800],
+  knife: [1000],
+}
+export const SUSHI_UPGRADE_IDS = Object.keys(SUSHI_UPGRADES) as SushiUpgradeId[]
+export const START = { seats: 4, places: 12, laps: 3, tolerance: 0.025 }
+/** Places on the belt, seats, laps a plate stays fresh and the reach of a precise cut. */
+export const UPGRADE_STEP: Record<SushiUpgradeId, number> = { belt: 2, stools: 1, covers: 1, knife: 0.01 }
 
 /** How far the sushi bar has grown. */
 export interface Setup {
@@ -21,11 +41,6 @@ export interface Setup {
   laps: number
   /** How far from a mark a cut is still precise, as a share of the roll's length. */
   tolerance: number
-}
-export type SetupId = 'start' | 'grown'
-export const SETUPS: Record<SetupId, Setup> = {
-  start: { kinds: ['cucumber', 'salmon'], seats: 4, places: 12, laps: 3, tolerance: 0.025 },
-  grown: { kinds: KINDS, seats: 6, places: 16, laps: 4, tolerance: 0.035 },
 }
 
 export const PACE = {

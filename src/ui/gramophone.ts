@@ -1,6 +1,6 @@
-/** The gramophone in the break of either venue: records, samples and the sound switches. */
+/** The gramophone in the break of any venue: records, samples and the sound switches. */
 import { RECORD_IDS, RECORDS, type RecordId } from '../game/content'
-import { offersRecord, type Bistro, type Save } from '../game/save'
+import { offersRecord, type Bistro, type Save, type Sushi } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { audioIcon, gramophoneArt, recordArt } from './art'
@@ -12,7 +12,7 @@ export const gramophoneButton = () =>
   `<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>`
 
 /** `at` is the venue whose gramophone this is and whose purse pays. */
-export function gramophoneCard(s: Save, at: Save | Bistro): string {
+export function gramophoneCard(s: Save, at: Save | Bistro | Sushi): string {
   const silent = isMuted('music'), mixing = at.gramophone === 'mix', canMix = s.records.length > 1
   const shown = RECORD_IDS.filter(r => offersRecord(s, r))
   const card = (r: RecordId) => {

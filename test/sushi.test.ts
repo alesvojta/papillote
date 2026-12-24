@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { beltPoint, PACE, ROLLS, SETUPS, type Kind, type SetupId } from '../src/sushi/content'
+import { beltPoint, PACE, ROLLS, type Kind } from '../src/sushi/content'
+import { grownSushi, newSushi } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
+import { play, PLAYERS, STEP } from './sushiPlayer'
 
-const STEP = 0.02
 /** Set to true to see the numbers. */
 const SHOW = false
+type SetupId = 'start' | 'grown'
+/** The only place where the tests set up a shift. */
+const open = (setup: SetupId, seed: number) => new SushiShift(setup === 'grown' ? grownSushi() : newSushi(), seeded(seed))
 const run = (s: SushiShift, seconds: number) => { for (let t = 0; t < seconds; t += STEP) s.tick(STEP) }
 /** Cuts the whole roll, precisely or far from every mark. */
 function slice(s: SushiShift, kind: Kind, well = true) {
@@ -17,7 +21,7 @@ function slice(s: SushiShift, kind: Kind, well = true) {
   }
 }
 const empty = (setup: SetupId = 'start') => {
-  const s = new SushiShift(SETUPS[setup], seeded(1))
+  const s = open(setup, 1)
   ;(s as unknown as { nextIn: number }).nextIn = 1e9
   return s
 }
@@ -71,7 +75,7 @@ it('with a full belt plates wait and nothing else can be cut', () => {
   expect(s.next).toBe('salmon')
 })
 it('a guest takes only what they crave, in order, and pays a bonus for a whole stack', () => {
-  const s = new SushiShift(SETUPS.start, seeded(3))
+  const s = open('start', 3)
   run(s, 1)
   const g = s.guests[0]
   ;(s as unknown as { nextIn: number }).nextIn = 1e9
@@ -86,7 +90,7 @@ it('a guest takes only what they crave, in order, and pays a bonus for a whole s
   expect(s.coins).toBe(sum + Math.round(sum * PACE.stackBonus * 2))
 })
 it('an impatient guest pays only for what they ate', () => {
-  const s = new SushiShift(SETUPS.start, seeded(3))
+  const s = open('start', 3)
   run(s, 1)
   ;(s as unknown as { nextIn: number }).nextIn = 1e9
   s.guests[0].wants = ['salmon', 'cucumber']
@@ -96,33 +100,8 @@ it('an impatient guest pays only for what they ate', () => {
   expect(s.stats.lost).toBe(1)
 })
 
-/** How a person plays: `aim` is the spread of taps in seconds, `think` the pause before choosing a roll. */
-const PLAYERS = { beginner: { aim: 0.11, think: 1.6 }, skilled: { aim: 0.05, think: 0.6 } }
-function play(setup: SetupId, who: keyof typeof PLAYERS, seed: number) {
-  const s = new SushiShift(SETUPS[setup], seeded(seed)), rng = seeded(seed + 500), { aim, think } = PLAYERS[who]
-  const normal = () => (rng() + rng() + rng() + rng() - 2) * 1.73
-  let wait = think, off = normal() * aim, busy = 0, full = 0, ticks = 0
-  while (!s.over) {
-    s.tick(STEP)
-    ticks++
-    if (s.waiting.length) full++
-    if (s.roll) {
-      busy++
-      wait = think
-      const r = s.roll, m = r.marks.filter(m => m.cut === null).sort((a, b) => a.at - b.at)
-      const at = r.way > 0 ? m[0].at : m[m.length - 1].at, past = (r.knife - at) * r.way * ROLLS[r.kind].sweep
-      if (past >= off && r.pause === 0) { s.cut(); off = normal() * aim }
-    } else if ((wait -= STEP) < 0) {
-      // Whatever is wanted now or soon and is not on the belt.
-      const need = (k: Kind) => s.guests.reduce((n, g) => n + (s.craving(g) === k ? 1.5 : 0) + (s.later(g) === k ? 1 : 0), 0) - s.belt.filter(p => p?.kind === k && !p.last).length
-      const best = [...s.setup.kinds].sort((a, b) => need(b) - need(a))[0]
-      if (need(best) > 0.5) s.choose(best)
-    }
-  }
-  return { ...s.stats, busy: busy / ticks, full: full / ticks }
-}
 const average = (setup: SetupId, who: keyof typeof PLAYERS) => {
-  const all = Array.from({ length: 30 }, (_, i) => play(setup, who, i + 1))
+  const all = Array.from({ length: 60 }, (_, i) => play(open(setup, i + 1), PLAYERS[who], seeded(i + 501)))
   return Object.fromEntries(Object.keys(all[0]).map(k => [k, Math.round(all.reduce((n, x) => n + x[k as keyof typeof x], 0) / all.length * 100) / 100])) as ReturnType<typeof play>
 }
 describe('simulated players', () => {
@@ -130,6 +109,19 @@ describe('simulated players', () => {
     const beginner = average(setup, 'beginner'), skilled = average(setup, 'skilled')
     if (SHOW) console.log(setup, { beginner, skilled })
     expect(skilled.earned).toBeGreaterThan(beginner.earned * 1.05)
-    expect(beginner.whole).toBeGreaterThan(beginner.guests / 3)
+    // Even a beginner makes most guests happy at the start; the grown bar may be too much for them.
+    expect(beginner.whole).toBeGreaterThan((beginner.whole + beginner.lost) * (setup === 'start' ? 0.75 : 0.5))
+  })
+  it('the skilled one does about as well as the user did', () => {
+    // The user's shift in the grown bar on 2026-12-24: 80 plates, 24 happy guests, 3 lost, 3 crooked, 8 spoiled, 1658 coins.
+    const { plates, whole, lost, crooked, spoiled, earned } = average('grown', 'skilled')
+    expect(Math.abs(plates / 80 - 1)).toBeLessThan(0.1)
+    expect(Math.abs(earned / 1658 - 1)).toBeLessThan(0.1)
+    expect(Math.abs(whole / 24 - 1)).toBeLessThan(0.2)
+    for (const few of [lost, crooked]) {
+      expect(few).toBeGreaterThan(1)
+      expect(few).toBeLessThan(8)
+    }
+    expect(spoiled).toBeLessThan(18)
   })
 })
