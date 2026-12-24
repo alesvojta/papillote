@@ -116,6 +116,22 @@ _Avoid_: Papilota, talíř
 Číšník, který v bistru od začátku a zadarmo pracuje. Jen on nosí jídla ke stolům hostů, a to když na něj hráč zazvoní.
 _Avoid_: Obsluha, najatý pomocník, kuchař
 
+**Pás** (Belt):
+V sushi baru dopravník, na kterém talířky jezdí kolem hostů. Hosté si z něj berou sami a nic si neobjednávají.
+_Avoid_: Linka, výdej
+
+**Krájení** (Slicing):
+V sushi baru minihra, ve které hráč přesnými řezy rozdělí jednu rolku na několik talířků.
+_Avoid_: Vaření, stůl, balení
+
+**Chuť** (Craving):
+V sushi baru druh sushi, který si host vezme z pásu, jakmile pojede kolem. Je vidět i ta příští.
+_Avoid_: Objednávka
+
+**Komínek** (Stack):
+V sushi baru talířky, které host snědl a naskládal před sebe. Platí podle něj při odchodu.
+_Avoid_: Účet, věž
+
 **Dvojník** (Lookalike):
 Surovina na stole, která do receptu nepatří a je snadno zaměnitelná s tou, která do něj patří.
 _Avoid_: Falešná surovina, past

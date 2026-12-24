@@ -1,0 +1,214 @@
+/** One shift in the sushi bar, without any drawing. The view sends commands, calls `tick` and drains events. */
+import { DROP, PACE, ROLLS, SEATS, type Kind, type Setup } from './content'
+
+export interface Plate { id: number; kind: Kind; crooked: boolean; /** Laps travelled. */ age: number; /** On its last lap, which always leads past every guest. */ last: boolean }
+export interface Guest {
+  id: number; seat: number; face: number
+  /** Everything they will want, in order; the first one not on the stack is the craving. */
+  wants: Kind[]
+  stack: Plate[]
+  /** What they are eating and for how much longer. */
+  plate: Plate | null; eating: number
+  patience: number
+}
+export interface Roll {
+  id: number; kind: Kind
+  marks: { at: number; cut: number | null; precise: boolean }[]
+  /** The knife above the roll, 0 to 1, and which way it goes. */
+  knife: number; way: 1 | -1
+  /** Seconds until the next cut counts. */
+  pause: number
+}
+export type SushiEvent =
+  | { type: 'arrived' | 'lost' | 'took'; guest: Guest }
+  | { type: 'paid'; guest: Guest; sum: number; bonus: number }
+  | { type: 'cut'; precise: boolean }
+  | { type: 'rolled' | 'landed' | 'spoiled' | 'full' | 'end' }
+
+export class SushiShift {
+  timeLeft = PACE.shiftLength
+  over = false
+  coins = 0
+  guests: Guest[] = []
+  roll: Roll | null = null
+  /** The roll to cut next, chosen ahead. */
+  next: Kind | null = null
+  /** Cut plates waiting for a free place on the belt. */
+  waiting: Plate[] = []
+  belt: (Plate | null)[]
+  /** Laps the belt has made. */
+  turn = 0
+  readonly stats = { plates: 0, guests: 0, whole: 0, lost: 0, crooked: 0, spoiled: 0, earned: 0, bonus: 0 }
+
+  private ids = 0
+  private nextIn = 0.5
+  private events: SushiEvent[] = []
+
+  constructor(readonly setup: Setup, private rng: () => number = Math.random) {
+    this.belt = Array(setup.places).fill(null)
+  }
+  drain() {
+    const out = this.events
+    this.events = []
+    return out
+  }
+  /** Where a place on the belt is now, as a share of the way around. */
+  at(place: number) { return (place / this.belt.length + this.turn) % 1 }
+  craving(g: Guest): Kind | null { return g.plate ? null : g.wants[g.stack.length] ?? null }
+  /** What comes after the craving, or after the plate being eaten. */
+  later(g: Guest): Kind | null { return g.wants[g.stack.length + 1] ?? null }
+
+  // ---- Commands
+
+  /** Puts a roll on the board, or plans it as the next one; a second click cancels the plan. */
+  choose(kind: Kind) {
+    if (this.over || !this.setup.kinds.includes(kind)) return
+    this.next = this.next === kind ? null : kind
+    this.startRoll()
+  }
+  /** Cuts where the knife is. It counts for the nearest mark left. */
+  cut() {
+    const r = this.roll
+    if (!r || r.pause > 0 || this.over) return
+    const mark = r.marks.filter(m => m.cut === null).sort((a, b) => Math.abs(a.at - r.knife) - Math.abs(b.at - r.knife))[0]
+    mark.cut = r.knife
+    mark.precise = Math.abs(mark.at - r.knife) <= this.setup.tolerance
+    r.pause = PACE.cutPause
+    this.events.push({ type: 'cut', precise: mark.precise })
+    if (r.marks.some(m => m.cut === null)) return
+    // Each bad cut spoils the look of one plate; the last piece is always fine.
+    this.waiting = [...r.marks.map(m => !m.precise), false].map(crooked => ({ id: ++this.ids, kind: r.kind, crooked, age: 0, last: false }))
+    this.stats.crooked += this.waiting.filter(p => p.crooked).length
+    this.roll = null
+    this.load()
+    if (this.waiting.length) this.events.push({ type: 'full' })
+    this.startRoll()
+  }
+
+  // ---- Time
+
+  tick(dt: number) {
+    if (this.over) return
+    this.timeLeft = Math.max(0, this.timeLeft - dt)
+    this.tickKnife(dt)
+    this.tickBelt(dt)
+    this.tickGuests(dt)
+    this.load()
+    this.startRoll()
+    if (this.timeLeft <= 0 || (!this.guests.length && this.manageable < PACE.smallest)) this.finish()
+  }
+  private tickKnife(dt: number) {
+    const r = this.roll
+    if (!r) return
+    r.pause = Math.max(0, r.pause - dt)
+    r.knife += r.way * dt / ROLLS[r.kind].sweep
+    if (r.knife > 1) { r.knife = 2 - r.knife; r.way = -1 } else if (r.knife < 0) { r.knife = -r.knife; r.way = 1 }
+  }
+  private tickBelt(dt: number) {
+    const step = dt / PACE.lap
+    this.turn += step
+    this.belt.forEach((p, i) => {
+      if (!p) return
+      p.age += step
+      // Plates start and end their last lap in front of the board, so a marked one still reaches everybody once.
+      if ((this.at(i) - DROP + 1) % 1 >= step) return
+      if (!p.last) { p.last = p.age >= this.setup.laps - 1.5; return }
+      this.belt[i] = null
+      this.stats.spoiled++
+      this.events.push({ type: 'spoiled' })
+    })
+  }
+  private tickGuests(dt: number) {
+    for (const g of [...this.guests]) {
+      if (g.plate) {
+        g.eating -= dt
+        if (g.eating > 0) continue
+        g.stack.push(g.plate)
+        g.plate = null
+        g.patience = PACE.patience
+        if (g.stack.length === g.wants.length) this.leave(g)
+        continue
+      }
+      const want = this.craving(g), i = this.belt.findIndex((p, i) => p?.kind === want && this.passes(i, g.seat, dt))
+      if (i >= 0) {
+        g.plate = this.belt[i]
+        g.eating = PACE.eat
+        this.belt[i] = null
+        this.events.push({ type: 'took', guest: g })
+        continue
+      }
+      g.patience -= dt
+      if (g.patience > 0) continue
+      this.stats.lost++
+      this.events.push({ type: 'lost', guest: g })
+      this.leave(g)
+    }
+    this.nextIn -= dt
+    const free = SEATS.slice(0, this.setup.seats).map((_, i) => i).filter(i => !this.guests.some(g => g.seat === i))
+    if (this.nextIn > 0 || !free.length || this.manageable < PACE.smallest) return
+    this.nextIn = PACE.gap * (0.7 + this.rng() * 0.6)
+    const size = Math.min(this.manageable, PACE.smallest + this.random(PACE.biggest - PACE.smallest + 1))
+    const faces = [0, 1, 2, 3, 4, 5].filter(f => !this.guests.some(g => g.face === f))
+    const guest: Guest = {
+      id: ++this.ids, seat: free[this.random(free.length)], face: faces[this.random(faces.length)],
+      wants: Array.from({ length: size }, () => this.setup.kinds[this.random(this.setup.kinds.length)]),
+      stack: [], plate: null, eating: 0, patience: PACE.patience,
+    }
+    this.guests.push(guest)
+    this.events.push({ type: 'arrived', guest })
+  }
+  /** Plates a guest coming now could still finish. */
+  private get manageable() { return Math.floor(this.timeLeft / PACE.perPlate) }
+  /** Whether the place on the belt went by the seat during this step. */
+  private passes(place: number, seat: number, dt: number) {
+    const gone = (this.at(place) - SEATS[seat].belt + 1) % 1
+    return gone < dt / PACE.lap
+  }
+  /** Guests pay for what they ate, and more when they got everything. */
+  private leave(g: Guest) {
+    this.guests = this.guests.filter(x => x !== g)
+    if (!g.stack.length) return
+    const sum = g.stack.reduce((n, p) => n + Math.round(ROLLS[p.kind].price * (p.crooked ? PACE.crookedPay : 1)), 0)
+    const whole = g.stack.length === g.wants.length, bonus = whole ? Math.round(sum * PACE.stackBonus * g.stack.length) : 0
+    this.stats.plates += g.stack.length
+    this.stats.guests++
+    if (whole) this.stats.whole++
+    this.stats.bonus += bonus
+    this.stats.earned += sum + bonus
+    this.coins += sum + bonus
+    this.events.push({ type: 'paid', guest: g, sum: sum + bonus, bonus })
+  }
+
+  private startRoll() {
+    if (this.roll || this.waiting.length || !this.next || this.over) return
+    const marks = Array.from({ length: PACE.cuts }, (_, i) => ({ at: (i + 1) / (PACE.cuts + 1) + (this.rng() * 2 - 1) * PACE.stray, cut: null, precise: false }))
+    this.roll = { id: ++this.ids, kind: this.next, marks, knife: 0, way: 1, pause: PACE.cutPause }
+    this.next = null
+    this.events.push({ type: 'rolled' })
+  }
+  /** Puts waiting plates on the free places closest to the board. */
+  private load() {
+    if (!this.waiting.length) return
+    const away = (i: number) => { const d = Math.abs(this.at(i) - DROP); return Math.min(d, 1 - d) }
+    const free = this.belt.map((_, i) => i).filter(i => !this.belt[i]).sort((a, b) => away(a) - away(b))
+    if (!free.length) return
+    for (const i of free.slice(0, this.waiting.length)) this.belt[i] = this.waiting.shift()!
+    this.events.push({ type: 'landed' })
+  }
+  private finish() {
+    this.over = true
+    for (const g of [...this.guests]) {
+      // Whoever has the last plate in hand finishes it.
+      if (g.plate) { g.stack.push(g.plate); g.plate = null }
+      if (g.stack.length < g.wants.length) this.stats.lost++
+      this.leave(g)
+    }
+    this.stats.spoiled += this.belt.filter(Boolean).length + this.waiting.length
+    this.belt.fill(null)
+    this.waiting = []
+    this.roll = null
+    this.next = null
+    this.events.push({ type: 'end' })
+  }
+  private random(n: number) { return Math.floor(this.rng() * n) }
+}
