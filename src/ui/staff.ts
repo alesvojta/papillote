@@ -8,8 +8,8 @@ import { img } from './dom'
 import { money } from './money'
 import type { Page } from './shop'
 
-export function staffPage(s: Save): Page | null {
-  if (s.venue !== 'burgers') return null
+export function staffPage({ venue, venues: { burgers: s }, player }: Save): Page | null {
+  if (venue !== 'burgers') return null
   const menu = menuOf(s), next = cookPrice(s)
   const card = (price: number, i: number) => {
     const name = t.cooks.names[i], hired = i < s.cooks.length, recipe = isWorking(s, i) ? s.cooks[i] : null
@@ -28,7 +28,7 @@ export function staffPage(s: Save): Page | null {
     html: `<p>${t.cooks.about}</p>${COOKS.prices.map(card).join('')}<ul>${t.cooks.rules.map(x => `<li>${x}</li>`).join('')}</ul>`,
     act({ dataset: d }) {
       const action = readAction({ ...d, cook: Number(d.cook) })
-      return !action || !applyAction(s, action) ? 'refused' : action.do === 'hire' ? 'bought' : 'changed'
+      return !action || !applyAction(s, action, player.records) ? 'refused' : action.do === 'hire' ? 'bought' : 'changed'
     },
   }
 }

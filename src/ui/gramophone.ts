@@ -1,6 +1,6 @@
 /** The gramophone: records, samples and the sound switches. */
 import { RECORD_IDS, RECORDS, type RecordId } from '../game/content'
-import { buyRecord, chooseRecord, offersRecord, venueOf, type Save, type VenueSave } from '../game/save'
+import { buyRecord, chooseRecord, currentVenue, offersRecord, type Burgers, type Save, type VenueSave } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { audioIcon, gramophoneArt, recordArt } from './art'
@@ -13,11 +13,10 @@ export const gramophoneButton = () =>
   `<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>`
 
 /** The records and switches. `at` is the venue whose gramophone this is and whose purse pays. */
-function recordsAndSwitches(s: Save, at: VenueSave, close = ''): string {
-  const silent = isMuted('music'), mixing = at.gramophone === 'mix', canMix = s.records.length > 1
-  const shown = RECORD_IDS.filter(r => s.records.includes(r) || offersRecord(s, r))
+function recordsAndSwitches(own: readonly RecordId[], shown: readonly RecordId[], at: VenueSave, close = ''): string {
+  const silent = isMuted('music'), mixing = at.gramophone === 'mix', canMix = own.length > 1
   const card = (r: RecordId) => {
-    const price = RECORDS[r].price ?? 0, owned = s.records.includes(r), sampling = music.sampling === r, chosen = at.gramophone === r
+    const price = RECORDS[r].price ?? 0, owned = own.includes(r), sampling = music.sampling === r, chosen = at.gramophone === r
     const spinning = !silent && (music.sampling ? sampling : at.playing === r)
     return `<div class="record ${owned ? '' : 'new'} ${chosen ? 'chosen' : ''}">${img(recordArt(r), spinning ? 'spin' : '')}
       <b>${t.record[r][0]}</b><small>${t.record[r][1]}</small><div>${owned
@@ -33,13 +32,14 @@ function recordsAndSwitches(s: Save, at: VenueSave, close = ''): string {
 
 /** The gramophone as a tab of the shop. */
 export function gramophonePage(s: Save, redraw: () => void): Page {
-  const at = venueOf(s, s.venue)!, many = RECORD_IDS.filter(r => offersRecord(s, r)).length > 3
+  const at = currentVenue(s), { records } = s.player, many = RECORD_IDS.filter(r => offersRecord(s, r)).length > 3
+  const shown = RECORD_IDS.filter(r => records.includes(r) || offersRecord(s, r))
   return {
     id: 'gramophone', title: t.gramophone.title, icon: gramophoneArt(), offers: [],
-    html: `<div class="${many ? 'many' : ''}">${recordsAndSwitches(s, at)}</div>`,
+    html: `<div class="${many ? 'many' : ''}">${recordsAndSwitches(records, shown, at)}</div>`,
     act({ dataset: d }) {
       if (gramophoneSwitch(d, redraw)) return 'shown'
-      const ok = d.do === 'record' ? buyRecord(s, d.record as RecordId, at) : chooseRecord(s, d.record as RecordId | 'mix', at)
+      const ok = d.do === 'record' ? buyRecord(s, d.record as RecordId, at) : chooseRecord(s.player.records, d.record as RecordId | 'mix', at)
       if (!ok) return 'refused'
       music.play(at.playing, 'break')
       return d.do === 'record' ? 'bought' : 'changed'
@@ -48,9 +48,9 @@ export function gramophonePage(s: Save, redraw: () => void): Page {
 }
 
 /** A card of its own, for the game for two, which has nothing else to put in a shop and all the records for free. */
-export const gramophoneCard = (s: Save): string => `<div class="overlay" data-do="gramophone"><div class="card gramophone many">
+export const gramophoneCard = (b: Burgers): string => `<div class="overlay" data-do="gramophone"><div class="card gramophone many">
   <h2>${img(gramophoneArt())}${t.gramophone.title}</h2>
-  ${recordsAndSwitches(s, s, `<button class="big" data-do="gramophone">${t.gramophone.close}</button>`)}</div></div>`
+  ${recordsAndSwitches(RECORD_IDS, RECORD_IDS, b, `<button class="big" data-do="gramophone">${t.gramophone.close}</button>`)}</div></div>`
 
 /** Handles what changes nothing in the saved game: samples and muting. Returns whether the click was one of those. */
 export function gramophoneSwitch(d: DOMStringMap, redraw: () => void): boolean {

@@ -115,6 +115,7 @@ export const en = {
     howTitle: 'How to play', gotIt: 'Got it', newGame: 'New game', play: 'Play', start: 'Start cooking',
     slot: (n: number) => `Slot ${n}`, edit: 'Edit', export: 'Save to file', delete: 'Delete',
     fromFile: 'load from a file', badFile: 'There is no saved game in this file', badFileText: 'Choose a file made with the Save to file button.',
+    newer: 'Saved by a newer version of the game', newerText: 'This page is still an older one. Reload it and the game will open. Nothing is lost.',
     deleteTitle: (name: string) => `Delete the game “${name}”?`, deleteText: 'You will lose all coins, recipes, upgrades and records. This can’t be undone.',
     who: 'Who will be cooking?', name: 'Name', skin: 'Skin', hair: 'Hair', cut: 'Style', scarf: 'Scarf', shirt: 'Shirt',
     cuts: ['short', 'long', 'buns'], cancel: 'Back', done: 'Done',

@@ -1,9 +1,10 @@
-import { newSave, openVenues, starCount, venueOf, type LookPart, type Save } from '../game/save'
+import { isFromFuture } from '../game/migrate'
+import { newLook, newSave, openVenues, starCount, type Burgers, type LookPart, type Save } from '../game/save'
 import { t } from '../i18n'
 import { readCode } from '../net/pairing'
 import type { Person } from '../net/protocol'
 import { found, readPerson, type Shared } from '../net/shared'
-import { exportGame, freeSlot, shared, slotOf, SLOTS, solo, type Slot } from '../slots'
+import { exportGame, shared, slotOf, SLOTS, solo, type Slot } from '../slots'
 import { parcelArt, playerArt } from './art'
 import { ask, tell } from './dialog'
 import { el, escapeHtml, img } from './dom'
@@ -62,8 +63,8 @@ export class TitleView {
   private me(joining = false): Person {
     const save = SLOTS.map(solo.load).find(s => s)
     // Hats stay in the game for one.
-    return save ? { name: save.name, look: { ...save.look, hat: undefined } }
-      : { name: '', look: joining ? { skin: 1, hair: 2, cut: 1, scarf: 3, shirt: 1 } : newSave().look }
+    return save ? { name: save.player.name, look: { ...save.player.look, hat: undefined } }
+      : { name: '', look: joining ? { skin: 1, hair: 2, cut: 1, scarf: 3, shirt: 1 } : newLook() }
   }
 
   private act(from: HTMLElement) {
@@ -79,11 +80,11 @@ export class TitleView {
         if (game) this.actions.playShared(slot, game)
         return
       case 'one': case 'two': forTwo = node.dataset.do === 'two'; break
-      case 'new': this.editing = { goal: 'new', slot, name: '', look: newSave().look }; break
+      case 'new': this.editing = { goal: 'new', slot, name: '', look: newLook() }; break
       case 'found': this.editing = { goal: 'found', slot, ...this.me() }; break
       case 'join': this.editing = { goal: 'join', code: '', ...this.me(true) }; break
       case 'edit':
-        if (save) this.editing = { goal: 'edit', slot, name: save.name, look: save.look }
+        if (save) this.editing = { goal: 'edit', slot, name: save.player.name, look: save.player.look }
         if (game) this.editing = { goal: 'editShared', slot, ...game.people[game.seat] }
         break
       case 'delete': void this.remove(slot); return
@@ -104,7 +105,7 @@ export class TitleView {
   private async remove(slot: Slot) {
     const save = solo.load(slot), game = shared.load(slot), two = forTwo
     sound.tap()
-    const [title, text] = two ? [t.pair.deleteTitle(this.names(game!)), t.pair.deleteText] : [t.title.deleteTitle(save!.name || t.title.slot(slot)), t.title.deleteText]
+    const [title, text] = two ? [t.pair.deleteTitle(this.names(game!)), t.pair.deleteText] : [t.title.deleteTitle(save!.player.name || t.title.slot(slot)), t.title.deleteText]
     if (!await ask({ title, text, yes: t.title.delete, danger: true })) return
     ;(two ? shared : solo).remove(slot)
     this.render()
@@ -136,7 +137,7 @@ export class TitleView {
       shared.store(e.slot, game)
     } else {
       const save = e.goal === 'new' ? newSave() : solo.load(e.slot)!
-      Object.assign(save, { name, look })
+      Object.assign(save.player, { name, look })
       solo.store(e.slot, save)
       if (e.goal === 'new') return this.actions.play(e.slot, save)
     }
@@ -148,12 +149,13 @@ export class TitleView {
     const text = await file.text(), slot = Number(input.dataset.slot) as Slot
     const save = solo.parse(text), game = shared.parse(text)
     // The file itself says which kind of game it holds.
-    const free = save && (forTwo ? SLOTS.find(s => !solo.load(s)) : slot)
-    const known = game && slotOf(game.id, game.seat), place = game && (forTwo ? slot : freeSlot())
+    const free = save && (forTwo ? solo.free() : slot)
+    const known = game && slotOf(game.id, game.seat), place = game && (forTwo ? slot : shared.free())
     if (save && free) { solo.store(free, save); forTwo = false }
     else if (game && !known && place) { shared.store(place, game); forTwo = true }
     this.render()
     if (known) await tell(t.pair.exists, t.pair.existsText)
+    else if (isFromFuture(text)) await tell(t.title.newer, t.title.newerText)
     else if (!save && !game) await tell(t.title.badFile, t.title.badFileText)
     else if (save && !free) await tell(t.pair.full, t.pair.fullSolo)
     else if (game && !place) await tell(t.pair.full, t.pair.fullText)
@@ -171,30 +173,38 @@ export class TitleView {
   }
   private slot(slot: Slot): string {
     const save = solo.load(slot)
+    if (solo.isNewer(slot)) return this.newer()
     if (!save) return `<div class="slot empty"><button class="new" data-do="new" data-slot="${slot}"><b>+</b>${t.title.newGame}</button>${this.fromFile(slot)}</div>`
-    return this.game(slot, save.name || t.title.slot(slot), img(playerArt(save.look)), save)
+    const { player: { name, look }, venues } = save
+    return this.game(slot, name || t.title.slot(slot), img(playerArt(look)), openVenues(save).length > 1 ? this.places(save) : this.facts(venues.burgers))
   }
   private sharedSlot(slot: Slot): string {
     const game = shared.load(slot)
+    if (shared.isNewer(slot)) return this.newer()
     if (!game) {
       return `<div class="slot empty"><button class="new" data-do="found" data-slot="${slot}"><b>+</b>${t.pair.found}</button>
         <button class="join" data-do="join" data-slot="${slot}">${t.pair.join}</button>${this.fromFile(slot)}</div>`
     }
-    return this.game(slot, this.names(game), `<div class="couple">${game.people.map(p => img(playerArt(p.look))).join('')}</div>`, game.save)
+    return this.game(slot, this.names(game), `<div class="couple">${game.people.map(p => img(playerArt(p.look))).join('')}</div>`, this.facts(game.burgers))
   }
+  /** Another tab already runs a newer version of the game and has stored this one. */
+  private newer() { return `<div class="slot empty"><h2 class="long">${t.title.newer}</h2><p>${t.title.newerText}</p></div>` }
   private names({ people }: Shared) { return t.pair.names(nameOf(people, 0), nameOf(people, 1)) }
-  private game(slot: Slot, name: string, picture: string, save: Save): string {
+  private game(slot: Slot, name: string, picture: string, facts: string): string {
     const on = `data-slot="${slot}"`
     return `<div class="slot"><h2 class="${name.length > 16 ? 'long' : ''}">${escapeHtml(name)}</h2>
       ${picture}
-      ${openVenues(save).length > 1 ? this.places(save) : `<div class="facts"><span>${money(save.coins)}</span><span>${starCount(save)} ★</span><span>${t.break.shift(save.shifts + 1)}</span></div>`}
+      ${facts}
       <button class="big" data-do="play" ${on}>${t.title.play}</button>
       <div class="tools"><button data-do="edit" ${on}>${t.title.edit}</button><button data-do="export" ${on}>${t.title.export}</button><button data-do="delete" ${on}>${t.title.delete}</button></div></div>`
+  }
+  private facts(b: Burgers): string {
+    return `<div class="facts"><span>${money(b.coins)}</span><span>${starCount(b)} ★</span><span>${t.break.shift(b.shifts + 1)}</span></div>`
   }
   /** Each venue with its own purse; the marked one is where the game goes on. */
   private places(save: Save): string {
     return `<div class="places">${openVenues(save).map(venue => {
-      const { coins, shifts } = venueOf(save, venue)!
+      const { coins, shifts } = save.venues[venue]!
       return `<div class="${save.venue === venue ? 'here' : ''}"><b>${t.street[venue]}</b><span>${money(coins)}</span><span>${t.break.shift(shifts + 1)}</span></div>`
     }).join('')}</div>`
   }

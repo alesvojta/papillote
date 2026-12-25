@@ -278,7 +278,6 @@ export function readPapillote(raw: any): PapilloteSave | null {
   s.finale = raw.finale === true && stars === MOST_STARS
   for (const id of staffOf(s)) for (const k of TRAINED[id]) s.training[id][k] = int(raw.training?.[id]?.[k], 0, TRAINING_LEVELS)
   for (const k of PRACTICE_KINDS) s.practice[k] = int(raw.practice?.[k], 0)
-  // Whoever has already played without the guide does not need it any more.
-  s.guide = known(GUIDE_STEPS, Array.isArray(raw.guide) ? raw.guide : s.shifts ? GUIDE_STEPS : [])
+  s.guide = known(GUIDE_STEPS, raw.guide)
   return s
 }

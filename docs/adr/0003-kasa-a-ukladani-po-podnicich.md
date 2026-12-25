@@ -1,5 +1,7 @@
 # Každý podnik má vlastní kasu a další podniky se do uložené hry přidávají
 
+_Kasy po podnicích platí dál. Tvar uložené hry od verze 4 popisuje [záznam 0004](0004-hrac-a-podniky-v-ulozene-hre.md)._
+
 Hráč může mít víc podniků a v každém začíná od začátku. Mince, směny, zásoby, recepty a vylepšení proto patří podniku a mezi podniky se nepřevádějí. Jméno, vzhled a koupené desky patří hráči. Co hraje na gramofonu, si pamatuje každý podnik zvlášť.
 
 Uložená hra zůstává ve verzi 3. Její nejvyšší úroveň je dál hráč a burgrárna, bistro je v novém poli `bistro`, které je `null`, dokud ho hráč neotevře. Bistro má vlastní suroviny, recepty a vylepšení i vlastní čtení ze souboru. Jeho pravidla dostanou jen data bistra, takže na kasu burgrárny nedosáhnou.

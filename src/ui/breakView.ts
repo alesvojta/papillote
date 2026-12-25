@@ -1,6 +1,6 @@
 import { canOpen, PACK, readAction, type BreakSource, type SharedAction, SoloBreak } from '../game/break'
 import { MENU_SIZE, portionOf, RECIPE_IDS, RECIPES, STOCK_IDS, STOCK_PRICE, TIER, UPGRADE_IDS, UPGRADES, type RecipeId, type RecordId, type StockId } from '../game/content'
-import { isWorking, menuFull, menuOf, portionCost, portions, upgradePrice } from '../game/save'
+import { isWorking, menuFull, menuOf, newLook, portionCost, portions, upgradePrice } from '../game/save'
 import { DUO, SOLO } from '../game/movement'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -60,6 +60,8 @@ export class BreakView {
   }
 
   private get save() { return this.source.save }
+  /** The whole game of a single player; two players have only the restaurant. */
+  private get game() { return this.source instanceof SoloBreak ? this.source.game : null }
 
   private onPress = () => { this.pressed = true }
   private onRelease = () => {
@@ -179,7 +181,7 @@ export class BreakView {
 
   private render() {
     this.stale = false
-    const s = this.save
+    const s = this.save, { game } = this
     const poor = (price: number) => (s.coins < price ? 'disabled' : '')
     const menu = menuOf(s), rest = RECIPE_IDS.filter(r => !menu.includes(r))
     const needed = STOCK_IDS.filter(i => menu.some(r => portionOf(r).includes(i)))
@@ -187,8 +189,8 @@ export class BreakView {
     const tab = (id: string, label: string, on: boolean, extra = '') => `<button class="tab" data-do="tab" data-tab="${id}" aria-pressed="${on}">${label}${extra}</button>`
     const scrolled = this.root.querySelector('.rows')?.scrollTop ?? 0
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(s.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.day(s.shifts + 1)}</span></div>
-        ${this.mateFace()}<p>${this.notice}</p>${this.duo ? gramophoneButton() : streetButton(s) + shopButton(s)}${settingsButton()}
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(game?.player.look ?? newLook()))}</button><div><h1>${t.break.title}</h1><span class="day">${t.break.day(s.shifts + 1)}</span></div>
+        ${this.mateFace()}<p>${this.notice}</p>${game ? streetButton(game) + shopButton(game) : gramophoneButton()}${settingsButton()}
         <div class="coins">${money(s.coins)}</div>
         ${this.openButton()}</header>
       <section class="menu"><div class="tabs">${tab('menu', t.break.menu, !this.others, ` <small>${menu.length}/${MENU_SIZE}</small>`)}${rest.length ? tab('others', t.break.others, this.others, tempting ? '<i></i>' : '') : ''}</div>
@@ -212,7 +214,7 @@ export class BreakView {
 
   /** The kitchen just as it will look in the next shift, with a guest for every seat. Two players stand apart, so that both can be seen. */
   private picture(crates: StockId[]): string {
-    const s = this.save, { duo } = this, looks = duo ? duo.shared.people.map(p => p.look) : [s.look]
+    const s = this.save, { duo } = this, looks = duo ? duo.shared.people.map(p => p.look) : [this.game!.player.look]
     return `<div class="picture"><div class="shift ${duo ? 'duo' : ''}">${img(kitchenArt(!!duo), 'backdrop')}
       ${SEAT_X.slice(0, 3 + s.upgrades.seat).map((x, i) => `<div class="customer" style="left:${x - 60}px;top:58px">${img(faceArt(i))}</div>`).join('')}
       <div class="sill"></div>${img(awningArt(), 'awning')}

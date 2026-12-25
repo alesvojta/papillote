@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { newSave, parseSave } from '../src/game/save'
+import { newBurgers, newLook } from '../src/game/save'
 import { RECIPES } from '../src/game/content'
 import { GuestShift } from '../src/net/guestShift'
 import { HostShift } from '../src/net/hostShift'
 import { readCommand, type FromHost, type Person } from '../src/net/protocol'
 import { seeded } from './seeded'
 
-const people: Person[] = ['A', 'B'].map(name => ({ name, look: newSave().look }))
+const people: Person[] = ['A', 'B'].map(name => ({ name, look: newLook() }))
 
 /** Two browsers joined by a wire that delivers `late` frames later. */
 function pair(late = 0) {
@@ -22,8 +22,8 @@ function pair(late = 0) {
   })
   const toGuest = wire(m => guest.receive(m as FromHost))
   const toHost = wire(m => m.t === 'cmd' ? host.command(m.n, m.c) : m.t === 'pause' ? host.pause(1) : host.resume())
-  const host: HostShift = new HostShift(newSave(), toGuest, people, undefined, seeded(4))
-  const guest = new GuestShift(parseSave(JSON.stringify(newSave()))!, toHost, people)
+  const host: HostShift = new HostShift(newBurgers(), toGuest, people, undefined, seeded(4))
+  const guest = new GuestShift(newBurgers(), toHost, people)
   const events: { host: string[]; guest: string[] } = { host: [], guest: [] }
   const run = (seconds: number) => {
     for (let i = 0; i < seconds * 20; i++) {

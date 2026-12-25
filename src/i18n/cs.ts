@@ -114,6 +114,7 @@ export const cs: Dictionary = {
     howTitle: 'Jak se hraje', gotIt: 'Rozumím', newGame: 'Nová hra', play: 'Hrát', start: 'Začít vařit',
     slot: (n: number) => `Pozice ${n}`, edit: 'Upravit', export: 'Do souboru', delete: 'Smazat',
     fromFile: 'nahrát ze souboru', badFile: 'V tomhle souboru není uložená hra', badFileText: 'Vyber soubor, který vznikl tlačítkem Do souboru.',
+    newer: 'Uloženo novější verzí hry', newerText: 'Tahle stránka je ještě starší. Obnov ji a hra půjde otevřít. O nic nepřijdeš.',
     deleteTitle: (name: string) => `Smazat hru „${name}“?`, deleteText: 'Přijdeš o všechny mince, recepty, vylepšení i desky. Nejde to vrátit.',
     who: 'Kdo bude vařit?', name: 'Jméno', skin: 'Pleť', hair: 'Vlasy', cut: 'Účes', scarf: 'Šátek', shirt: 'Tričko',
     cuts: ['krátké', 'dlouhé', 'drdoly'], cancel: 'Zpět', done: 'Hotovo',

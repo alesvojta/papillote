@@ -1,13 +1,13 @@
 /** Plays the game with a simulated person, to catch balance changes that break the pacing. */
 import { expect, it } from 'vitest'
 import { COOKS, portionOf, RECIPE_IDS, STOCK_IDS, STOCK_PRICE, TIERS, UPGRADE_IDS, UPGRADES, type RecipeId, type Tier } from '../src/game/content'
-import { buyBistro, newSave, newSharedSave } from '../src/game/save'
+import { buyBistro, newBurgers, newSave, newSharedBurgers } from '../src/game/save'
 import { playShift, restock, spend } from './burgerPlayer'
 
 it.each([
   ['beginner', 1.4, 1, [23, 29]], ['practised player', 0.8, 1, [18, 23]], ['pair of beginners', 1.4, 2, null], ['practised pair', 0.8, 2, null],
 ] as const)('paces a %s', (name, delay, players, house) => {
-  const save = players > 1 ? newSharedSave() : newSave()
+  const game = newSave(), save = players > 1 ? newSharedBurgers() : game.venues.burgers
   const log: string[] = []
   let allRecipesAt = 0, houseAt = 0
   const hired: number[] = []
@@ -22,7 +22,7 @@ it.each([
     if (!allRecipesAt && learned) allRecipesAt = n
     if (cook) hired.push(n)
     // The bistro comes after the cooks, who earn the coins for it.
-    if (!houseAt && hired.length === COOKS.prices.length && buyBistro(save)) { houseAt = n; save.venue = 'burgers' }
+    if (!houseAt && hired.length === COOKS.prices.length && buyBistro(game)) { houseAt = n; game.venue = 'burgers' }
   }
   console.log(name, '\n' + log.join('\n'), '\nall recipes after shift', allRecipesAt, 'cooks hired after', hired.join(), 'house after', houseAt, JSON.stringify(save.upgrades))
   expect(first.served).toBeGreaterThanOrEqual(6)
@@ -39,7 +39,7 @@ function lateShift(cooks: RecipeId[], delay: number, tier: Tier) {
   const shifts = 40, menu: RecipeId[] = ['farmburger', 'mushroomburger', 'fishburger', 'milkshake']
   let sum = 0
   for (let n = 1; n <= shifts; n++) {
-    const save = newSave()
+    const save = newBurgers()
     save.shifts = 20
     for (const r of RECIPE_IDS) Object.assign(save.recipes[r], { owned: true, onMenu: menu.includes(r), tier, unlocked: 4 })
     for (const u of UPGRADE_IDS) save.upgrades[u] = UPGRADES[u].length
@@ -55,7 +55,7 @@ it.each([['beginner', 1.4, 1], ['practised player', 0.8, 1], ['pair of beginners
   let missed = 0, longest = 0
   for (let n = 1; n <= 40; n++) {
     let waiting = 0, empty = 0
-    const save = players > 1 ? newSharedSave() : newSave()
+    const save = players > 1 ? newSharedBurgers() : newBurgers()
     for (const i of STOCK_IDS) save.stock[i] = 200
     playShift(save, delay, n * 97, players, s => {
       if (s.over) { missed += s.timeLeft > 0 ? 0 : waiting; return }

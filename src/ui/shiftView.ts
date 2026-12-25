@@ -1,5 +1,5 @@
 import { COOKS, PACE, portionOf, type RecipeId, type StockId } from '../game/content'
-import { emergencyPrice, type Save } from '../game/save'
+import { emergencyPrice, type Burgers } from '../game/save'
 import { isBusy, quickBonus, Shift, type GameEvent, type Order, type Plate, type Player, type ShiftSource, type Target } from '../game/shift'
 import { t } from '../i18n'
 import { music } from '../music/player'
@@ -55,14 +55,13 @@ export class ShiftView {
   private clock: HTMLElement
   private coins: HTMLElement
 
-  /** Without a shared shift this is the game for one. */
-  constructor(private save: Save, private onDone: () => void, duo: DuoShift | null = null, private onLeave = () => {}) {
+  /** Without a shared shift this is the game for one. `people` are the players in it. */
+  constructor(private save: Burgers, people: Person[], private onDone: () => void, duo: DuoShift | null = null, private onLeave = () => {}) {
     this.shift = duo ?? new Shift(save)
     this.duo = duo
     this.me = duo?.me ?? 0
     this.room = duo ? DUO_ROOM : SOLO_ROOM
     this.root.classList.toggle('duo', !!duo)
-    const people: Person[] = duo?.people ?? [save]
     this.crates = [...new Set(this.shift.menu.flatMap(portionOf))]
     this.root.innerHTML = `
       ${img(kitchenArt(!!duo), 'backdrop')}

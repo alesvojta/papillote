@@ -4,7 +4,7 @@
  */
 import type { Message } from './link'
 import type { Person } from './protocol'
-import { copyOf, isNewer, readPerson, readShared, secret, type Seat, type Shared } from './shared'
+import { copyOf, isNewer, readPerson, readShared, secret, toSend, type Seat, type Shared } from './shared'
 
 /** Without letters that look or sound alike. */
 const LETTERS = 'ABCDEFHJKLMNPRSTUVXYZ'
@@ -27,7 +27,7 @@ export class Inviter {
     people[seat] = readPerson(m.me)
     // A new room shuts out the device that sat here before.
     const shared: Shared = { ...this.shared, people, room: secret() }
-    this.send({ t: 'welcome', shared: { ...copyOf(shared), id: shared.id, room: shared.room, people, seat } })
+    this.send({ t: 'welcome', shared: { ...toSend(shared), id: shared.id, room: shared.room, people, seat } })
     this.done(shared)
   }
 }

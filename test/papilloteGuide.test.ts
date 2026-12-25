@@ -4,7 +4,7 @@ import { PapilloteShift } from '../src/papillote/shift'
 import { endStep, hintOf, noteSteps, secondStation, stepOf, suggestion } from '../src/papillote/guide'
 import { cs, en } from '../src/papillote/guideTexts'
 import { deleteDish, offer, saveDish, withdraw } from '../src/papillote/menu'
-import { bookShift, GUIDE_STEPS, missingToOpen, newPapillote, readPapillote, setupOf, type PapilloteSave } from '../src/papillote/save'
+import { bookShift, missingToOpen, newPapillote, readPapillote, setupOf, type PapilloteSave } from '../src/papillote/save'
 import type { ItemKind, Parts, ShiftResult } from '../src/papillote/types'
 import { startedPapillote } from './papillotePlayer'
 import { seeded } from './seeded'
@@ -126,13 +126,10 @@ describe('the guide of Papillote', () => {
     offer(s, s.dishes[0]); put(s, 'stove')
     expect(secondStation(s)).toBe(null)
   })
-  it('reads games from before the guide and with two tables', () => {
-    const { guide, ...old } = newPapillote()
-    const fresh = readPapillote({ ...old, boxes: ['stove', 'board', 'pass', 'table2', 'table2'] })!
+  it('reads games with two tables', () => {
+    const fresh = readPapillote({ ...newPapillote(), boxes: ['stove', 'board', 'pass', 'table2', 'table2'] })!
     expect([fresh.boxes, fresh.guide, hintOf(fresh)]).toEqual([['stove', 'board', 'pass', 'table2', 'table2'], [], 'build'])
-    const played = readPapillote({ ...old, boxes: [], shifts: 1, coins: 5000 })!
-    expect([played.guide, hintOf(played)]).toEqual([[...GUIDE_STEPS], null])
-    expect(readPapillote({ ...old, guide: ['menu', 'x', 7, 'menu'] })!.guide).toEqual(['menu'])
+    expect(readPapillote({ ...newPapillote(), guide: ['menu', 'x', 7, 'menu'] })!.guide).toEqual(['menu'])
   })
   it('keeps the first of each work for the player only as long as it is told to', () => {
     const s = new PapilloteShift(setupOf(startedPapillote(3)), seeded(2)), first = { left: true }

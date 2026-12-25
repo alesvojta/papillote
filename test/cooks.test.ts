@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { applyAction, readAction } from '../src/game/break'
 import { COOKS, PACE, portionOf, RECIPES, type RecipeId } from '../src/game/content'
-import { assignCook, hireCook, newSave, parseSave, toggleMenu, type Save } from '../src/game/save'
+import { assignCook, hireCook, newBurgers, newLook, newSave, parseSave, toggleMenu, type Burgers } from '../src/game/save'
 import { Shift, toCook } from '../src/game/shift'
 import { found, readCopy } from '../src/net/shared'
 import { DuoBreak } from '../src/net/duoBreak'
+import { version3 } from './games'
 import { seeded } from './seeded'
 
 const run = (s: Shift, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) s.tick(0.05) }
 /** One cook making burgers, and nothing else on the menu. */
-const withCook = (cooks: (RecipeId | null)[] = ['burger']): Save => {
-  const save = newSave()
+const withCook = (cooks: (RecipeId | null)[] = ['burger']): Burgers => {
+  const save = newBurgers()
   toggleMenu(save, 'fries')
   save.cooks = cooks
   return save
@@ -23,7 +24,7 @@ describe('a cook in a shift', () => {
     expect(s.cooks[0].dish).toBeNull()
     run(s, 1.2)
     expect(s.cooks[0].dish?.order).toBe(s.orders[0].id)
-    for (const i of portionOf('burger')) expect(save.stock[i]).toBe(newSave().stock[i] - 1)
+    for (const i of portionOf('burger')) expect(save.stock[i]).toBe(newBurgers().stock[i] - 1)
     run(s, COOKS.seconds - 1)
     expect(s.plates).toHaveLength(0)
     run(s, 1)
@@ -86,13 +87,13 @@ describe('a cook in a shift', () => {
     run(s, 1.2)
     s.timeLeft = 0
     s.tick(0)
-    expect(save.stock).toEqual(newSave().stock)
+    expect(save.stock).toEqual(newBurgers().stock)
   })
   it('gets orders for its dish more often, unless the ingredients ran out', () => {
-    const share = (patties: number, cooks: Save['cooks']) => {
+    const share = (patties: number, cooks: Burgers['cooks']) => {
       let mine = 0, all = 0
       for (let seed = 1; seed <= 100; seed++) {
-        const save = newSave()
+        const save = newBurgers()
         for (const i of portionOf('burger')) save.stock[i] = 50
         save.stock.patty = patties
         save.cooks = cooks
@@ -111,7 +112,7 @@ describe('a cook in a shift', () => {
     expect(wanted).toBeGreaterThan(share(50, []) + 0.08)
   })
   it('brings more customers, but not on a day off or without a dish on the menu', () => {
-    const arrivals = (cooks: Save['cooks']) => {
+    const arrivals = (cooks: Burgers['cooks']) => {
       const s = new Shift(withCook(cooks), seeded(5))
       let n = 0
       for (let t = 0; t < 130; t += 0.05) { s.tick(0.05); n += s.drain().filter(e => e.type === 'orderIn').length; s.orders = [...s.orders.slice(-1)] }
@@ -125,7 +126,7 @@ describe('a cook in a shift', () => {
 
 describe('hiring', () => {
   it('sells two cooks at rising prices and gives each a different dish', () => {
-    const save = { ...newSave(), coins: COOKS.prices[0] + COOKS.prices[1] }
+    const save = { ...newBurgers(), coins: COOKS.prices[0] + COOKS.prices[1] }
     expect(hireCook(save)).toBe(true)
     expect(hireCook(save)).toBe(true)
     expect(save).toMatchObject({ coins: 0, cooks: ['burger', 'fries'] })
@@ -133,33 +134,34 @@ describe('hiring', () => {
     expect(hireCook(save)).toBe(false)
   })
   it('assigns only dishes on the menu that the other cook does not have', () => {
-    const save = newSave()
+    const save = newBurgers()
     save.cooks = ['burger', 'fries']
     expect(assignCook(save, 0, 'fries')).toBe(false)
     expect(assignCook(save, 0, 'farmburger')).toBe(false)
     expect(assignCook(save, 2, null)).toBe(false)
-    expect(applyAction(save, readAction({ do: 'assign', cook: 1, recipe: 'off' })!)).toBe(true)
+    expect(applyAction(save, readAction({ do: 'assign', cook: 1, recipe: 'off' })!, [])).toBe(true)
     expect(assignCook(save, 0, 'fries')).toBe(true)
     expect(save.cooks).toEqual(['fries', null])
   })
   it('survives a round trip, older saves and forged files', () => {
     const save = newSave()
-    save.cooks = ['fries', null]
+    save.venues.burgers.cooks = ['fries', null]
     expect(parseSave(JSON.stringify(save))).toEqual(save)
-    const { cooks: _, ...old } = newSave()
+    const { cooks: _, ...old } = version3(newSave())
     expect(parseSave(JSON.stringify(old))).toEqual(newSave())
-    expect(parseSave(JSON.stringify({ ...save, cooks: ['farmburger', 'x', 'burger'] }))!.cooks).toEqual([null, null])
+    save.venues.burgers.cooks = ['farmburger', 'x', 'burger'] as RecipeId[]
+    expect(parseSave(JSON.stringify(save))!.venues.burgers.cooks).toEqual([null, null])
   })
 })
 
 describe('a shared restaurant', () => {
   it('has no cooks, whatever the other browser sends', () => {
-    const shared = found({ name: 'A', look: newSave().look })
-    shared.save.coins = 5000
+    const shared = found({ name: 'A', look: newLook() })
+    shared.burgers.coins = 5000
     const rest = new DuoBreak(shared, { together: true, online: true, replaced: false, send() {} }, () => {}, () => {}, () => {})
     rest.receiveAct(1, { do: 'hire' })
     expect(rest.act({ do: 'hire' })).toBe(false)
-    expect(shared.save).toMatchObject({ coins: 5000, cooks: [] })
-    expect(readCopy({ save: { ...shared.save, cooks: ['burger'] } })!.save.cooks).toEqual([])
+    expect(shared.burgers).toMatchObject({ coins: 5000, cooks: [] })
+    expect(readCopy({ save: { version: 3, ...shared.burgers, cooks: ['burger'] } })!.burgers.cooks).toEqual([])
   })
 })

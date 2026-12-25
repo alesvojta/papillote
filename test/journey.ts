@@ -47,22 +47,22 @@ export function growSushi(s: SushiSave, who: Person, { order = sushi.goals, rese
 
 /** Plays until everything in the sushi bar is learned and bought. Times are shifts since the very first one; `bistroGrown` stays 0 when the player left before. */
 export function journey(who: Person, route: Route, seed = 0) {
-  const { delay, most } = PEOPLE[who], save = newSave(), at = { bistro: 0, bistroGrown: 0, sushi: 0, sushiGrown: 0 }
+  const { delay, most } = PEOPLE[who], save = newSave(), { venues } = save, home = venues.burgers, at = { bistro: 0, bistroGrown: 0, sushi: 0, sushiGrown: 0 }
   let n = 0
   const shift = () => ++n * 97 + seed * 10007
   const inBurgers = () => {
-    burgers.restock(save, 1)
-    burgers.playShift(save, delay, shift(), 1)
-    burgers.spend(save)
+    burgers.restock(home, 1)
+    burgers.playShift(home, delay, shift(), 1)
+    burgers.spend(home)
   }
   const inBistro = () => {
-    bistro.restock(save.bistro!)
-    bistro.playIn(save.bistro!, delay, shift())
-    bistro.spend(save.bistro!, most)
-    if (!at.bistroGrown && bistro.isGrown(save.bistro!)) at.bistroGrown = n
+    bistro.restock(venues.bistro!)
+    bistro.playIn(venues.bistro!, delay, shift())
+    bistro.spend(venues.bistro!, most)
+    if (!at.bistroGrown && bistro.isGrown(venues.bistro!)) at.bistroGrown = n
   }
   // The bistro comes after the cooks, who earn the coins for it.
-  while (save.cooks.length < COOKS.prices.length || !buyBistro(save)) inBurgers()
+  while (home.cooks.length < COOKS.prices.length || !buyBistro(save)) inBurgers()
   at.bistro = n
   // The street shows the third house once every dish is known; most people finish the bistro first.
   const ready = () => route === 'hurry' ? seesSushiHouse(save) : at.bistroGrown > 0
@@ -73,7 +73,7 @@ export function journey(who: Person, route: Route, seed = 0) {
     else inBistro()
   }
   at.sushi = n
-  const { days, gifts } = growSushi(save.sushi!, who, { seed })
+  const { days, gifts } = growSushi(venues.sushi!, who, { seed })
   at.sushiGrown = n + days.length
   return { at, days, gifts, save }
 }

@@ -1,6 +1,6 @@
 /** The final scene: a long table where everyone from the street sits down with the player. */
 import { bistroDishArt } from '../bistro/art'
-import type { Save } from '../game/save'
+import type { PlayerSave } from '../game/save'
 import { t } from '../i18n'
 import { emptyPlateArt, plateArt } from '../sushi/art'
 import { cookArt, dishArt, playerArt, waiterArt } from '../ui/art'
@@ -25,7 +25,7 @@ const at = (art: string, x: number, y: number, size: number, className: string, 
 /** Those in the middle sit down first. */
 const seated = (art: string, x: number, y = 410, size = 170) => at(art, x, y, size, 'sitting', .3 + Math.abs(x - 640) / 900)
 
-function sceneHtml({ name, look }: Save): string {
+function sceneHtml({ name, look }: PlayerSave): string {
   const w = t.papillote.break.feast, [vendy, sasha] = t.cooks.names
   const known: [name: string, art: string, x: number, y?: number][] = [
     [vendy, cookArt(0), 432], ['René', waiterArt(), 536], [name || w.you, playerArt(look), 640, 404], [sasha, cookArt(1), 744], [w.critic, criticArt(), 848],
@@ -44,7 +44,7 @@ function sceneHtml({ name, look }: Save): string {
 }
 
 /** Covers the screen with the scene. The first tap only finishes the arrival of the guests, Escape leaves at any time. */
-export function openFeast(over: HTMLElement, player: Save, onClose: () => void): void {
+export function openFeast(over: HTMLElement, player: PlayerSave, onClose: () => void): void {
   const behind = ([...over.children] as HTMLElement[]).filter(b => !b.inert), before = document.activeElement as HTMLElement | null
   const node = el('feast', sceneHtml(player))
   for (const [k, v] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'feast-title', 'aria-describedby': 'feast-text' })) node.setAttribute(k, v)

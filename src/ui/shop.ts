@@ -1,5 +1,5 @@
 /** Everything beside the daily shopping: a card with tabs for cooks, hats and records, and the street, which is the same card with a single page. Only in the game for one. */
-import { venueOf, type Save } from '../game/save'
+import { currentVenue, type Save } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { gramophonePage } from './gramophone'
@@ -55,7 +55,7 @@ export function openShop(which: 'shop' | 'street', over: HTMLElement, s: Save, {
     page = pages.find(p => p.id === last) ?? pages[0]
     seen.set(s, new Set([...seen.get(s) ?? [], ...page.offers]))
     return `<div class="shop-top">${which === 'street' ? `<h2>${img(page.icon)}${page.title}</h2>` : pages.map(p => `<button data-tab="${p.id}" aria-pressed="${p === page}">${img(p.icon)}${p.title}${hasNews(s, p) ? '<i></i>' : ''}</button>`).join('')}
-      <div class="coins">${page.coins ?? money(venueOf(s, s.venue)!.coins)}</div></div><div class="shop-page ${page.id}-page">${page.html}</div>`
+      <div class="coins">${page.coins ?? money(currentVenue(s).coins)}</div></div><div class="shop-page ${page.id}-page">${page.html}</div>`
   }
   let open = true
   const redraw = () => { if (open) content.innerHTML = html() }

@@ -4,9 +4,9 @@ import { Inviter, Joiner, readCode } from '../src/net/pairing'
 import { HostShift } from '../src/net/hostShift'
 import { Session } from '../src/net/session'
 import { found, isNewer, parseShared, readCopy, type Seat, type Shared } from '../src/net/shared'
-import { newSave } from '../src/game/save'
+import { newLook } from '../src/game/save'
 
-const look = newSave().look
+const look = newLook()
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x))
 
 /** The first meeting, with the invited device holding `shelf`. */
@@ -59,7 +59,7 @@ class Table {
 }
 function table(change = (_: Shared) => {}) {
   const game = found({ name: 'Petr', look })
-  game.save.coins = 500
+  game.burgers.coins = 500
   change(game)
   const { host, guest } = pairUp(game)
   const t = new Table([host!, guest!])
@@ -79,17 +79,17 @@ describe('the first meeting', () => {
   })
   it('can happen again when a device lost its copy, whichever it was', () => {
     const { host, guest } = pairUp(found({ name: 'Petr', look }))
-    guest!.save.shifts = 5
+    guest!.burgers.shifts = 5
     const again = pairUp(guest!)
     expect(again.guest!.seat).toBe(0)
-    expect(again.guest!.save.shifts).toBe(5)
+    expect(again.guest!.burgers.shifts).toBe(5)
     expect(again.guest!.room).not.toBe(host!.room)
   })
   it('keeps the newer copy when the invited device still has one', () => {
     const { host, guest } = pairUp(found({ name: 'Petr', look }))
-    guest!.save.shifts = 3
+    guest!.burgers.shifts = 3
     const again = pairUp(host!, [guest!], false)
-    expect(again.guest!.save.shifts).toBe(3)
+    expect(again.guest!.burgers.shifts).toBe(3)
     expect(again.guest!.room).toBe(again.host!.room)
   })
   it('changes nothing when the invited device has no space', () => {
@@ -107,11 +107,11 @@ describe('a break for two', () => {
     t.b.session.rest.act({ do: 'upgrade', upgrade: 'clock' })
     expect(t.b.session.rest.save.upgrades.clock).toBe(1)
     t.deliver()
-    expect(t.a.stored.save).toMatchObject({ coins: 300, upgrades: { boots: 1, clock: 1 } })
+    expect(t.a.stored.burgers).toMatchObject({ coins: 300, upgrades: { boots: 1, clock: 1 } })
     t.agree()
   })
   it('sells to only one when the coins do not cover both', () => {
-    const t = table(g => { g.save.coins = 150 })
+    const t = table(g => { g.burgers.coins = 150 })
     t.a.session.rest.act({ do: 'upgrade', upgrade: 'boots' })
     expect(t.b.session.rest.act({ do: 'upgrade', upgrade: 'clock' })).toBe(true)
     t.deliver()
@@ -119,7 +119,7 @@ describe('a break for two', () => {
     t.agree()
   })
   it('leaves each player their own tier', () => {
-    const t = table(g => { g.save.recipes.burger.unlocked = 3 })
+    const t = table(g => { g.burgers.recipes.burger.unlocked = 3 })
     t.b.session.rest.act({ do: 'tier', recipe: 'burger', tier: 3 })
     t.deliver()
     expect(t.sides.map(s => s.session.rest.tier('burger'))).toEqual([1, 3])
@@ -175,8 +175,8 @@ describe('a shift in a shared restaurant', () => {
     const t = table()
     t.startShift()
     t.finishShift()
-    expect(t.sides.map(s => s.stored.save.shifts)).toEqual([1, 1])
-    expect(t.b.stored.save.coins).toBe(550)
+    expect(t.sides.map(s => s.stored.burgers.shifts)).toEqual([1, 1])
+    expect(t.b.stored.burgers.coins).toBe(550)
     t.agree()
     // The summary stays on both screens.
     expect(t.sides.map(s => s.screen)).toEqual(['shift', 'shift'])
@@ -203,7 +203,7 @@ describe('a shift in a shared restaurant', () => {
     t.connect()
     expect(t.b.screen).toBe('break')
     expect(t.b.session.rest.news).toEqual({ lostShift: true })
-    expect(t.b.stored.save).toMatchObject({ coins: 500, shifts: 0 })
+    expect(t.b.stored.burgers).toMatchObject({ coins: 500, shifts: 0 })
     t.agree()
   })
   it.each([0, 1])('ends for both when player %i leaves', who => {
@@ -223,7 +223,7 @@ describe('a shift in a shared restaurant', () => {
     t.cut()
     t.a.session.tick()
     t.connect()
-    expect(t.b.stored.save.shifts).toBe(1)
+    expect(t.b.stored.burgers.shifts).toBe(1)
     expect(t.b.screen).toBe('break')
     expect(t.b.session.rest.news).toBeNull()
     t.agree()
@@ -242,11 +242,11 @@ it('the copy with more shifts wins on either device', () => {
     const t = table()
     t.cut()
     const ahead = clone(t.sides[seat].stored)
-    ahead.save.shifts = 4
-    ahead.save.coins = 777
+    ahead.burgers.shifts = 4
+    ahead.burgers.coins = 777
     t.open(seat, ahead)
     t.connect()
-    expect(t.sides.map(s => s.stored.save.coins)).toEqual([777, 777])
+    expect(t.sides.map(s => s.stored.burgers.coins)).toEqual([777, 777])
   }
   const copy = readCopy(found({ name: '', look }))!
   expect(isNewer({ ...copy, changes: 2 }, copy)).toBe(true)

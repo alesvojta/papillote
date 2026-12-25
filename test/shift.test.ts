@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { MENU_SIZE, PACE, RECIPE_IDS, RECIPES, TIERS, portionOf, type RecipeId, type Tier } from '../src/game/content'
-import { buyRecipe, buyRecord, chooseRecord, menuOf, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Save } from '../src/game/save'
+import { buyRecipe, buyRecord, chooseRecord, menuOf, newBurgers, newSave, nextRecord, parseSave, portionCost, rescue, toggleMenu, type Burgers } from '../src/game/save'
 import { quickBonus, Shift, type GameEvent } from '../src/game/shift'
+import { version3, withPlayer, withVenues } from './games'
 import { seeded } from './seeded'
 
 const run = (s: Shift, seconds: number) => {
@@ -9,14 +10,16 @@ const run = (s: Shift, seconds: number) => {
   for (let t = 0; t < seconds; t += 0.05) { s.tick(0.05); events.push(...s.drain()) }
   return events
 }
-const only = (save: Save, r: RecipeId) => { for (const m of menuOf(save)) if (m !== r) toggleMenu(save, m); return save }
+/** The burger bar after its game was stored and loaded. */
+const stored = (burgers: Burgers) => parseSave(JSON.stringify(withVenues(newSave(), { burgers })))!.venues.burgers
+const only = (save: Burgers, r: RecipeId) => { for (const m of menuOf(save)) if (m !== r) toggleMenu(save, m); return save }
 const cookAll = (s: Shift) => {
   for (const step of RECIPES[s.table!.recipe].steps) s.pick(s.table!.items.find(i => i.item === step && !i.picked)!.id)
 }
 
 describe('shift', () => {
   it('goes from order to payment by walking, cooking and delivering', () => {
-    const save = only(newSave(), 'burger')
+    const save = only(newBurgers(), 'burger')
     const s = new Shift(save, seeded(1))
     run(s, 1.2)
     expect(s.orders).toHaveLength(1)
@@ -28,13 +31,13 @@ describe('shift', () => {
     s.send({ kind: 'pass' })
     const events = run(s, 3)
     expect(events.some(e => e.type === 'served')).toBe(true)
-    expect(save.coins).toBeGreaterThanOrEqual(newSave().coins + RECIPES.burger.price)
+    expect(save.coins).toBeGreaterThanOrEqual(newBurgers().coins + RECIPES.burger.price)
     expect(s.carrying).toHaveLength(0)
   })
 
   it('pays the quick bonus only while it lasts', () => {
     const earn = (wait: number) => {
-      const s = new Shift(only(newSave(), 'burger'), seeded(1))
+      const s = new Shift(only(newBurgers(), 'burger'), seeded(1))
       run(s, 1.2 + wait)
       s.cook('burger')
       cookAll(s)
@@ -59,7 +62,7 @@ describe('shift', () => {
   })
 
   it('takes any order at tier 1 but only the right one at tier 2', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(2))
     const pickNamed = (n: string) => s.pick(s.table!.items.find(i => i.item === n)!.id)
     s.cook('burger')
@@ -73,7 +76,7 @@ describe('shift', () => {
   })
 
   it('returns untouched ingredients when leaving, loses the used ones', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(3))
     const before = { ...save.stock }
     s.cook('burger')
@@ -86,7 +89,7 @@ describe('shift', () => {
   })
 
   it('ruins the dish and spends its stock when time runs out', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(4))
     s.cook('fries')
     const events = run(s, 20)
@@ -95,7 +98,7 @@ describe('shift', () => {
   })
 
   it('pays only the base price after peeking, and gives no star progress', () => {
-    const save = newSave()
+    const save = newBurgers()
     Object.assign(save.recipes.burger, { tier: 3, unlocked: 3 })
     const s = new Shift(save, seeded(5))
     s.cook('burger')
@@ -106,7 +109,7 @@ describe('shift', () => {
   })
 
   it('unlocks the next star after enough dishes', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(6))
     for (let i = 0; i < 4; i++) { s.cook('burger'); cookAll(s); s.plates = [] }
     expect(save.recipes.burger.unlocked).toBe(2)
@@ -114,7 +117,7 @@ describe('shift', () => {
 
   describe('swapping on the table', () => {
     const cooking = (tier: Tier) => {
-      const save = newSave()
+      const save = newBurgers()
       Object.assign(save.recipes.burger, { tier, unlocked: 4 })
       const s = new Shift(save, seeded(8))
       s.cook('burger')
@@ -158,7 +161,7 @@ describe('shift', () => {
   })
 
   it('refuses to cook without stock or counter space', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(7))
     for (let i = 0; i < PACE.counterSlots; i++) { s.cook('burger'); cookAll(s) }
     expect(s.cook('burger')).toBe(false)
@@ -170,7 +173,7 @@ describe('shift', () => {
   })
 
   it('puts a dish back on the counter, first the one nobody ordered', () => {
-    const save = newSave()
+    const save = newBurgers()
     save.upgrades.tray = 1
     const s = new Shift(save, seeded(1))
     run(s, 1.2)
@@ -184,7 +187,7 @@ describe('shift', () => {
     expect(s.carrying).toMatchObject([{ recipe: wanted }])
   })
   it('refuses to put a dish back on a full counter', () => {
-    const s = new Shift(newSave(), seeded(1))
+    const s = new Shift(newBurgers(), seeded(1))
     for (let i = 0; i < PACE.counterSlots; i++) { s.cook('burger'); cookAll(s) }
     s.send({ kind: 'plate', id: s.plates[0].id })
     run(s, 2)
@@ -197,7 +200,7 @@ describe('shift', () => {
 
   it('writes off finished dishes that nobody got, on the counter and in hands', () => {
     const close = (coins: number) => {
-      const save = { ...newSave(), coins }, s = new Shift(save, seeded(3))
+      const save = { ...newBurgers(), coins }, s = new Shift(save, seeded(3))
       for (const r of ['burger', 'fries'] as const) { s.cook(r); cookAll(s) }
       s.players[0].carrying = s.plates.splice(0, 1)
       s.timeLeft = 0
@@ -211,7 +214,7 @@ describe('shift', () => {
 
   it('fines orders not served by closing time, but only once when their dish is ready', () => {
     const close = (cooked: RecipeId[]) => {
-      const save = { ...only(newSave(), 'burger'), coins: 100 }, s = new Shift(save, seeded(1))
+      const save = { ...only(newBurgers(), 'burger'), coins: 100 }, s = new Shift(save, seeded(1))
       run(s, 1.2)
       for (const r of cooked) { s.cook(r); cookAll(s) }
       s.timeLeft = 0.01
@@ -225,7 +228,7 @@ describe('shift', () => {
   })
 
   it('lets nobody in shortly before the end while others wait, and closes at once when all are served', () => {
-    const s = new Shift(only(newSave(), 'burger'), seeded(1))
+    const s = new Shift(only(newBurgers(), 'burger'), seeded(1))
     run(s, 1.2)
     s.timeLeft = 20
     expect(run(s, 15).filter(e => e.type === 'orderIn')).toHaveLength(0)
@@ -237,7 +240,7 @@ describe('shift', () => {
   })
 
   it('ends with the clock even when customers still wait', () => {
-    const save = newSave()
+    const save = newBurgers()
     const s = new Shift(save, seeded(8))
     run(s, PACE.shiftLength + 0.1)
     expect(s.over).toBe(true)
@@ -249,7 +252,7 @@ describe('shift', () => {
 describe('recipes', () => {
   it.each(RECIPE_IDS)('%s can be laid out and cooked at every tier', r => {
     for (const tier of TIERS) for (let seed = 1; seed <= 30; seed++) {
-      const save = newSave()
+      const save = newBurgers()
       Object.assign(save.recipes[r], { owned: true, tier, unlocked: 4 })
       for (const i of portionOf(r)) save.stock[i] = 1
       const s = new Shift(save, seeded(seed))
@@ -263,19 +266,19 @@ describe('recipes', () => {
     }
   })
   it('offers a limited number at once', () => {
-    const save = { ...newSave(), coins: 99999 }
+    const save = { ...newBurgers(), coins: 99999 }
     for (const r of RECIPE_IDS) buyRecipe(save, r)
     expect(menuOf(save)).toEqual(RECIPE_IDS.slice(0, MENU_SIZE))
     expect(toggleMenu(save, 'farmburger')).toBe(false)
     toggleMenu(save, 'burger')
     expect(toggleMenu(save, 'farmburger')).toBe(true)
-    expect(parseSave(JSON.stringify(save))).toEqual(save)
+    expect(stored(save)).toEqual(save)
     for (const r of RECIPE_IDS) save.recipes[r].onMenu = true
-    expect(menuOf(parseSave(JSON.stringify(save))!)).toHaveLength(MENU_SIZE)
+    expect(menuOf(stored(save))).toHaveLength(MENU_SIZE)
   })
   it('from the time of power-ups loads without them', () => {
     const save = newSave()
-    expect(parseSave(JSON.stringify({ ...save, powerups: { espresso: 3, pretzels: 1, broom: 0, bell: 2 }, loadout: ['bell', 'espresso'] }))).toEqual(save)
+    expect(parseSave(JSON.stringify({ ...version3(save), powerups: { espresso: 3, pretzels: 1, broom: 0, bell: 2 }, loadout: ['bell', 'espresso'] }))).toEqual(save)
   })
   it('never needs more crates than the pantry holds', () => {
     let most = 0
@@ -290,32 +293,32 @@ describe('recipes', () => {
 
 describe('save', () => {
   it('never leaves the player stuck', () => {
-    const save = newSave()
+    const save = newBurgers()
     save.coins = 0
-    for (const k of Object.keys(save.stock) as (keyof Save['stock'])[]) save.stock[k] = 0
+    for (const k of Object.keys(save.stock) as (keyof Burgers['stock'])[]) save.stock[k] = 0
     expect(rescue(save)).toBeGreaterThan(0)
     expect(rescue(save)).toBe(0)
   })
   it('keeps at least one recipe on the menu', () => {
-    const save = only(newSave(), 'fries')
+    const save = only(newBurgers(), 'fries')
     expect(toggleMenu(save, 'fries')).toBe(false)
   })
   it('converts savings from the version that used crowns', () => {
-    const old = { ...newSave(), version: 2, coins: 1400 }
-    expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 3, coins: 100 })
+    const old = { ...newBurgers(), version: 2, coins: 1400 }
+    expect(parseSave(JSON.stringify(old))).toMatchObject({ version: 4, venues: { burgers: { coins: 100 } } })
   })
   it('cleans up a tampered file', () => {
-    const bad = { ...newSave(), coins: 5, look: { skin: '<b>' }, stock: { bun: 'x' }, recipes: { burger: { onMenu: false, tier: 9, unlocked: 2 }, fries: {} } }
-    const save = parseSave(JSON.stringify(bad))!
-    expect(save.look.skin).toBe(0)
-    expect(save.stock.bun).toBe(0)
-    expect(save.recipes.burger).toMatchObject({ onMenu: true, tier: 2 })
+    const burgers = { ...newBurgers(), coins: 5, stock: { bun: 'x' }, recipes: { burger: { onMenu: false, tier: 9, unlocked: 2 }, fries: {} } }
+    const save = parseSave(JSON.stringify({ ...newSave(), player: { look: { skin: '<b>' } }, venues: { burgers } }))!, bar = save.venues.burgers
+    expect(save.player.look.skin).toBe(0)
+    expect(bar.stock.bun).toBe(0)
+    expect(bar.recipes.burger).toMatchObject({ onMenu: true, tier: 2 })
   })
   it('survives a round trip and rejects junk', () => {
-    const save = newSave()
+    const save = newBurgers()
     save.coins = 500
     buyRecipe(save, 'cheeseburger')
-    expect(parseSave(JSON.stringify(save))).toEqual(save)
+    expect(stored(save)).toEqual(save)
     expect(parseSave('{oops')).toBeNull()
     expect(parseSave(null)).toBeNull()
   })
@@ -323,31 +326,34 @@ describe('save', () => {
 
 describe('gramophone', () => {
   it('sells a record once and puts it on', () => {
-    const save = { ...newSave(), coins: 150 }
-    expect(buyRecord(save, 'bossa')).toBe(false)
-    expect(buyRecord(save, 'swing')).toBe(true)
-    expect(buyRecord(save, 'swing')).toBe(false)
-    expect(save).toMatchObject({ coins: 50, records: ['tiptoe', 'swing'], gramophone: 'swing', playing: 'swing' })
+    const save = newSave(), at = save.venues.burgers
+    at.coins = 150
+    expect(buyRecord(save, 'bossa', at)).toBe(false)
+    expect(buyRecord(save, 'swing', at)).toBe(true)
+    expect(buyRecord(save, 'swing', at)).toBe(false)
+    expect(at).toMatchObject({ coins: 50, gramophone: 'swing', playing: 'swing' })
+    expect(save.player.records).toEqual(['tiptoe', 'swing'])
   })
   it('plays the chosen record, or never the same one twice in a row', () => {
-    const save = { ...newSave(), coins: 300 }
-    expect(chooseRecord(save, 'mix')).toBe(false)
-    expect(nextRecord(save)).toBe('tiptoe')
-    buyRecord(save, 'swing')
-    buyRecord(save, 'bossa')
-    expect(chooseRecord(save, 'mix')).toBe(true)
+    const save = newSave(), { player } = save, at = save.venues.burgers
+    at.coins = 300
+    expect(chooseRecord(player.records, 'mix', at)).toBe(false)
+    expect(nextRecord(player.records, at)).toBe('tiptoe')
+    buyRecord(save, 'swing', at)
+    buyRecord(save, 'bossa', at)
+    expect(chooseRecord(player.records, 'mix', at)).toBe(true)
     const random = seeded(3), heard = new Set<string>()
-    for (let i = 0, last = save.playing; i < 40; i++) {
-      const now = nextRecord(save, random)
+    for (let i = 0, last = at.playing; i < 40; i++) {
+      const now = nextRecord(player.records, at, random)
       expect(now).not.toBe(last)
       heard.add(last = now)
     }
     expect(heard.size).toBe(3)
   })
   it('gives older saves the first record and ignores records that are not owned', () => {
-    const { records: _r, gramophone: _g, playing: _p, ...old } = newSave()
+    const { records: _r, gramophone: _g, playing: _p, ...old } = version3(newSave())
     expect(parseSave(JSON.stringify(old))).toEqual(newSave())
-    const forged = { ...newSave(), records: ['swing', 'x'], gramophone: 'bossa', playing: 'bossa' }
-    expect(parseSave(JSON.stringify(forged))).toMatchObject({ records: ['tiptoe', 'swing'], gramophone: 'tiptoe', playing: 'tiptoe' })
+    const forged = withPlayer(withVenues(newSave(), { burgers: { ...newBurgers(), gramophone: 'bossa', playing: 'bossa' } }), { records: ['swing', 'x'] })
+    expect(parseSave(JSON.stringify(forged))).toMatchObject({ player: { records: ['tiptoe', 'swing'] }, venues: { burgers: { gramophone: 'tiptoe', playing: 'tiptoe' } } })
   })
 })

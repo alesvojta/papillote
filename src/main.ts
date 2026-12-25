@@ -34,7 +34,7 @@ import { celebrate, changeHtml, starRow } from './papillote/reputationView'
 import { bookShift, settledBy, setupOf as papilloteSetup } from './papillote/save'
 import { practiceHtml } from './papillote/staffView'
 import { PapilloteView } from './papillote/view'
-import { freeSlot, shared as sharedShelf, slotOf, solo, type Slot } from './slots'
+import { shared as sharedShelf, slotOf, solo, type Slot } from './slots'
 import { SushiBreakView } from './sushi/breakView'
 import { SushiView } from './sushi/view'
 import { grainArt, prepareKitchen } from './ui/art'
@@ -89,48 +89,48 @@ function showBreak(slot: Slot, save: Save, star: number | null = null) {
   const store = () => solo.store(slot, save)
   const shop = (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => openShop(which, over, save, { store, onMove: () => { store(); showBreak(slot, save) }, onClose: redraw })
   if (save.venue === 'bistro') {
-    music.play(save.bistro!.playing, 'break')
+    music.play(save.venues.bistro!.playing, 'break')
     show(new BistroBreakView(save, store, () => showBistroShift(slot, save), showTitle, shop))
     return
   }
   if (save.venue === 'sushi') {
-    music.play(save.sushi!.playing, 'break')
+    music.play(save.venues.sushi!.playing, 'break')
     show(new SushiBreakView(save, store, () => showSushiShift(slot, save), showTitle, shop))
     return
   }
   if (save.venue === 'papillote') {
-    music.play(save.papillote!.playing, 'break')
+    music.play(save.venues.papillote!.playing, 'break')
     // The finale belongs to the fifth star. The hats are stored before it opens, and only its end stores that it has been seen, so a reload loses nothing.
-    const own = save.papillote!, ending = own.reputation.stars === MOST_STARS && !own.finale
-    if (ending) { giveFinalHats(save); store() }
+    const own = save.venues.papillote!, ending = own.reputation.stars === MOST_STARS && !own.finale
+    if (ending) { giveFinalHats(save.player); store() }
     const view = new PapilloteBreakView(save, store, () => showPapilloteShift(slot, save), showTitle, shop)
     show(view)
-    const feast = () => { if (ending && current === view) openFeast(view.root, save, () => { own.finale = true; store() }) }
+    const feast = () => { if (ending && current === view) openFeast(view.root, save.player, () => { own.finale = true; store() }) }
     if (star) celebrate(view.root, star, feast)
     else feast()
     return
   }
   prepareKitchen()
-  music.play(save.playing, 'break')
+  music.play(save.venues.burgers.playing, 'break')
   show(new BreakView(new SoloBreak(save, store), () => showShift(slot, save), showTitle, shop))
 }
 function showBistroShift(slot: Slot, save: Save) {
-  music.play(nextRecord(save, Math.random, save.bistro!), 'shift')
+  music.play(nextRecord(save.player.records, save.venues.bistro!), 'shift')
   solo.store(slot, save)
   // Saved again only after the shift, like in the burger bar.
-  show(new BistroView(save.bistro!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
+  show(new BistroView(save.venues.bistro!, save.player.look, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 function showSushiShift(slot: Slot, save: Save) {
-  music.play(nextRecord(save, Math.random, save.sushi!), 'shift')
+  music.play(nextRecord(save.player.records, save.venues.sushi!), 'shift')
   solo.store(slot, save)
-  show(new SushiView(save.sushi!, save.look, () => { solo.store(slot, save); showBreak(slot, save) }))
+  show(new SushiView(save.venues.sushi!, save.player.look, () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 function showPapilloteShift(slot: Slot, save: Save) {
-  const own = save.papillote!, setup = papilloteSetup(own)
-  music.play(nextRecord(save, Math.random, own), 'shift')
+  const own = save.venues.papillote!, setup = papilloteSetup(own)
+  music.play(nextRecord(save.player.records, own), 'shift')
   solo.store(slot, save)
   // The shift knows nothing about the save, so its result is booked here, and only once it is over.
-  show(new PapilloteView(setup, save.look, result => { const { star } = bookShift(own, result); solo.store(slot, save); showBreak(slot, save, star) }, {
+  show(new PapilloteView(setup, save.player.look, result => { const { star } = bookShift(own, result); solo.store(slot, save); showBreak(slot, save, star) }, {
     stars: starRow(own.reputation.stars), reputation: result => changeHtml(settledBy(own, result)), critic: visit => verdictHtml(visit, own),
     // The first receipt names the most useful purchase, a second stove, before any training.
     available: ({ earned, spent }) => ({ ...availableIn(own, Math.max(0, own.coins + earned - spent)), ...(own.shifts ? {} : { train: [] }) }),
@@ -142,10 +142,10 @@ function showPapilloteShift(slot: Slot, save: Save) {
   }, own.shifts || own.guide.includes('tips') ? undefined : () => { endStep(own, 'tips'); solo.store(slot, save) }))
 }
 function showShift(slot: Slot, save: Save) {
-  music.play(nextRecord(save), 'shift')
+  music.play(nextRecord(save.player.records, save.venues.burgers), 'shift')
   solo.store(slot, save)
   // Saved again only after the shift, so a reload simply returns to the break before it.
-  show(new ShiftView(save, () => { solo.store(slot, save); showBreak(slot, save) }))
+  show(new ShiftView(save.venues.burgers, [save.player], () => { solo.store(slot, save); showBreak(slot, save) }))
 }
 
 // ---- Two players
@@ -155,7 +155,7 @@ function playShared(slot: Slot, game: Shared) {
   const link = joinRoom(game, m => here.receive(m))
   const toBreak = () => {
     prepareKitchen(true)
-    music.play(game.save.playing, 'break')
+    music.play(game.burgers.playing, 'break')
     show(new BreakView(here.rest, () => {}, showTitle, () => {}, here.rest, () => invite(slot, game)))
   }
   const here: Session = new Session(game, link, {
@@ -164,7 +164,7 @@ function playShared(slot: Slot, game: Shared) {
     toBreak,
     toShift(shift) {
       music.play(shift.save.playing, 'shift')
-      show(new ShiftView(shift.save, toBreak, shift, showTitle))
+      show(new ShiftView(shift.save, shift.people, toBreak, shift, showTitle))
     },
   })
   here.hide(game.seat, document.hidden)
@@ -197,9 +197,9 @@ function join(code: string, me: Person) {
   const refuse = (title: string, text: string) => { showTitle(); void tell(title, text) }
   const joiner = new Joiner(me, {
     find: (id, seat) => { const slot = slotOf(id, seat); return slot ? sharedShelf.load(slot) : null },
-    hasSpace: () => !!freeSlot(),
+    hasSpace: () => !!sharedShelf.free(),
   }, m => link.send(m), game => {
-    const slot = slotOf(game.id, game.seat) ?? freeSlot()!
+    const slot = slotOf(game.id, game.seat) ?? sharedShelf.free()!
     sharedShelf.store(slot, game)
     playShared(slot, game)
   }, () => refuse(t.pair.full, t.pair.fullText))

@@ -4,7 +4,7 @@
  */
 import { RECIPES, RECORDS, STOCK_PRICE, TIERS, UPGRADES, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId } from './content'
 import {
-  assignCook, buyPortions, buyRecipe, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleMenu, type Save,
+  assignCook, buyPortions, buyRecipe, buyStock, buyUpgrade, chooseRecord, chooseTier, hireCook, menuOf, portions, rescue, toggleMenu, type Burgers, type Save,
 } from './save'
 
 /** Portions bought at once. */
@@ -39,31 +39,31 @@ export function readAction(x: any): BreakAction | null {
   }
 }
 
-/** Returns whether it happened. With `tiers` the choice of a tier is one player's own. */
-export function applyAction(s: Save, a: BreakAction, tiers?: Tiers): boolean {
+/** Returns whether it happened. `records` are those that can play here. With `tiers` the choice of a tier is one player's own. */
+export function applyAction(b: Burgers, a: BreakAction, records: readonly RecordId[], tiers?: Tiers): boolean {
   switch (a.do) {
-    case 'stock': return buyStock(s, a.stock, a.count)
-    case 'portions': return buyPortions(s, a.recipe, PACK)
-    case 'recipe': return buyRecipe(s, a.recipe)
-    case 'menu': return toggleMenu(s, a.recipe)
-    case 'upgrade': return buyUpgrade(s, a.upgrade)
-    case 'play': return chooseRecord(s, a.record)
-    case 'hire': return hireCook(s)
-    case 'assign': return assignCook(s, a.cook, a.recipe)
+    case 'stock': return buyStock(b, a.stock, a.count)
+    case 'portions': return buyPortions(b, a.recipe, PACK)
+    case 'recipe': return buyRecipe(b, a.recipe)
+    case 'menu': return toggleMenu(b, a.recipe)
+    case 'upgrade': return buyUpgrade(b, a.upgrade)
+    case 'play': return chooseRecord(records, a.record, b)
+    case 'hire': return hireCook(b)
+    case 'assign': return assignCook(b, a.cook, a.recipe)
     case 'tier':
-      if (!tiers) return chooseTier(s, a.recipe, a.tier)
-      if (!s.recipes[a.recipe].owned || a.tier > s.recipes[a.recipe].unlocked) return false
+      if (!tiers) return chooseTier(b, a.recipe, a.tier)
+      if (!b.recipes[a.recipe].owned || a.tier > b.recipes[a.recipe].unlocked) return false
       tiers[a.recipe] = a.tier
       return true
   }
 }
 
 /** There is something to cook. */
-export const canOpen = (s: Save) => menuOf(s).some(r => portions(s, r) > 0)
+export const canOpen = (b: Burgers) => menuOf(b).some(r => portions(b, r) > 0)
 
 /** Everything a screen needs from a break, whether one or two players share it. */
 export interface BreakSource {
-  readonly save: Save
+  readonly save: Burgers
   tier(r: RecipeId): Tier
   act(a: BreakAction): boolean
 }
@@ -71,13 +71,14 @@ export interface BreakSource {
 export class SoloBreak implements BreakSource {
   /** Coins given to a player who could not go on. */
   readonly gift: number
-  constructor(readonly save: Save, private onChange: () => void) {
-    this.gift = rescue(save)
+  constructor(readonly game: Save, private onChange: () => void) {
+    this.gift = rescue(this.save)
     if (this.gift) onChange()
   }
+  get save() { return this.game.venues.burgers }
   tier(r: RecipeId) { return this.save.recipes[r].tier }
   act(a: BreakAction) {
-    const ok = applyAction(this.save, a)
+    const ok = applyAction(this.save, a, this.game.player.records)
     if (ok) this.onChange()
     return ok
   }

@@ -3,9 +3,9 @@
  * browser decides the order. Any change takes back both players' consent to open.
  */
 import { applyAction, isShared, readAction, type SharedAction, type BreakAction, type BreakSource } from '../game/break'
-import type { RecipeId } from '../game/content'
+import { RECORD_IDS, type RecipeId } from '../game/content'
 import { rescue } from '../game/save'
-import { copyOf, readCopy, type Shared } from './shared'
+import { readCopy, toSend, type Shared } from './shared'
 
 export interface Wire {
   readonly together: boolean
@@ -31,7 +31,7 @@ export class DuoBreak implements BreakSource {
   constructor(readonly shared: Shared, readonly wire: Wire, private store: () => void, private changed: () => void, private start: () => void) {}
 
   get me() { return this.shared.seat }
-  get save() { return this.shared.save }
+  get save() { return this.shared.burgers }
   tier(r: RecipeId) { return this.shared.tiers[this.me][r] ?? 1 }
 
   act(action: BreakAction): boolean {
@@ -52,7 +52,7 @@ export class DuoBreak implements BreakSource {
   }
 
   private apply(a: SharedAction, who: number): boolean {
-    if (!applyAction(this.save, a, this.shared.tiers[who])) return false
+    if (!applyAction(this.save, a, RECORD_IDS, this.shared.tiers[who])) return false
     this.shared.changes++
     this.ready = [false, false]
     return true
@@ -73,7 +73,7 @@ export class DuoBreak implements BreakSource {
   publish(news?: News) {
     if (news) this.news = news
     this.store()
-    this.wire.send({ t: 'break', copy: copyOf(this.shared), ready: this.ready, ack: this.ack, news })
+    this.wire.send({ t: 'break', copy: toSend(this.shared), ready: this.ready, ack: this.ack, news })
   }
   receiveAct(n: unknown, raw: unknown) {
     if (Number.isSafeInteger(n)) this.ack = n as number

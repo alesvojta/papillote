@@ -1,12 +1,12 @@
 /** A simulated person in the burger bar, alone or in a pair: plays a shift and spends the coins. */
 import { COOKS, MENU_SIZE, RECIPE_IDS, RECIPES, TIER, UPGRADE_IDS, type RecipeId } from '../src/game/content'
 import { DUO } from '../src/game/movement'
-import { buyPortions, buyRecipe, buyUpgrade, hireCook, menuOf, portionCost, portions, rescue, upgradePrice, type Save } from '../src/game/save'
+import { buyPortions, buyRecipe, buyUpgrade, hireCook, menuOf, portionCost, portions, rescue, upgradePrice, type Burgers } from '../src/game/save'
 import { Shift } from '../src/game/shift'
 import { seeded } from './seeded'
 
 /** `clickDelay` = seconds between decisions; a beginner needs about 1.4, a practised player 0.8. */
-export function playShift(save: Save, clickDelay: number, seed: number, players: number, watch = (_: Shift) => {}) {
+export function playShift(save: Burgers, clickDelay: number, seed: number, players: number, watch = (_: Shift) => {}) {
   const rng = seeded(seed)
   const s = new Shift(save, rng, players > 1 ? { stands: DUO } : {})
   const wait = s.players.map(() => 0)
@@ -44,14 +44,14 @@ function decide(s: Shift, who: number, rng: () => number) {
 }
 
 /** What the person buys before a shift. */
-export function restock(save: Save, players: number) {
+export function restock(save: Burgers, players: number) {
   rescue(save)
   const menu = menuOf(save), target = Math.ceil(14 * players / COOKS.gap[save.cooks.length] / menu.length) + 1
   for (const r of menu) while (portions(save, r) < target && buyPortions(save, r, 1));
 }
 
 /** What the person learns, hires and buys after a shift, and which recipes and tiers they choose for the next one. */
-export function spend(save: Save, players = 1) {
+export function spend(save: Burgers, players = 1) {
   const reserve = 60
   for (const r of RECIPE_IDS) save.recipes[r].tier = save.recipes[r].unlocked
   for (const r of RECIPE_IDS) if (save.coins - RECIPES[r].cost > reserve) buyRecipe(save, r)

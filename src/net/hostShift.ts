@@ -1,7 +1,7 @@
 /** The shift computed in this browser and shared with the other one. */
 import type { RecipeId, Tier } from '../game/content'
 import { DUO } from '../game/movement'
-import type { Save } from '../game/save'
+import type { Burgers } from '../game/save'
 import { Shift, type GameEvent } from '../game/shift'
 import { readCommand, type DuoShift, type FromHost, type Halt, type Person, type State } from './protocol'
 
@@ -25,7 +25,7 @@ export class HostShift extends Shift implements DuoShift {
   private motionIn = 0
   private stateIn = 0
 
-  constructor(save: Save, private wire: HostWire, readonly people: Person[], tiers?: Partial<Record<RecipeId, Tier>>[], rng?: () => number) {
+  constructor(save: Burgers, private wire: HostWire, readonly people: Person[], tiers?: Partial<Record<RecipeId, Tier>>[], rng?: () => number) {
     super(save, rng, { stands: DUO, tiers })
   }
 

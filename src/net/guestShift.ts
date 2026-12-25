@@ -4,7 +4,7 @@
  */
 import type { RecipeId } from '../game/content'
 import { DUO } from '../game/movement'
-import { menuOf, type Save } from '../game/save'
+import { menuOf, type Burgers } from '../game/save'
 import { enqueue, pickItem, type GameEvent, type Order, type Plate, type Player, type Stats, type Target } from '../game/shift'
 import { Playback } from './playback'
 import type { Command, DuoShift, FromHost, Halt, Person, State } from './protocol'
@@ -34,7 +34,7 @@ export class GuestShift implements DuoShift {
   private last = 0
   private waiting: { n: number; c: Command }[] = []
 
-  constructor(readonly save: Save, private wire: GuestWire, readonly people: Person[]) {
+  constructor(readonly save: Burgers, private wire: GuestWire, readonly people: Person[]) {
     this.menu = menuOf(save)
   }
 

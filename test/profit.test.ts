@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { BISTRO_STOCK_IDS, BISTRO_STOCK_PRICE, DISH_IDS } from '../src/bistro/content'
 import { grownBistro } from '../src/bistro/save'
 import { portionOf, RECIPE_IDS, STOCK_IDS, STOCK_PRICE, UPGRADE_IDS, UPGRADES, type RecipeId, type Tier } from '../src/game/content'
-import { newSave } from '../src/game/save'
+import { newBurgers } from '../src/game/save'
 import { KINDS, SUSHI_STOCK_IDS, SUSHI_UPGRADE_IDS, SUSHI_UPGRADES } from '../src/sushi/content'
 import { newSushi } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
@@ -23,7 +23,7 @@ const used = <K extends string>(ids: readonly K[], price: Record<K, number>, bef
 
 /** Coins of one shift after ingredients and fines, with everything learned, bought and hired. */
 const burgers = (who: Person, tier: Tier) => average(n => {
-  const save = newSave(), menu: RecipeId[] = ['farmburger', 'mushroomburger', 'fishburger', 'milkshake']
+  const save = newBurgers(), menu: RecipeId[] = ['farmburger', 'mushroomburger', 'fishburger', 'milkshake']
   save.shifts = 20
   save.cooks = ['farmburger', 'mushroomburger']
   for (const r of RECIPE_IDS) Object.assign(save.recipes[r], { owned: true, onMenu: menu.includes(r), tier, unlocked: 4 })

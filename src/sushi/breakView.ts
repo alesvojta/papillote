@@ -21,10 +21,10 @@ export class SushiBreakView {
   private save: Sushi
 
   constructor(
-    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
+    private game: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
     private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void,
   ) {
-    this.save = player.sushi!
+    this.save = game.venues.sushi!
     this.rescue()
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
     this.render()
@@ -78,8 +78,8 @@ export class SushiBreakView {
     const s = this.save, poor = (price: number) => s.coins < price ? 'disabled' : ''
     const needed = SUSHI_STOCK_IDS.filter(i => s.kinds.some(k => rollNeeds(k).includes(i)))
     this.root.innerHTML = `
-      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.sushi.day(s.shifts + 1)}</span></div>
-        <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
+      <header><button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.game.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.sushi.day(s.shifts + 1)}</span></div>
+        <p>${this.notice}</p>${streetButton(this.game)}${shopButton(this.game)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.sushi.start}</button></header>
       <section class="menu"><h2>${t.sushi.rolls}</h2>${KINDS.map(k => this.kind(k, poor)).join('')}</section>
       <section class="stock"><h2>${t.sushi.stock}</h2><div class="rows">${needed.map(i => `
         <div class="row">${img(sushiItemArt(i))}<span>${t.sushi.item[i]}</span><b class="${s.stock[i] ? '' : 'zero'}">${s.stock[i]}</b>${[1, PACK].map(n => `
@@ -112,7 +112,7 @@ export class SushiBreakView {
     const spots = Array.from({ length: PACE.places }, (_, i) => { const { x, y } = beltPoint(i / PACE.places); return `style="transform:translate(${x}px,${y}px)"` })
     return `<div class="picture"><div class="sushi cutting">${img(barArt(seats))}
       <div>${spots.map(at => `<u class="spot-mark" ${at}></u>`).join('')}</div>
-      <div class="chef"><div>${img(playerArt(this.player.look))}</div></div>
+      <div class="chef"><div>${img(playerArt(this.game.player.look))}</div></div>
       ${catArt(this.save.upgrades.cat)}
       <div class="roll-art" style="left:402px;top:474px">${img(rollArt(kinds[kinds.length - 1], []))}</div>
       <div class="knife" style="transform:translate(${ROLL.x + ROLL.w / 2}px,0)">${img(knifeArt(tolerance > START.tolerance))}</div>

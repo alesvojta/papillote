@@ -1,6 +1,6 @@
 /** The street with the player's venues: buying the house for sale and going from one venue to another. */
 import { BISTRO_HOUSE, PAPILLOTE_HOUSE, RECIPE_IDS, SUSHI_HOUSE } from '../game/content'
-import { buyBistro, buyPapillote, buySushiBar, canBuyBistro, goTo, openVenues, papilloteHouseBill, seesPapilloteHouse, seesStreet, seesSushiHouse, sushiHouseBill, venueOf, type Bill, type Save, type Venue } from '../game/save'
+import { buyBistro, buyPapillote, buySushiBar, canBuyBistro, goTo, openVenues, papilloteHouseBill, seesPapilloteHouse, seesStreet, seesSushiHouse, sushiHouseBill, type Bill, type Save, type Venue } from '../game/save'
 import { t } from '../i18n'
 import { playerArt, sprite, waiterArt } from './art'
 import { ask } from './dialog'
@@ -17,27 +17,27 @@ const houseArt = () => sprite('house', [
 interface ForSale { price: number; about: string; affordable: boolean; question: { text: string; details?: string }; buy(s: Save): boolean }
 function houseForSale(s: Save): ForSale | null {
   const w = t.street
-  if (!s.bistro) return { price: BISTRO_HOUSE.price, about: w.about, affordable: canBuyBistro(s), question: { text: w.buyText(amount(BISTRO_HOUSE.price)) }, buy: buyBistro }
+  if (!s.venues.bistro) return { price: BISTRO_HOUSE.price, about: w.about, affordable: canBuyBistro(s), question: { text: w.buyText(amount(BISTRO_HOUSE.price)) }, buy: buyBistro }
   const fromPurses = (price: number, bill: Bill | null, about: string, text: string, buy: ForSale['buy']): ForSale =>
     ({ price, about, affordable: !!bill, question: { text, details: bill ? billTable(s, price, bill) : '' }, buy })
-  if (!s.sushi) return seesSushiHouse(s) ? fromPurses(SUSHI_HOUSE.price, sushiHouseBill(s), w.sushiAbout, w.sushiBuyText, buySushiBar) : null
-  if (s.papillote || !seesPapilloteHouse(s)) return null
+  if (!s.venues.sushi) return seesSushiHouse(s) ? fromPurses(SUSHI_HOUSE.price, sushiHouseBill(s), w.sushiAbout, w.sushiBuyText, buySushiBar) : null
+  if (s.venues.papillote || !seesPapilloteHouse(s)) return null
   return fromPurses(PAPILLOTE_HOUSE.price, papilloteHouseBill(s), w.papilloteAbout, w.papilloteBuyText, buyPapillote)
 }
 /** A purse that pays nothing has no row. */
 function billTable(s: Save, price: number, bill: Bill): string {
   const w = t.street, row = (from: string, sum: number, left: string) => `<tr><td>${from}</td><td>${money(sum)}</td><td>${left}</td></tr>`
-  const purse = (from: string, venue: Venue, sum = bill[venue]) => sum ? row(from, sum, w.left(money(venueOf(s, venue)!.coins - sum))) : ''
+  const purse = (from: string, venue: Venue, sum = bill[venue]) => sum ? row(from, sum, w.left(money(s.venues[venue]!.coins - sum))) : ''
   return `<table class="bill">${purse(w.fromBurgers, 'burgers')}${purse(w.fromBistro, 'bistro')}${purse(w.fromSushi, 'sushi')}${row(w.total, price, '')}</table>`
 }
 
 /** Going between the venues and buying the house for sale. Nothing until there is something to see. */
 export function streetPage(s: Save): Page | null {
   if (!seesStreet(s)) return null
-  const { bistro, sushi, papillote } = s, w = t.street, four = seesPapilloteHouse(s), three = !four && seesSushiHouse(s), sale = houseForSale(s)
-  const known = RECIPE_IDS.filter(r => s.recipes[r].owned).length
+  const { burgers, bistro, sushi, papillote } = s.venues, w = t.street, four = seesPapilloteHouse(s), three = !four && seesSushiHouse(s), sale = houseForSale(s)
+  const known = RECIPE_IDS.filter(r => burgers.recipes[r].owned).length
   const venue = (id: Venue) => {
-    const { coins, shifts } = venueOf(s, id)!
+    const { coins, shifts } = s.venues[id]!
     return `<div><span><b>${w[id]}</b><small>${bistro ? w.purse(money(coins), shifts) : w.burgerFacts(shifts, known, RECIPE_IDS.length)}</small></span>
     ${s.venue === id ? `<em>${w.here}</em>` : `<button class="big" data-go="${id}">${w.go}</button>`}</div>`
   }
@@ -46,11 +46,11 @@ export function streetPage(s: Save): Page | null {
     // The third and the fourth house are worth a look as soon as they appear.
     offers: [...(sale && bistro ? [sushi ? 'fourth' : 'third'] : []), ...(sale?.affordable ? [`house${sale.price}`] : [])],
     // Whatever is for sale is paid from every purse there is.
-    coins: sale && bistro ? `<small>${sushi ? w.all : w.both}</small>${money(openVenues(s).reduce((sum, v) => sum + venueOf(s, v)!.coins, 0))}` : undefined,
+    coins: sale && bistro ? `<small>${sushi ? w.all : w.both}</small>${money(openVenues(s).reduce((sum, v) => sum + s.venues[v]!.coins, 0))}` : undefined,
     html: `<div class="${four ? 'four' : three ? 'three' : ''}"><div class="houses">${img(four ? fullStreetArt(!!papillote) : three ? longStreetArt(!!sushi) : streetArt(!!bistro))}
       <div class="sign">${w.burgers}</div>${bistro ? `<div class="sign bistro-sign">${w.bistro}</div>${img(waiterArt(), 'rene')}` : ''}${sushi ? `<div class="sign sushi-sign">${w.sushi}</div>` : ''}${papillote ? `<div class="sign papillote-sign">${w.papillote}</div>` : ''}${sale
         ? `<div class="sale">${w.sale}<small>${money(sale.price)}</small></div>` : ''}
-      ${img(playerArt(s.look), `pin ${s.venue}`)}</div>
+      ${img(playerArt(s.player.look), `pin ${s.venue}`)}</div>
     <div class="venues">${openVenues(s).map(venue).join('')}${sale
       ? `<div class="sold"><span><b>${w.house}</b><small>${sale.about}</small></span><button class="big" data-buy ${sale.affordable ? '' : 'disabled'}>${w.buy} ${money(sale.price)}</button></div>` : ''}</div></div>`,
     async act({ dataset: d }) {

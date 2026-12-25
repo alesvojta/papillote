@@ -1,6 +1,6 @@
 /** What the two browsers tell each other during a shift. The host computes it, the guest watches and sends commands. */
 import { RECIPES, STOCK_PRICE, type RecipeId, type StockId } from '../game/content'
-import type { Look, Save } from '../game/save'
+import type { Burgers, Look } from '../game/save'
 import type { GameEvent, Order, Plate, Player, ShiftSource, Stats, Target } from '../game/shift'
 
 export interface Person { name: string; look: Look }
@@ -22,7 +22,7 @@ export type Command =
 export interface State {
   timeLeft: number; orders: Order[]; plates: Plate[]; players: Player[]
   stats: Stats; over: boolean
-  save: Pick<Save, 'coins' | 'stock'>
+  save: Pick<Burgers, 'coins' | 'stock'>
   /** The guest's latest command already included here. */
   ack: number
 }

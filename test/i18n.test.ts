@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { cs } from '../src/i18n/cs'
 import { en } from '../src/i18n/en'
 import { pickLanguage } from '../src/i18n/language'
-import { newSave } from '../src/game/save'
+import { newLook } from '../src/game/save'
 import { found, parseShared } from '../src/net/shared'
 
 it('the player’s choice beats the browser, and unknown languages get English', () => {
@@ -29,8 +29,8 @@ it('both languages have the same texts and none is empty', () => {
 })
 
 it('a player without a name is stored without one, so each device shows its own word', () => {
-  const game = found({ name: ' ', look: newSave().look })
+  const game = found({ name: ' ', look: newLook() })
   expect(game.people.map(p => p.name)).toEqual(['', ''])
-  const old = JSON.stringify({ ...game, people: [{ ...game.people[0], name: 'Hráč 1' }, { ...game.people[1], name: 'Jana' }] })
+  const old = JSON.stringify({ ...game, version: undefined, save: { version: 3, ...game.burgers }, people: [{ ...game.people[0], name: 'Hráč 1' }, { ...game.people[1], name: 'Jana' }] })
   expect(parseShared(old)!.people.map(p => p.name)).toEqual(['', 'Jana'])
 })

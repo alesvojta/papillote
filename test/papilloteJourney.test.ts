@@ -39,7 +39,7 @@ it.each(['beginner', 'skilled'] as Person[])('a %s gets the stars and builds eve
 
 it.each(['beginner', 'skilled'] as Person[])('a %s earns the fourth house soon after the sushi bar is grown', who => {
   const { save } = journey(who, 'turns')
-  const { days } = growSushi(save.sushi!, who, { shifts: 40, until: () => !!papilloteHouseBill(save) })
+  const { days } = growSushi(save.venues.sushi!, who, { shifts: 40, until: () => !!papilloteHouseBill(save) })
   if (SHOW) console.log(who, 'the fourth house after', days.length)
   expect(days.length).toBeGreaterThanOrEqual(3)
   expect(days.length).toBeLessThanOrEqual(14)

@@ -2,13 +2,14 @@
  * Two players in their shared restaurant, from connecting to leaving: keeps both copies equal
  * and takes both browsers from a break to a shift and back.
  */
+import { RECORD_IDS } from '../game/content'
 import { nextRecord } from '../game/save'
 import { DuoBreak, type Wire } from './duoBreak'
 import { GuestShift } from './guestShift'
 import { HostShift } from './hostShift'
 import type { Message } from './link'
 import type { FromHost } from './protocol'
-import { copyOf, isNewer, readCopy, readPerson, type Seat, type Shared } from './shared'
+import { isNewer, readCopy, readPerson, toSend, type Seat, type Shared } from './shared'
 
 export interface Screens {
   store(): void
@@ -37,7 +38,7 @@ export class Session {
     switch (m.t) {
       case 'peer':
         this.rest.restart()
-        if (m.on) this.wire.send({ t: 'hello', me: this.shared.people[this.shared.seat], hidden: this.hidden[this.shared.seat], copy: copyOf(this.shared) })
+        if (m.on) this.wire.send({ t: 'hello', me: this.shared.people[this.shared.seat], hidden: this.hidden[this.shared.seat], copy: toSend(this.shared) })
         else this.hidden[1 - this.shared.seat] = false
         return
       case 'hello': return this.greet(m)
@@ -81,15 +82,15 @@ export class Session {
       this.number = Number(m.number)
       this.rest.news = null
       this.rest.unready()
-      this.shift = new GuestShift(copy.save, this.wire, [...this.shared.people])
+      this.shift = new GuestShift(copy.burgers, this.wire, [...this.shared.people])
       this.screens.toShift(this.shift)
     } else if (m.t === 'break') {
-      const { guest } = this, before = this.shared.save.shifts
+      const { guest } = this, before = this.shared.burgers.shifts
       this.shift = null
       this.rest.accept(m)
       // After a finished shift the summary stays until the player closes it.
       if (!guest || guest.over) return
-      if (this.shared.save.shifts === before) this.rest.news = { lostShift: true }
+      if (this.shared.burgers.shifts === before) this.rest.news = { lostShift: true }
       this.screens.toBreak()
     }
   }
@@ -97,12 +98,12 @@ export class Session {
   // ---- Shifts
 
   private begin() {
-    nextRecord(this.shared.save)
+    nextRecord(RECORD_IDS, this.shared.burgers)
     this.rest.unready()
     this.rest.news = null
     this.screens.store()
     // Played on a copy, so a lost shift leaves the restaurant as it was during the break.
-    const shift = new HostShift(structuredClone(this.shared.save), this.wire, [...this.shared.people], structuredClone(this.shared.tiers))
+    const shift = new HostShift(structuredClone(this.shared.burgers), this.wire, [...this.shared.people], structuredClone(this.shared.tiers))
     this.shift = shift
     this.number = Date.now()
     this.sendShift()
@@ -110,14 +111,14 @@ export class Session {
     this.screens.toShift(shift)
   }
   private sendShift() {
-    this.wire.send({ t: 'setup', number: this.number, copy: { ...copyOf(this.shared), save: this.host!.save } })
+    this.wire.send({ t: 'setup', number: this.number, copy: toSend({ ...this.shared, burgers: this.host!.save }) })
     this.host!.welcome()
   }
   /** Called every frame, after the screen. */
   tick() {
     if (!this.wire.together) this.rest.unready()
     if (!this.host?.over) return
-    this.shared.save = this.host.save
+    this.shared.burgers = this.host.save
     this.shift = null
     this.rest.settle()
   }

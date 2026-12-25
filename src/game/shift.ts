@@ -10,7 +10,7 @@ import {
   type ItemId, type RecipeId, type StockId, type Tier,
 } from './content'
 import { SOLO, walk, type Point, type Stands } from './movement'
-import { addMastery, emergencyPrice, isWorking, menuOf, portionCost, portions, wasteFine, type Save } from './save'
+import { addMastery, emergencyPrice, isWorking, menuOf, portionCost, portions, wasteFine, type Burgers } from './save'
 
 export interface Order { id: number; recipe: RecipeId; patience: number; maxPatience: number; bonusLeft: number; seat: number; face: number }
 export interface Plate { id: number; recipe: RecipeId; tier: Tier; pay: number; perfect: boolean; slot: number }
@@ -82,7 +82,7 @@ export interface CookAtWork {
 
 /** Everything a screen needs from a shift, whether it is computed here or in the other player's browser. */
 export interface ShiftSource {
-  readonly save: Save
+  readonly save: Burgers
   readonly menu: RecipeId[]
   readonly seats: number
   readonly timeLeft: number
@@ -159,7 +159,7 @@ export class Shift implements ShiftSource {
   private stands: Stands
   private tiers: Partial<Record<RecipeId, Tier>>[]
 
-  constructor(readonly save: Save, private rng: () => number = Math.random, { stands = SOLO, tiers = [] }: ShiftOptions = {}) {
+  constructor(readonly save: Burgers, private rng: () => number = Math.random, { stands = SOLO, tiers = [] }: ShiftOptions = {}) {
     this.menu = menuOf(save)
     this.cooks = save.cooks.flatMap((recipe, who) => recipe && isWorking(save, who) ? [{ who, recipe, dish: null, cooked: 0 }] : [])
     this.stands = stands

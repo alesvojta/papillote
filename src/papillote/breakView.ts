@@ -1,5 +1,5 @@
 /** The break in Papillote: the room to build in, and windows for the menu, composing dishes and the staff. */
-import type { Papillote, Save } from '../game/save'
+import type { Papillote, PlayerSave, Save } from '../game/save'
 import { t } from '../i18n'
 import { playerArt } from '../ui/art'
 import { openCard } from '../ui/dialog'
@@ -19,7 +19,7 @@ export const WINDOWS = ['menu', 'compose', 'staff'] as const
 export type WindowId = (typeof WINDOWS)[number]
 /** What a part of the break gets to work with. */
 export interface PartContext {
-  player: Save
+  player: PlayerSave
   save: Papillote
   /** Call it after every change of the saved game: stores it and refreshes the purse, with a notice if there is one. Notices are HTML, so escape names of dishes. */
   changed(notice?: string): void
@@ -42,10 +42,10 @@ export class PapilloteBreakView {
   private guide: BreakGuide
 
   constructor(
-    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
+    private game: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
     private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void,
   ) {
-    this.save = player.papillote!
+    this.save = game.venues.papillote!
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
     this.render()
     this.guide = new BreakGuide(this.root, this.save, () => { this.onChange(); this.renderHeader() })
@@ -91,7 +91,7 @@ export class PapilloteBreakView {
   }
   private context(): PartContext {
     return {
-      player: this.player, save: this.save, say: notice => this.say(notice),
+      player: this.game.player, save: this.save, say: notice => this.say(notice),
       open: id => { this.closeWindow?.(); this.openWindow(id) },
       changed: (notice = '') => { noteSteps(this.save); this.onChange(); this.say(notice) },
     }
@@ -122,8 +122,8 @@ export class PapilloteBreakView {
   }
   private renderHeader() {
     const s = this.save, focused = this.header.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : null
-    this.header.innerHTML = `<button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.papillote.break.day(s.shifts + 1)}${criticComes(s) ? ` · ${t.papillote.break.critic.due}` : ''}</span></div>
-      <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.papillote.break.open}</button>`
+    this.header.innerHTML = `<button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.game.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.papillote.break.day(s.shifts + 1)}${criticComes(s) ? ` · ${t.papillote.break.critic.due}` : ''}</span></div>
+      <p>${this.notice}</p>${streetButton(this.game)}${shopButton(this.game)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.papillote.break.open}</button>`
     this.root.querySelector('.goods')!.innerHTML = readyHtml(s)
     const menu = this.root.querySelector<HTMLElement>('nav [data-window=menu]'), alert = menuDishes(s).some(d => !canCook(s, d))
     menu?.classList.toggle('alert', alert)
