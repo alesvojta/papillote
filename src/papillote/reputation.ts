@@ -22,7 +22,7 @@ export const REPUTATION = {
   /** Points for one entirely content guest above the par, and what one who left hungry takes, from a table or already from the street. */
   guest: 10, hungry: 5, queue: 2,
   /** Points from each star to the next one. At four stars growing ends: the points only say how much people talk about the place. */
-  need: { 1: 140, 2: 300, 3: 580, 4: 600, 5: 600 } as Record<number, number>,
+  need: { 1: 140, 2: 270, 3: 580, 4: 600, 5: 600 } as Record<number, number>,
   /** Guests a minute with each number of stars, from no points to all of them. */
   crowd: { 1: [10, 14], 2: [14, 18], 3: [18, 22], 4: [22, 26], 5: [24, 28] } as Record<number, readonly [number, number]>,
   /** How often parties of one, two and up to six come. Word gets round, so bigger ones come with every star, as far as there are tables for them. */

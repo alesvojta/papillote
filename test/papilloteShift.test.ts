@@ -259,6 +259,25 @@ describe('staff', () => {
     expect(slow.cancellable()).toEqual([])
     until(slow, () => mine.some(j => j.wish.place !== 'wanted' || !slow.partyOf(j.wish)))
   })
+  it('a cook with nothing to do goes back to the station they used last, and turns around for new work', () => {
+    const s = withGuests(only('vendy'), 1), [vendy] = s.staff, [party] = s.parties
+    const byStation = () => { const { x, y } = vendy.station!; return Math.abs(vendy.at.x - x) + Math.abs(vendy.at.y - y) <= 1.01 }
+    s.tap(party.table!)
+    until(s, () => party.wishes[0]?.place === 'pass' && !vendy.job)
+    expect(byStation()).toBe(false)
+    until(s, () => byStation() && !vendy.path.length)
+    run(s, 3)
+    expect(byStation()).toBe(true)
+    // On the way back again, and an order comes up.
+    vendy.at = { x: vendy.at.x, y: vendy.at.y + 2 }
+    run(s, STEP * 2)
+    expect(vendy.path.length).toBeGreaterThan(0)
+    const wish = party.wishes[0]
+    ;(s as unknown as { move(w: typeof wish, to: 'wanted'): void }).move(wish, 'wanted')
+    wish.pass = null
+    run(s, 1)
+    expect(vendy.job?.kind).toBe('cook')
+  })
   it('a better station and training make the work faster', () => {
     const time = (setup: Setup) => {
       const s = withGuests(setup, 1), [party] = s.parties

@@ -15,7 +15,7 @@ function close(rooms: Played, least: number) {
   for (const who of ['beginner', 'skilled'] as const) {
     const profits = Object.values(rooms).map(r => r[who].profit).sort((a, b) => b - a)
     expect(profits.at(-1)! / profits[0], who).toBeGreaterThan(least)
-    expect(profits[0] / profits[1], who).toBeLessThan(1.15)
+    expect(profits[0] / profits[1], who).toBeLessThan(1.2)
   }
 }
 

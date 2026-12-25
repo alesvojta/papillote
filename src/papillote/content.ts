@@ -49,7 +49,7 @@ export const SKILLS: Record<StaffId | 'player', Skills> = {
 
 export const TASTE = {
   /** Coins a guest adds for a dish they like. The same for every dish, or only the dearest one would be worth offering. */
-  extra: 8,
+  extra: 18,
   /** The share of patience such an order gives back to the table, if all its guests found theirs. */
   cheers: 0.2,
   /** A guest in a hurry likes what cooks in this many seconds. */
@@ -61,7 +61,7 @@ export const TASTE = {
  * What each guest adds when the table leaves well served: nothing if only the `from` share of its patience is left, `most` from `full` on.
  * Late in the game everybody gets fed whoever plays, so this is what makes a quick player earn more.
  */
-export const TIP = { most: 36, from: 0.55, full: 0.75 }
+export const TIP = { most: 34, from: 0.55, full: 0.75 }
 /** Dish parts that are not owned from the start. */
 export const PART_PRICE: Partial<Record<MainId | SideId | SeasoningId, number>> = {
   pear: 120, mushroom: 180, beef: 350, salmon: 350, rice: 90, bread: 90, cream: 150, garlic: 90, herbs: 110, honey: 100,

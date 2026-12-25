@@ -50,6 +50,8 @@ export interface Worker {
   left: number; total: number
   /** Seconds spent on work, walking included, and plates brought to guests. */
   busy: number; carried: number
+  /** Where they cooked last. Hired cooks go back there when there is nothing to do. */
+  station?: Placed
 }
 export type Refusal = 'nothing' | 'taken' | 'calmed' | 'plansFull'
 export type PapilloteEvent =
@@ -431,7 +433,7 @@ export class PapilloteShift {
       const duties: readonly string[] = DUTIES[w.who as StaffId]
       const next = this.open().find(o => duties.includes(o.kind) && !this.spared(o) && (o.kind !== 'cook' || (this.blocked?.station !== o.wish.dish.station && this.freeStations(o.wish.dish.station).length)))
       if (next) this.start(w, { ...next, id: ++this.ids })
-      else this.makeRoom(w)
+      else if (!this.goBack(w)) this.makeRoom(w)
     }
     this.work(w, dt)
   }
@@ -484,6 +486,7 @@ export class PapilloteShift {
     if (job.kind === 'cook') {
       this.stats.spent += job.wish.dish.cost
       this.move(job.wish, 'cooking')
+      w.station = job.station
     }
     w.step = 'work'
     w.left = w.total = job.kind === 'cook' ? job.wish.dish.seconds / skills.cook / STATION_SPEED[job.station!.level] : PACE[job.kind] / skills.table
@@ -600,6 +603,14 @@ export class PapilloteShift {
   }
   private stoodOn(s: Square, except: Worker) {
     return [this.player, ...this.staff].some(w => w !== except && same(w.path[w.path.length - 1] ?? w.at, s))
+  }
+  /** A cook with nothing to do waits by the station they used last, unless somebody else stands there. New work turns them around on the way. */
+  private goBack(w: Worker): boolean {
+    if (!w.station || w.path.length) return false
+    const sides = this.sides.get(w.station.id)!, free = sides.filter(s => !this.stoodOn(s, w))
+    if (!free.length || sides.some(s => same(s, w.at))) return false
+    w.path = this.floor.path(w.at, free) ?? []
+    return w.path.length > 0
   }
   /** Somebody with nothing to do steps aside when another person comes to the same square. */
   private makeRoom(w: Worker) {

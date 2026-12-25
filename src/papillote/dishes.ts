@@ -34,9 +34,9 @@ const SLOWER: Partial<Record<MainId, number>> = { beef: 2, chicken: 1 }
 export const PRICING = {
   base: 0,
   /** Paid for each coin of ingredients, and for the time: long cooking has to pay off, because it blocks the station. */
-  perCost: 1.45, perSecond: 0.9, perSecondSquared: 0.03,
+  perCost: 1.2, perSecond: .72, perSecondSquared: .024,
   /** On top of that for stations that have to be bought. Guests wait longer for their dishes, which costs tips and tables, so without this they would not be worth buying. */
-  method: { pan: 0, baked: 7, grilled: 6, cold: 0 } satisfies Record<MethodId, number>,
+  method: { pan: 0, baked: 5.5, grilled: 4.5, cold: 0 } satisfies Record<MethodId, number>,
   harmony: { 1: 0.8, 2: 1, 3: 1.25 } satisfies Record<Harmony, number>,
   /** A named combination on top of its harmony. */
   special: 1.15,
