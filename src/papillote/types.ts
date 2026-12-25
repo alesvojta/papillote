@@ -79,6 +79,8 @@ export interface Setup {
 export interface ShiftResult {
   /** Paid by guests, and spent on ingredients. */
   earned: number; spent: number
+  /** The part of `earned` that guests added for not waiting long. */
+  tips?: number
   served: number; lost: number
   /** What the player did in person, for practice: squares walked, dishes cooked, and orders, cleared tables and calmed tables. */
   practice: { walk: number; cook: number; table: number }

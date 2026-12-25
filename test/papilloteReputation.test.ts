@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LOCKS } from '../src/papillote/build'
 import { crowdOf, decorAt, decorGrade, effectOf, GROWN_STARS, progress, reaches, REPUTATION, satisfactionOf, SASHA_STARS, settle, unlocksAt, type Grades } from '../src/papillote/reputation'
-import { bookShift, grownPapillote, missingForCritic, newPapillote, readPapillote, setupOf, STAFF_IDS, staffOf, TRAINED, type PapilloteSave } from '../src/papillote/save'
+import { grownPapillote, missingForCritic, newPapillote, readPapillote, setupOf, staffOf } from '../src/papillote/save'
 import type { ItemKind, Placed, Room, Visit } from '../src/papillote/types'
 import { playSave, startedPapillote, type PlayerId } from './papillotePlayer'
 
@@ -107,30 +107,4 @@ it('a named combination has its own picture in a shift once it is found', () => 
   expect(setupOf(s).menu[0].special).toBeNull()
   s.specials = grownPapillote().specials
   expect(setupOf(s).menu[0].special).toBeTruthy()
-})
-
-/** Shifts until each star in a room that grows only as the stars allow. Coins are left out, because their pace is tuned elsewhere. */
-function journey(who: PlayerId, seed: number): number[] {
-  const small = startedPapillote(3), grown = grownPapillote(), at: number[] = []
-  const s: PapilloteSave = small
-  for (let shift = 1; shift <= 60 && at.length < 3; shift++) {
-    const { result } = playSave(s, who, { seed: seed * 1000 + shift }), { star } = bookShift(s, result, () => ((seed * 31 + shift * 17) % 97) / 97)
-    if (!star) continue
-    at.push(shift)
-    if (star < 3) continue
-    Object.assign(s, { room: grown.room, dishes: grown.dishes, menu: grown.menu.slice(0, 4), menuSize: 6, parts: grown.parts })
-    for (const id of STAFF_IDS) for (const k of TRAINED[id]) s.training[id][k] = 1
-  }
-  return at
-}
-it('a decent player gets the stars in a reasonable number of shifts', { timeout: 120_000 }, () => {
-  for (const who of ['beginner', 'skilled'] as const) {
-    const runs = [1, 2, 3].map(seed => journey(who, seed))
-    if (SHOW) console.log(who, JSON.stringify(runs))
-    for (const run of runs) {
-      expect(run.length, who).toBe(3)
-      expect(run[0]).toBeGreaterThan(1)
-      expect(run[2]).toBeLessThan(45)
-    }
-  }
 })

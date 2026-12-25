@@ -14,7 +14,7 @@ const trial = (id: TrialId, change = (s: Setup) => s): Options => ({ change: () 
 
 /**
  * CALIBRATE HERE. The user's second shift in the big trial room, 2026-12-25, on a computer. They calmed guests a lot.
- * One shift says little, so this is only compared roughly. More of them can be averaged here.
+ * One shift says little, so this is only compared roughly. Tips did not exist yet. More of them can be averaged here.
  */
 const REAL_SHIFT = { room: 'grown' as TrialId, served: 36, lost: 0, profit: 860 - 284 }
 
@@ -50,7 +50,7 @@ describe('a simulated player in Papillote', () => {
 
   it('comes out roughly like the user', () => {
     const { room, served, lost, profit } = REAL_SHIFT, r = playMany(startedPapillote(), 'skilled', 14, trial(room))
-    expect(Math.abs(r.profit / profit - 1)).toBeLessThan(0.25)
+    expect(Math.abs((r.profit - r.tips) / profit - 1)).toBeLessThan(0.25)
     expect(Math.abs(r.served / served - 1)).toBeLessThan(0.25)
     expect(Math.abs(r.lost - lost)).toBeLessThan(6)
   }, 30_000)
@@ -62,13 +62,13 @@ describe.runIf(SHOW)('numbers to look at', () => {
   it('today', () => {
     const rows: [string, () => ReturnType<typeof startedPapillote>, Options][] = [
       ['trial, small', startedPapillote, trial('start')], ['trial, big', startedPapillote, trial('grown')],
-      ['save, 2 tables', () => startedPapillote(2), {}], ['save, 3 tables', () => startedPapillote(3), {}], ['save, 4 tables', () => startedPapillote(4), {}],
+      ['save, 2 tables', () => startedPapillote(2), {}], ['save, 3 tables', () => startedPapillote(3), {}],
       ['save, grown, crowd as saved', grownPapillote, {}], ['save, grown, crowd 18', grownPapillote, { crowd: 18 }],
     ]
     console.log(rows.flatMap(([name, save, options]) => WHO.map(who => line(`${name}, ${who}`, playMany(save(), who, 100, options)))).join('\n'))
   }, 300_000)
   it('other numbers for the small room', () => {
-    const same = put(), stove = put(['stove', 0, 6]), table = put(['table2', 8, 5]), both = put(['stove', 0, 6], ['table2', 8, 5])
+    const same = put(), stove = put(['stove', 0, 6]), hall = (s: Setup): Setup => ({ ...s, room: { ...s.room, items: s.room.items.map(i => i.kind === 'table2' ? { ...i, x: 4 } : i) } }), table = (s: Setup) => put(['table2', 7, 5])(hall(s)), both = (s: Setup) => put(['stove', 0, 6])(table(s))
     const rows: [string, Numbers, (s: Setup) => Setup][] = [
       ['now', {}, same], ['crowd 13', { pace: { crowd: 13 } }, same], ['crowd 16', { pace: { crowd: 16 } }, same], ['patience 28', { pace: { patience: 28 } }, same],
       ['eat 5', { pace: { eat: 5 } }, same], ['outside 3', { pace: { outside: 3 } }, same], ['crowd 13, eat 5', { pace: { crowd: 13, eat: 5 } }, same],

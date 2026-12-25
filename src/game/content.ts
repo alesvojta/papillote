@@ -88,7 +88,7 @@ export const BISTRO_HOUSE = { price: 5000, recipes: 4 }
 /** The house where the sushi bar opens. It appears once the player knows every dish of the bistro and is paid from both purses. */
 export const SUSHI_HOUSE = { price: 9000 }
 /** The house where Papillote opens. It appears once the player knows every kind of sushi and is paid from all three purses. */
-export const PAPILLOTE_HOUSE = { price: 15000 }
+export const PAPILLOTE_HOUSE = { price: 12000 }
 
 /** Hired cooks, only in the game for one. They are paid once, when hired. */
 export const COOKS = {

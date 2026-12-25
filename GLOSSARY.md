@@ -120,6 +120,10 @@ _Avoid_: Typ zákazníka, chuť (to je přání hosta v sushi baru), role
 Jedna až pět hvězd podniku Papillote podle spokojenosti hostů. Přivádí hosty a odemyká další rozvoj. Jednou získaná hvězda se neztrácí. Nesouvisí s hvězdami, které v ostatních podnicích značí obtížnost receptu.
 _Avoid_: Hodnocení, level
 
+**Spropitné** (Tip):
+Mince, které v podniku Papillote přidá stůl, jehož hosté skoro nečekali. Čím víc trpělivosti jim zbylo, tím je vyšší.
+_Avoid_: Bonus, rychlý bonus (ten je v burgrárně)
+
 **Školení** (Training):
 V podniku Papillote placené zlepšení jednoho člena personálu. Hráč se neškolí, získává cvik.
 _Avoid_: Vylepšení, povýšení

@@ -57,7 +57,8 @@
 .papillote .paper::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
 @keyframes bubble { from { transform: translateX(-50%) scale(.3); opacity: 0; } }
 .papillote .bubble .paper { bottom: 2px; min-width: calc(var(--sq) * 1.2); padding-bottom: 6px; }
-.papillote .bubble.through .paper { opacity: .6; }
+/* Not for those who only walk past, or the bubbles would keep blinking. */
+.papillote .bubble.through .paper { opacity: .6; transition-delay: .4s; }
 .papillote .bubble .bar { height: 9px; margin: 2px 4px 0; }
 .papillote .bubble.low .paper { background: #ffe0d3; box-shadow: 0 0 0 4px var(--red), var(--lift); }
 .papillote .bubble.low .paper::after { bottom: -12px; border-top-color: var(--red); }
@@ -70,14 +71,15 @@
 .papillote .wish.ready::before { background: #a9d08a; box-shadow: inset 0 0 0 2px #5d8543; }
 .papillote .wish.mine::before { background: #f8e8b8; box-shadow: inset 0 0 0 2px var(--night); }
 .papillote .wish > img { position: relative; width: 48px; }
-.papillote .wish > b { position: absolute; left: 0; bottom: -2px; padding: 0 4px; border-radius: 8px; font-size: 20px; line-height: 20px; background: var(--paper); }
+.papillote .wish.served { opacity: .28; }
 .papillote .wish em { right: -2px; top: -5px; width: 25px; height: 25px; }
 .papillote .wish em img { width: 38px; }
 .papillote .wish em.number { line-height: 24px; }
 .papillote .heart { position: absolute; right: -32px; top: -30px; animation: throb 1s infinite; }
 @keyframes throb { 50% { transform: scale(1.12); } }
 .papillote .bubble.full .heart { right: -4px; top: -46px; }
-.papillote .clear .todo { left: -24px; top: -20px; animation: pop .3s ease-out; }
+.papillote .clear .todo { left: -24px; top: -20px; }
+.papillote .clear .todo.open { animation: pop .3s ease-out; }
 .papillote .clear .todo::before { content: ''; position: absolute; inset: -6px; }
 
 /* Over a station: the dish that waits for it and how the cooking goes. */
@@ -142,5 +144,6 @@
 
 /* The receipt, with what held the shift up most */
 .papillote .receipt { width: 640px; padding-block: 24px; }
+.papillote .receipt .line small { margin-left: 8px; font-size: 20px; color: #7a5a40; }
 .papillote .receipt aside { margin-top: 14px; padding: 12px 18px; border-radius: 12px; background: #ffe9a6; box-shadow: 0 0 0 3px var(--gold); color: var(--ink); font-size: 26px; line-height: 1.2; text-align: left; text-wrap: pretty; }
 .papillote .receipt aside.praise { background: #dcebcf; box-shadow: 0 0 0 3px #5d8543; }

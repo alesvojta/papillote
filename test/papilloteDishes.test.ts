@@ -18,10 +18,10 @@ it('there are 600 dishes and all of them make sense', () => {
     const { price, cost, seconds, harmony, station } = factsOf(p)
     expect([1, 2, 3]).toContain(harmony)
     expect(station).toBe(stationOf(p.method))
-    expect(price, partsKey(p)).toBeGreaterThan(cost * 2)
-    // Next to 34 to 112 in the bistro
-    expect(price).toBeGreaterThanOrEqual(30)
-    expect(price).toBeLessThanOrEqual(120)
+    expect(price, partsKey(p)).toBeGreaterThan(cost * 1.4)
+    // Next to 34 to 112 in the bistro, where a shift has far fewer guests
+    expect(price).toBeGreaterThanOrEqual(10)
+    expect(price).toBeLessThanOrEqual(60)
     expect(seconds).toBeGreaterThanOrEqual(6)
     expect(seconds).toBeLessThanOrEqual(14)
   }

@@ -28,7 +28,7 @@ export const REPUTATION = {
   /** How often parties of one, two and up to six come. Word gets round, so bigger ones come with every star, as far as there are tables for them. */
   sizes: { 1: [2, 6, 2, 3, 1, 1], 2: [2, 6, 2, 4, 1, 1], 3: [2, 5, 3, 5, 2, 2], 4: [1, 3, 3, 5, 3, 4], 5: [1, 3, 3, 5, 3, 4] } as Record<number, readonly number[]>,
   /** How long guests put up with waiting, against the beginning. People expect more of a famous place, so a trained staff alone is not enough. */
-  patience: { 1: 1, 2: 1, 3: 0.92, 4: 0.85, 5: 0.85 } as Record<number, number>,
+  patience: { 1: 1, 2: 0.95, 3: 0.85, 4: 0.75, 5: 0.75 } as Record<number, number>,
   /** However well known, no more guests a minute come than this, for the whole room and for each seat in it. */
   seats: { room: 3.5, each: 1.25 },
 }

@@ -3,17 +3,17 @@ import { cutOff, isSolid, isTable, squaresOf, type Square } from './room'
 import type { PapilloteSave } from './save'
 import { doorOf, FOOTPRINT, type ItemKind, type Placed, type Room, type StationKind } from './types'
 
-// ---- What there is. All prices are a first guess for ticket 17; an ordinary shift earns about 350 in the small room and 600 in the big one.
+// ---- What there is. An ordinary shift earns 600 to 1,300 in the small room, 1,300 to 1,800 in the middle one and up to 3,000 in the big one.
 
 /** From the empty room through two extensions. */
 export const ROOM_SIZES = [{ cols: 10, rows: 7 }, { cols: 13, rows: 8 }, { cols: 16, rows: 9 }] as const
 /** What the first and the second extension cost. */
-export const ROOM_PRICE = [1200, 3500]
+export const ROOM_PRICE = [1500, 5000]
 export const PRICE: Record<ItemKind, number> = {
-  stove: 240, oven: 320, grill: 380, board: 160, pass: 120, table2: 150, table4: 260, table6: 420, flowers: 60, lamp: 90, picture: 110, carpet: 180,
+  stove: 240, oven: 400, grill: 500, board: 180, pass: 150, table2: 180, table4: 320, table6: 700, flowers: 80, lamp: 150, picture: 120, carpet: 250,
 }
 /** The faster version, on top of the price. */
-export const UPGRADE_PRICE: Record<StationKind | 'pass', number> = { stove: 360, oven: 420, grill: 460, board: 260, pass: 220 }
+export const UPGRADE_PRICE: Record<StationKind | 'pass', number> = { stove: 800, oven: 900, grill: 900, board: 600, pass: 400 }
 /** The share of the price paid back. What was bought since the last shift sells for all of it. */
 export const RESALE = 0.75
 

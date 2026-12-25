@@ -102,13 +102,13 @@ describe('buying, moving and selling', () => {
     expect(move(s, 99, { x: 0, y: 0 })).toEqual({ why: 'gone' })
   })
   it('sells for three quarters, and for everything what is new', () => {
-    const s = started(1000)
+    const s = started(2000)
     place(s, 'oven', { x: 0, y: 4 })
     upgrade(s, idOf(s, 'oven'))
-    expect(s.coins).toBe(1000 - PRICE.oven - UPGRADE_PRICE.oven)
+    expect(s.coins).toBe(2000 - PRICE.oven - UPGRADE_PRICE.oven)
     const id = idOf(s, 'oven')
     sell(s, id)
-    expect([s.coins, s.fresh]).toEqual([1000, []])
+    expect([s.coins, s.fresh]).toEqual([2000, []])
     // The next one gets the same number, so it must not count as new because of the last one.
     s.boxes = ['stove']
     place(s, 'stove', { x: 0, y: 4 })

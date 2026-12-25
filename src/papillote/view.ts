@@ -36,8 +36,6 @@ const guestPic = (i: number, onFoot: boolean) => pic(`guest${i} ${onFoot}`, () =
 type Spot = { x: number; y: number }
 /** Something to do at a table. */
 type Chore = { kind: 'order' | 'clear' | 'calm'; table: number }
-/** Dishes in the bubble of a table that are the same and equally far along. */
-interface Portion { wishes: Wish[]; state: 'open' | 'ready' | 'mine' | 'taken'; badge: string }
 /** Dishes next to each other in a bubble; more of them take a second line. */
 const LINE = 4
 
@@ -239,11 +237,17 @@ export class PapilloteView {
       case 'end': this.finish(); break
     }
   }
-  /** Changes a node only when its content does. */
+  /** Changes a node only when its content does. Images that stay are moved over, because a new one can blink before a tablet has it decoded. */
   private html(node: HTMLElement, html: string) {
     if ((node as { was?: string }).was === html) return
     ;(node as { was?: string }).was = html
-    node.innerHTML = html
+    const next = document.createElement('template'), had = [...node.querySelectorAll('img')]
+    next.innerHTML = html
+    for (const image of next.content.querySelectorAll('img')) {
+      const same = had.findIndex(i => i.getAttribute('src') === image.getAttribute('src'))
+      if (same >= 0) image.replaceWith(...had.splice(same, 1))
+    }
+    node.replaceChildren(next.content)
   }
   private bar(node: HTMLElement, share: number | null, mood = false) {
     const bar = node.querySelector<HTMLElement>(':scope > .bar')!, fill = bar.firstElementChild as HTMLElement & { was?: number }
@@ -304,23 +308,18 @@ export class PapilloteView {
     // Cooking shows over the station.
     this.bar(node, w.step === 'work' && job?.kind !== 'cook' ? 1 - w.left / w.total : null)
   }
-  /** What a table still waits for: the same dishes together, but only as long as the same thing is happening to them. */
-  private portions(p: Party): Portion[] {
-    const found = new Map<string, Portion>()
-    // In the order of the chairs within a dish and of the menu between them, so that they stay in their places.
-    const waiting = p.wishes.filter(w => w.place !== 'eating' && w.place !== 'eaten').sort((a, b) => a.dish.id - b.dish.id || a.seat - b.seat)
-    for (const w of waiting) {
-      const { state, html } = this.badge(w), ready = state === 'open' && w.place === 'pass', key = `${w.dish.id} ${ready} ${state} ${html}`
-      const same = found.get(key)
-      if (same) same.wishes.push(w)
-      else found.set(key, { wishes: [w], state: ready ? 'ready' : state, badge: html })
-    }
-    return [...found.values()]
+  /** The staff take most work the moment it appears. It only counts as free after a while, or it would flash. The guide stops the time, so with it there is no waiting. */
+  private fresh(w: Wish) { return !this.guide && this.shift.time - w.since < 0.15 }
+  /** One dish in the bubble of a table. Every dish keeps its place until the table is done, so that nothing moves away from under a finger. */
+  private wish(w: Wish, table: number): string {
+    const text = t.papillote.shift, { state, html } = this.badge(w)
+    if (w.place === 'eating' || w.place === 'eaten') return `<span class="wish served">${dishPic(w.dish)}</span>`
+    const now = state !== 'open' ? state : this.fresh(w) ? 'taken' : w.place === 'pass' ? 'ready' : 'open'
+    return `<button class="wish ${now}" data-do="tap" data-thing="${table}" data-wish="${w.id}" aria-label="${now === 'ready' ? text.carry : text.cook}">${dishPic(w.dish)}${html}</button>`
   }
   private drawBubble(node: HTMLElement, p: Party) {
-    const s = this.shift, table = p.table!, text = t.papillote.shift, paper = node.firstElementChild as HTMLElement, all = p.state === 'ready' ? [] : this.portions(p), share = p.patience / p.maxPatience
-    this.html(paper.firstElementChild as HTMLElement, p.state === 'ready' ? this.sign({ kind: 'order', table }) : all.map(({ wishes, state, badge }) =>
-      `<button class="wish ${state}" data-do="tap" data-thing="${table}" data-wish="${wishes[0].id}" aria-label="${state === 'ready' ? text.carry : text.cook}">${dishPic(wishes[0].dish)}${wishes.length > 1 ? `<b>${wishes.length}×</b>` : ''}${badge}</button>`).join(''))
+    const s = this.shift, table = p.table!, paper = node.firstElementChild as HTMLElement, all = [...p.wishes].sort((a, b) => a.dish.id - b.dish.id || a.seat - b.seat), share = p.patience / p.maxPatience
+    this.html(paper.firstElementChild as HTMLElement, p.state === 'ready' ? this.sign({ kind: 'order', table }) : all.map(w => this.wish(w, table)).join(''))
     this.bar(paper, share, true)
     // As long as nobody has come for the order, a tap takes it, which helps more than words.
     const calm: Chore = { kind: 'calm', table }, order = p.state === 'ready' && !s.doer({ kind: 'order', table }), heart = node.querySelector<HTMLElement>('.heart')!
@@ -353,7 +352,7 @@ export class PapilloteView {
       const alike = this.stations.filter(x => x.item.kind === item.kind), says = alike.find(x => !workers.some(w => w.job?.station === x.item)) ?? alike[0]
       // Whoever cooks behind the station must stay in sight.
       over.classList.toggle('raised', workers.some(w => Math.abs(w.at.x - item.x) < 0.7 && w.at.y < item.y && w.at.y > item.y - 1.4))
-      const wait = says.item === item ? open.flatMap(w => w.kind === 'cook' && w.wish.dish.station === item.kind ? [w.wish] : []) : []
+      const wait = says.item === item ? open.flatMap(w => w.kind === 'cook' && w.wish.dish.station === item.kind && !this.fresh(w.wish) ? [w.wish] : []) : []
       const next = over.querySelector<HTMLElement>('.next')!
       next.hidden = !wait.length && !number
       this.html(next, `${wait.length ? dishPic(wait[0].dish) : ''}${wait.length > 1 ? `<b>+${wait.length - 1}</b>` : ''}<span class="todo ${number ? 'mine' : 'open'}">${signPic('cook')}${number}</span>`)

@@ -27,13 +27,13 @@ export interface SushiDay { earned: number; waste: number; emergency: number; /*
 export const worth = (s: SushiSave) => SUSHI_STOCK_IDS.reduce((sum, i) => sum + s.stock[i] * SUSHI_STOCK_PRICE[i], s.coins)
 
 /**
- * Plays in the sushi bar until everything is learned and bought, or for this many shifts. After each one the person buys
+ * Plays in the sushi bar until everything is learned and bought, for this many shifts, or `until` something. After each one the person buys
  * the first thing in `order` as long as the coins reach it, and keeps `reserve` for ingredients.
  */
-export function growSushi(s: SushiSave, who: Person, { order = sushi.goals, reserve = 200, shifts = Infinity, seed = 0 } = {}) {
+export function growSushi(s: SushiSave, who: Person, { order = sushi.goals, reserve = 200, shifts = Infinity, seed = 0, until = () => !order(s).length } = {}) {
   const days: SushiDay[] = []
   let gifts = 0
-  while (days.length < shifts && order(s).length) {
+  while (days.length < shifts && !until()) {
     if (sushi.restock(s)) gifts++
     for (const k of KINDS) s.stars[k].tier = Math.min(PEOPLE[who].most, s.stars[k].unlocked) as Tier
     const before = worth(s), rng = seed * 10007 + days.length * 97 + 1
@@ -75,5 +75,5 @@ export function journey(who: Person, route: Route, seed = 0) {
   at.sushi = n
   const { days, gifts } = growSushi(save.sushi!, who, { seed })
   at.sushiGrown = n + days.length
-  return { at, days, gifts }
+  return { at, days, gifts, save }
 }

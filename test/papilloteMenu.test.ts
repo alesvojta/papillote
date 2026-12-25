@@ -162,7 +162,7 @@ describe('a varied menu', { timeout: SHOW ? 600_000 : 60_000 }, () => {
   const run = (s: PapilloteSave, crowd: number, shifts = SHIFTS) => playMany(s, 'skilled', shifts, { crowd })
   // Those that came out best among the most profitable dishes of every main ingredient and station.
   const SINGLES = ['beef pan cream butter', 'beef cold bread garlic', 'mushroom pan cream herbs', 'pear cold salad honey']
-  const VARIED = ['beef pan cream butter', 'mushroom pan cream herbs', 'pear baked cream honey']
+  const VARIED = ['beef pan cream butter', 'mushroom pan cream herbs', 'pear cold salad honey']
   const say = (...words: unknown[]) => { if (SHOW) console.log(words.map(w => typeof w === 'number' ? w.toFixed(w < 1 ? 2 : 0) : w).join(' ')) }
   it('beats the best single dish, whoever comes', () => {
     for (const crowd of SHOW ? [10, 18] : [18]) {

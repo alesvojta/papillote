@@ -20,10 +20,10 @@ export const partsKey = (p: Parts) => PART_KINDS.map(k => p[k]).join('+')
 
 /** What each part costs in ingredients; the method adds only the oil and the charcoal. */
 const COST: Record<PartId, number> = {
-  beef: 14, chicken: 9, salmon: 12, zucchini: 5, mushroom: 7, pear: 5,
+  beef: 9, chicken: 6, salmon: 8, zucchini: 3, mushroom: 4, pear: 3,
   pan: 0, baked: 0, grilled: 1, cold: 0,
-  potato: 2, rice: 2, bread: 2, salad: 3, cream: 4,
-  butter: 2, lemon: 2, garlic: 1, herbs: 2, honey: 3,
+  potato: 1, rice: 1, bread: 1, salad: 2, cream: 2,
+  butter: 1, lemon: 1, garlic: 1, herbs: 1, honey: 2,
 }
 const METHOD: Record<MethodId, { station: StationKind; seconds: number }> = {
   pan: { station: 'stove', seconds: 8 }, baked: { station: 'oven', seconds: 12 }, grilled: { station: 'grill', seconds: 10 }, cold: { station: 'board', seconds: 6 },
@@ -32,9 +32,9 @@ const METHOD: Record<MethodId, { station: StationKind; seconds: number }> = {
 const SLOWER: Partial<Record<MainId, number>> = { beef: 2, chicken: 1 }
 
 export const PRICING = {
-  base: 16,
+  base: 0,
   /** Paid for each coin of ingredients, and for the time: long cooking has to pay off, because it blocks the station. */
-  perCost: 1.4, perSecond: 1.4, perSecondSquared: 0.08,
+  perCost: 1.45, perSecond: 0.9, perSecondSquared: 0.03,
   harmony: { 1: 0.8, 2: 1, 3: 1.25 } satisfies Record<Harmony, number>,
   /** A named combination on top of its harmony. */
   special: 1.15,

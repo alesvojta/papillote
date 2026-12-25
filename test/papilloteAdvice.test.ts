@@ -35,7 +35,7 @@ const FAULTS: Record<string, { setup: Setup; who?: Who[]; is: (a: Advice) => boo
   'untrained René': { setup: { ...GOOD, staff: [person('rene', { walk: 0.8, hands: 1 }), ...COOKS], crowd: 13 }, is: a => a.why === 'carry' || a.why === 'order' },
   'two small tables': { setup: { ...GOOD, room: build([...KITCHEN, ...PASSES, ['table2', 6, 2], ['table2', 6, 6]]), crowd: 14 }, who: ['nobody', 'skilled'], is: a => a.why === 'table' },
   'big parties, small tables': { setup: { ...GOOD, room: build([...KITCHEN, ...PASSES, ['table2', 6, 1], ['table2', 9, 1], ['table2', 9, 6], ['table4', 6, 3]]), crowd: 16 }, who: ['skilled'], is: a => (a.why === 'size' || a.why === 'table') && a.kind === 'table4' },
-  'no place for a bigger table': { setup: { ...GOOD, room: build([...KITCHEN, ...PASSES, ['table2', 6, 1], ['table2', 9, 1], ['table2', 9, 6], ['table2', 5, 7], ['table2', 9, 3], ['table4', 5, 3]]), crowd: 16 }, who: ['skilled'], is: a => (a.why === 'size' || a.why === 'table') && a.instead !== null, named: 0.7 },
+  'no place for a bigger table': { setup: { ...GOOD, room: build([...KITCHEN, ...PASSES, ['table2', 6, 1], ['table2', 9, 1], ['table2', 9, 6], ['table2', 5, 7], ['table2', 9, 3], ['table4', 5, 3]]), crowd: 16, sizes: [0, 1, 3, 5], staff: [person('rene', { walk: 1.8, table: 1.6, hands: 4 }), ...COOKS] }, who: ['skilled'], is: a => (a.why === 'size' || a.why === 'table') && a.instead !== null, named: 0.7 },
   'one small pass in a corner': {
     setup: {
       ...GOOD, room: build([['stove', 3, 1, 2], ['stove', 3, 5, 2], ['board', 2, 7, 2], ['grill', 1, 3, 2], ['pass', 4, 0], ['table6', 9, 0], ['table4', 9, 6], ['table6', 5, 5], ['table4', 5, 1], ['table2', 9, 4]]),

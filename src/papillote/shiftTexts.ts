@@ -78,7 +78,7 @@ export const en = {
     cook: { go: 'going to cook', work: 'cooking', bring: 'to the pass' }, carry: { go: 'going for food', bring: 'serving' }, full: 'pass is full', idle: 'free',
   }, rush: 'Rush!', closingSoon: 'Closing soon. Seated guests can finish their meal', closed: 'We are closed, the last guests are finishing',
   refused: { nothing: 'Nothing to do here right now', taken: 'Somebody is already on it', calmed: 'Words will not help any more, they want their food', plansFull: 'You cannot plan more at once' },
-  summary: { served: 'Guests fed', lost: 'Left hungry', spent: 'Ingredients', total: 'Earned' },
+  summary: { served: 'Guests fed', lost: 'Left hungry', tips: (coins: string): string => `with ${coins} in tips for quick service`, spent: 'Ingredients', total: 'Earned' },
   trial: {
     title: 'Papillote: trial shift',
     how: [
@@ -101,7 +101,7 @@ export const cs: typeof en = {
     cook: { go: 'jde vařit', work: 'vaří', bring: 'k výdeji' }, carry: { go: 'jde pro jídlo', bring: 'nese jídlo' }, full: 'výdej je plný', idle: 'má volno',
   }, rush: 'Nával!', closingSoon: 'Za chvíli zavíráme. Kdo už sedí, v klidu dojí', closed: 'Zavřeno, poslední hosté dojídají',
   refused: { nothing: 'Tady teď není co dělat', taken: 'Tohle už někdo dělá', calmed: 'Slova už nepomůžou, chtějí jídlo', plansFull: 'Víc si toho najednou nenaplánuješ' },
-  summary: { served: 'Najedení hosté', lost: 'Odešli hladoví', spent: 'Suroviny', total: 'Výdělek' },
+  summary: { served: 'Najedení hosté', lost: 'Odešli hladoví', tips: coins => `z toho ${coins} spropitné za rychlost`, spent: 'Suroviny', total: 'Výdělek' },
   trial: {
     title: 'Papillote: zkušební směna',
     how: [

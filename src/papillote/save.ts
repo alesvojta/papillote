@@ -67,9 +67,9 @@ export const DISH_LIMIT = 100
 export const STAFF_IDS: StaffId[] = ['rene', 'vendy', 'sasha']
 export const TRAINED: Record<StaffId, (keyof Skills)[]> = { rene: ['walk', 'hands'], vendy: ['cook', 'walk'], sasha: ['cook', 'walk'] }
 export const TRAINING_LEVELS = 2
-const COOK_PRICES = { cook: [400, 1000], walk: [150, 400] }
+const COOK_PRICES = { cook: [500, 1400], walk: [200, 400] }
 /** What the first and the second level cost. Cooks have everything close by, so their walking saves the least time and is the cheapest. */
-export const TRAINING_PRICES: Record<StaffId, Partial<Record<keyof Skills, readonly number[]>>> = { rene: { walk: [300, 800], hands: [400, 1000] }, vendy: COOK_PRICES, sasha: COOK_PRICES }
+export const TRAINING_PRICES: Record<StaffId, Partial<Record<keyof Skills, readonly number[]>>> = { rene: { walk: [250, 600], hands: [350, 800] }, vendy: COOK_PRICES, sasha: COOK_PRICES }
 /** What one level of training adds. More hands alone help little, as there are rarely that many plates at once, so whoever carries more is also quicker at tables. */
 export const TRAINING_STEP = { walk: { walk: 0.25 }, cook: { cook: 0.2 }, table: {}, hands: { hands: 1, table: 0.25 } } satisfies Record<keyof Skills, Partial<Skills>>
 /** What one level of practice adds, and how much doing each level takes in total. An average shift gives about 150 squares, 10 dishes and 7 jobs at tables. */

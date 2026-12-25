@@ -77,6 +77,8 @@ function free(s: PapilloteShift, { ahead, early }: Habits): boolean {
 export interface Report {
   /** Coins from guests less the ingredients. */
   profit: number
+  /** The part of it that guests left as tips. */
+  tips: number
   /** Guests fed, and guests who left hungry. */
   served: number; lost: number
   /** Patience left to the parties that paid, 0 to 1. */
@@ -132,7 +134,7 @@ export function playShift(s: PapilloteShift, habits: Habits | null, rng: () => n
   }
   const worked = KINDS.reduce((sum, k) => sum + time[k], 0) || 1, { waits, stats } = s, per = (n: number, of: number) => n / Math.max(1, of)
   return {
-    profit: s.result.earned - s.result.spent, served: s.result.served, lost: s.result.lost, mood: per(stats.mood, stats.parties),
+    profit: s.result.earned - s.result.spent, tips: stats.tips, served: s.result.served, lost: s.result.lost, mood: per(stats.mood, stats.parties),
     waits: {
       table: per(waits.table, many.arrived), order: per(waits.order, many.ordered), station: per(waits.station, many.cooked), cook: per(waits.cook, many.cooked),
       pass: per(waits.pass, many.cooked), carry: per(waits.carry, stats.served), clear: per(waits.clear, many.cleared),
@@ -145,10 +147,10 @@ export function playShift(s: PapilloteShift, habits: Habits | null, rng: () => n
 
 // ---- Shifts from a saved game
 
-/** A new game with the things from the house placed, two first dishes on the menu and this many tables for two (up to four). */
+/** A new game with the things from the house placed, two first dishes on the menu and this many tables for two (up to three). */
 export function startedPapillote(tables = 2): PapilloteSave {
   const s = newPapillote(), { room } = TRIALS.start, [first, second, third] = room.items.filter(i => i.kind === 'table2')
-  const places = [first, second, third, { ...first, id: 20, x: 8, y: 5 }].slice(0, tables)
+  const places = [first, second, third].slice(0, tables)
   s.room = structuredClone({ ...room, items: [...room.items.filter(i => i.kind !== 'table2'), ...places] })
   s.boxes = []
   s.dishes = [{ id: 1, main: 'chicken', method: 'pan', side: 'potato', seasoning: 'butter' }, { id: 2, main: 'zucchini', method: 'cold', side: 'salad', seasoning: 'lemon' }]

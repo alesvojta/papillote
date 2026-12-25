@@ -1,7 +1,7 @@
 /** One shift in Papillote, without any drawing. The view sends taps, calls `tick` and drains events. */
 import type { Point } from '../game/movement'
 import { Watch } from './advice'
-import { DUTIES, PACE, PASS_ROOM, RUSH, SIZES, SKILLS, STATION_SPEED, TASTE, WAVES } from './content'
+import { DUTIES, PACE, PASS_ROOM, RUSH, SIZES, SKILLS, STATION_SPEED, TASTE, TIP, WAVES } from './content'
 import { factsOf } from './dishes'
 import { decorGrade, type Grades } from './reputation'
 import { chairsOf, Floor, follow, isTable, type Square } from './room'
@@ -85,7 +85,7 @@ export class PapilloteShift {
   /** What the player does next, in the order of tapping. */
   plans: Job[] = []
   /** `served` and `lost` count guests, `wasted` is what the ingredients of dishes nobody got had cost. `mood` adds up the patience, 0 to 1, that paying parties had left. */
-  readonly stats = { served: 0, lost: 0, parties: 0, mood: 0, earned: 0, spent: 0, wasted: 0 }
+  readonly stats = { served: 0, lost: 0, parties: 0, mood: 0, earned: 0, tips: 0, spent: 0, wasted: 0 }
   /** Sums over the dishes served: guests who got something they like, what they paid on top for it, and the hearts. */
   readonly taste = { pleased: 0, extra: 0, hearts: 0 }
   readonly kinds: NonNullable<ShiftResult['kinds']> = {}
@@ -251,11 +251,13 @@ export class PapilloteShift {
     if (this.timeLeft < PACE.lastGuests || !this.menu.length || !this.tables.length) return
     this.nextIn -= dt * this.rate
     if (this.nextIn > 0) return
-    const seats = Math.max(...this.tables.map(t => SEATS[t.kind as TableKind])), odds = (this.setup.sizes ?? SIZES).slice(0, seats)
+    // A full queue only lets in those who can sit down at once, so big parties waiting for a big table do not keep the small tables empty.
+    const full = this.parties.filter(p => p.state === 'outside').length >= PACE.outside, seats = Math.max(0, ...(full ? this.freeTables() : this.tables).map(t => SEATS[t.kind as TableKind]))
+    if (!seats) return void (this.nextIn = 0.5)
+    const odds = (this.setup.sizes ?? SIZES).slice(0, seats)
     let pick = this.rng() * odds.reduce((a, b) => a + b, 0), size = 1
     while (size < odds.length && (pick -= odds[size - 1]) >= 0) size++
     this.nextIn = size * 60 / (this.setup.crowd ?? PACE.crowd) * (0.7 + this.rng() * 0.6)
-    if (this.parties.filter(p => p.state === 'outside').length >= PACE.outside) return
     const { x, y } = this.floor.door, patience = (PACE.patience + PACE.patiencePerGuest * size) * (this.setup.patience ?? 1)
     const party: Party = {
       id: ++this.ids, table: null, state: 'outside', wishes: [], since: this.time, patience, maxPatience: patience, calmed: false, bill: 0,
@@ -285,9 +287,10 @@ export class PapilloteShift {
   private staffedAt(p: Party) {
     return [this.player, ...this.staff].some(w => w.step === 'work' && (w.job?.kind === 'order' || w.job?.kind === 'calm') && w.job.table === p.table)
   }
+  private freeTables() { return this.tables.filter(t => !this.partyAt(t.id) && !this.used.has(t.id)) }
   /** Gives the party the smallest free table that is big enough. */
   private seat(p: Party): boolean {
-    const free = this.tables.filter(t => !this.partyAt(t.id) && !this.used.has(t.id) && SEATS[t.kind as TableKind] >= p.guests.length)
+    const free = this.freeTables().filter(t => SEATS[t.kind as TableKind] >= p.guests.length)
     const table = free.sort((a, b) => SEATS[a.kind as TableKind] - SEATS[b.kind as TableKind])[0]
     if (!table) return false
     p.table = table.id
@@ -327,8 +330,11 @@ export class PapilloteShift {
       this.stats.lost += p.guests.length - got
       this.events.push({ type: 'lost', party: p, at })
     } else {
+      const left = Math.max(0, p.patience / p.maxPatience), tip = Math.round(p.guests.length * TIP.most * Math.min(1, Math.max(0, (left - TIP.from) / (TIP.full - TIP.from))))
       this.stats.parties++
-      this.stats.mood += Math.max(0, p.patience / p.maxPatience)
+      this.stats.mood += left
+      this.stats.tips += tip
+      p.bill += tip
     }
     if (!p.bill) return
     this.stats.earned += p.bill
@@ -570,8 +576,8 @@ export class PapilloteShift {
   }
   /** To be saved once the shift is over. */
   get result(): ShiftResult {
-    const { earned, spent, served, lost, parties, mood } = this.stats, { pleased, hearts } = this.taste, { walk, cook, table } = this.practice
-    return { earned, spent, served, lost, practice: { walk: Math.round(walk), cook, table }, content: { parties, mood, pleased, hearts }, kinds: this.kinds, visits: this.visits }
+    const { earned, tips, spent, served, lost, parties, mood } = this.stats, { pleased, hearts } = this.taste, { walk, cook, table } = this.practice
+    return { earned, tips, spent, served, lost, practice: { walk: Math.round(walk), cook, table }, content: { parties, mood, pleased, hearts }, kinds: this.kinds, visits: this.visits }
   }
   private refuse(why: Refusal) { this.events.push({ type: 'refused', why }) }
   private shuffle<T>(list: T[]): T[] {

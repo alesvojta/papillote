@@ -18,12 +18,12 @@ export interface ReceiptOptions {
 }
 
 export function receiptHtml(shift: PapilloteShift, { available, reputation, extra }: ReceiptOptions = {}): string {
-  const { result, setup, watch } = shift, { earned, spent, served, lost } = result, text = t.papillote.shift
+  const { result, setup, watch } = shift, { earned, tips, spent, served, lost } = result, text = t.papillote.shift
   const row = (label: string, value: string | number, cls = '') => `<div class="${cls}"><span>${label}</span><b>${value}</b></div>`
   const advice = adviceOn(watch.seen, setup, result, available?.(result))
   return `<div class="card receipt"><h1>${t.summary.title}</h1>
       <div class="guests"><span>${text.summary.served}<b>${served}</b></span><span>${text.summary.lost}<b>${lost}</b></span></div>
-      ${row(t.summary.earned, money(earned), 'line')}${row(text.summary.spent, `−${money(spent)}`)}${row(text.summary.total, `${earned < spent ? '−' : ''}${money(Math.abs(earned - spent))}`, 'total')}
+      ${row(`${t.summary.earned}${tips ? ` <small>${text.summary.tips(money(tips))}</small>` : ''}`, money(earned), 'line')}${row(text.summary.spent, `−${money(spent)}`)}${row(text.summary.total, `${earned < spent ? '−' : ''}${money(Math.abs(earned - spent))}`, 'total')}
       ${reputation?.(result) ?? ''}${extra?.(result) ?? ''}
       ${advice ? `<aside class="${advice.why === 'praise' ? 'praise' : ''}">${text.advice(advice)}</aside>` : ''}
       <button class="big" data-do="done">${t.summary.next}</button></div>`

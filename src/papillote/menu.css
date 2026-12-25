@@ -85,3 +85,5 @@
 .papillote-break nav .coming img { width: 24px; }
 .papillote-break nav .coming img:first-child { width: 31px; }
 .papillote-break nav [data-window=menu] { line-height: 1; }
+/* The window is almost as tall as the stage, which would cut the button off. */
+.menu-window .close { top: -10px; }

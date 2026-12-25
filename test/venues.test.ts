@@ -265,8 +265,8 @@ describe('the fourth house', () => {
   }
   const purses = (s: Save) => [s.coins, s.bistro!.coins, s.sushi!.coins]
 
-  it('costs 15,000 and appears once the player knows all five kinds of sushi', () => {
-    expect([price, KINDS.length]).toEqual([15000, 5])
+  it('costs 12,000 and appears once the player knows all five kinds of sushi', () => {
+    expect([price, KINDS.length]).toEqual([12000, 5])
     for (let n = 2; n <= 5; n++) {
       const save = rich(99999, 99999, 99999)
       save.sushi!.kinds = KINDS.slice(0, n)
@@ -280,8 +280,8 @@ describe('the fourth house', () => {
     for (const early of [{ ...newSave(), coins: 99999 }, { ...both(), coins: 99999 }]) expect([seesPapilloteHouse(early), papilloteHouseBill(early), buyPapillote(early), early.papillote]).toEqual([false, null, false, null])
   })
   it('takes coins from the purses in the order the venues opened', () => {
-    expect(papilloteHouseBill(rich(6240, 4310, 7155))).toEqual({ burgers: 6240, bistro: 4310, sushi: 4450 })
-    expect(papilloteHouseBill(rich(6240, 9000, 7155))).toEqual({ burgers: 6240, bistro: 8760, sushi: 0 })
+    expect(papilloteHouseBill(rich(6240, 4310, 7155))).toEqual({ burgers: 6240, bistro: 4310, sushi: 1450 })
+    expect(papilloteHouseBill(rich(6240, 9000, 7155))).toEqual({ burgers: 6240, bistro: 5760, sushi: 0 })
     expect(papilloteHouseBill(rich(price + 5, 4310, 7155))).toEqual({ burgers: price, bistro: 0, sushi: 0 })
     expect(papilloteHouseBill(rich(0, 0, price))).toEqual({ burgers: 0, bistro: 0, sushi: price })
   })
@@ -290,7 +290,7 @@ describe('the fourth house', () => {
     expect(buyPapillote(save)).toBe(true)
     expect(save.papillote).toEqual({ ...newPapillote(), gramophone: 'round', playing: 'round' })
     expect({ ...save, papillote: null }).toEqual({
-      ...before, records: [...before.records, 'round'], venue: 'papillote', coins: 0, bistro: { ...before.bistro, coins: 0 }, sushi: { ...before.sushi, coins: 2705 },
+      ...before, records: [...before.records, 'round'], venue: 'papillote', coins: 0, bistro: { ...before.bistro, coins: 0 }, sushi: { ...before.sushi, coins: 5705 },
     })
     expect(reload(save)).toEqual(save)
   })
