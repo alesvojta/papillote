@@ -8,12 +8,12 @@ import { doorOf, FOOTPRINT, type ItemKind, type Placed, type Room, type StationK
 /** From the empty room through two extensions. */
 export const ROOM_SIZES = [{ cols: 10, rows: 7 }, { cols: 13, rows: 8 }, { cols: 16, rows: 9 }] as const
 /** What the first and the second extension cost. */
-export const ROOM_PRICE = [1500, 5000]
+export const ROOM_PRICE = [2500, 10000]
 export const PRICE: Record<ItemKind, number> = {
-  stove: 240, oven: 400, grill: 500, board: 180, pass: 150, table2: 180, table4: 320, table6: 700, flowers: 80, lamp: 150, picture: 120, carpet: 250,
+  stove: 240, oven: 700, grill: 1000, board: 180, pass: 150, table2: 180, table4: 500, table6: 1300, flowers: 80, lamp: 250, picture: 120, carpet: 400,
 }
 /** The faster version, on top of the price. */
-export const UPGRADE_PRICE: Record<StationKind | 'pass', number> = { stove: 800, oven: 900, grill: 900, board: 600, pass: 400 }
+export const UPGRADE_PRICE: Record<StationKind | 'pass', number> = { stove: 2000, oven: 2200, grill: 2200, board: 1600, pass: 1200 }
 /** The share of the price paid back. What was bought since the last shift sells for all of it. */
 export const RESALE = 0.75
 

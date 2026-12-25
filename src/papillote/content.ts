@@ -64,10 +64,10 @@ export const TASTE = {
 export const TIP = { most: 34, from: 0.55, full: 0.75 }
 /** Dish parts that are not owned from the start. */
 export const PART_PRICE: Partial<Record<MainId | SideId | SeasoningId, number>> = {
-  pear: 120, mushroom: 180, beef: 350, salmon: 350, rice: 90, bread: 90, cream: 150, garlic: 90, herbs: 110, honey: 100,
+  pear: 120, mushroom: 250, beef: 700, salmon: 600, rice: 90, bread: 90, cream: 150, garlic: 90, herbs: 110, honey: 100,
 }
 /** The fourth, fifth and sixth place on the menu. */
-export const PLACE_PRICE = [300, 700, 1200]
+export const PLACE_PRICE = [500, 1200, 2500]
 
 // ---- Rooms and menus for the tests
 

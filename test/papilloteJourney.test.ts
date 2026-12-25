@@ -9,7 +9,7 @@ import { playMany } from './papillotePlayer'
 const SHOW = false
 const SEEDS = [0, 1, 2]
 /** Shifts to each star: the least and the most. */
-const PACE: Record<Person, [number, number][]> = { beginner: [[4, 9], [9, 18], [16, 28]], skilled: [[2, 5], [6, 11], [11, 19]] }
+const PACE: Record<Person, [number, number][]> = { beginner: [[5, 11], [14, 26], [26, 40]], skilled: [[2, 6], [8, 14], [17, 27]] }
 
 it.each(['beginner', 'skilled'] as Person[])('a %s gets the stars and builds everything in a reasonable number of shifts', who => {
   for (const seed of SEEDS) {
@@ -17,6 +17,8 @@ it.each(['beginner', 'skilled'] as Person[])('a %s gets the stars and builds eve
     if (SHOW) console.log(who, seed, 'stars', stars.join(), 'all', days.length, '\n' + days.map((d, i) => `${i + 1} ★${d.stars} profit ${d.profit} tips ${d.result.tips} coins ${d.coins} points ${d.settled.change} fed ${d.result.served} lost ${d.result.lost} | ${d.bought.join(', ')}`).join('\n'))
     stars.forEach((at, i) => { expect(at).toBeGreaterThanOrEqual(PACE[who][i][0]); expect(at).toBeLessThanOrEqual(PACE[who][i][1]) })
     expect(days.length).toBeLessThanOrEqual(PACE[who][2][1] + 5)
+    // It is the last venue, so there is no hurry to have everything.
+    expect(days.length).toBeGreaterThanOrEqual(who === 'skilled' ? 24 : 30)
     // Something new after the first shift, and never a long wait for the next thing.
     expect(days[0].bought.length).toBeGreaterThan(0)
     for (let i = 0; i + 6 <= days.length; i++) expect(days.slice(i, i + 6).some(d => d.bought.length), `${seed}: ${i + 1}`).toBe(true)

@@ -90,10 +90,10 @@ describe('buying, moving and selling', () => {
     expect(place(ready, 'stove', { x: 0, y: 2 })).toMatchObject({ why: 'coins' })
   })
   it('pays the price, moves for free, and a refusal changes nothing', () => {
-    const s = started(500)
+    const s = started(5000)
     expect(place(s, 'table4', { x: 7, y: 6 })).toMatchObject({ why: 'outside' })
     expect(place(s, 'oven', { x: 0, y: 4 })).toBeNull()
-    expect(s.coins).toBe(500 - PRICE.oven)
+    expect(s.coins).toBe(5000 - PRICE.oven)
     const before = structuredClone(s)
     expect(move(s, idOf(s, 'oven'), { x: 0, y: 0 })).toMatchObject({ why: 'taken' })
     expect(s).toEqual(before)
@@ -102,13 +102,13 @@ describe('buying, moving and selling', () => {
     expect(move(s, 99, { x: 0, y: 0 })).toEqual({ why: 'gone' })
   })
   it('sells for three quarters, and for everything what is new', () => {
-    const s = started(2000)
+    const s = started(5000)
     place(s, 'oven', { x: 0, y: 4 })
     upgrade(s, idOf(s, 'oven'))
-    expect(s.coins).toBe(2000 - PRICE.oven - UPGRADE_PRICE.oven)
+    expect(s.coins).toBe(5000 - PRICE.oven - UPGRADE_PRICE.oven)
     const id = idOf(s, 'oven')
     sell(s, id)
-    expect([s.coins, s.fresh]).toEqual([2000, []])
+    expect([s.coins, s.fresh]).toEqual([5000, []])
     // The next one gets the same number, so it must not count as new because of the last one.
     s.boxes = ['stove']
     place(s, 'stove', { x: 0, y: 4 })
@@ -127,9 +127,9 @@ describe('buying, moving and selling', () => {
     expect(sell(s, idOf(s, 'pass'))).toBeNull()
   })
   it('has a faster version of stations and passes only', () => {
-    const s = started(1000)
+    const s = started(5000)
     expect(upgrade(s, idOf(s, 'stove'))).toBeNull()
-    expect([s.coins, s.room.items[0].level]).toEqual([1000 - UPGRADE_PRICE.stove, 2])
+    expect([s.coins, s.room.items[0].level]).toEqual([5000 - UPGRADE_PRICE.stove, 2])
     expect([upgrade(s, idOf(s, 'stove')), upgrade(s, idOf(s, 'table2'))]).toEqual([{ why: 'fastest' }, { why: 'fastest' }])
     s.coins = 0
     expect(upgrade(s, idOf(s, 'pass'))).toEqual({ why: 'coins', short: UPGRADE_PRICE.pass })
