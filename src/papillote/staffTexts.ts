@@ -35,7 +35,7 @@ export const cs: typeof en = {
   skill: { walk: 'Chůze', cook: 'Vaření', table: 'Práce u stolu', hands: 'Talíře' },
   untrained: 'běžná rychlost', faster: percent => `o ${percent} % rychleji`,
   plates: (n, percent) => (percent ? `${n} talíře, u stolu o ${percent} % rychleji` : `${n} talíře naráz`), now: 'teď', then: 'potom',
-  buy: 'Školit', done: 'Hotovo', levelOf: (n, of) => `stupeň ${n} z ${of}`,
+  buy: 'Školit', done: 'Hotovo', levelOf: (n, of) => `stupeň ${n} ze ${of}`,
   trained: {
     walk: (name, percent) => `${name} teď chodí o ${percent} % rychleji.`,
     cook: (name, percent) => `${name} teď vaří o ${percent} % rychleji.`,

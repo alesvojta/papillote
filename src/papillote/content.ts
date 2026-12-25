@@ -49,7 +49,7 @@ export const SKILLS: Record<StaffId | 'player', Skills> = {
 
 export const TASTE = {
   /** Coins a guest adds for a dish they like. The same for every dish, or only the dearest one would be worth offering. */
-  extra: 16,
+  extra: 8,
   /** The share of patience such an order gives back to the table, if all its guests found theirs. */
   cheers: 0.2,
   /** A guest in a hurry likes what cooks in this many seconds. */
@@ -57,8 +57,11 @@ export const TASTE = {
   /** How many of all guests are of the kind that mostly comes, and of the second one. The others share the rest evenly. */
   shares: { most: 0.45, many: 0.25 },
 }
-/** What each guest adds when the table leaves well served: nothing if only the `from` share of its patience is left, `most` from `full` on. */
-export const TIP = { most: 12, from: 0.4, full: 0.85 }
+/**
+ * What each guest adds when the table leaves well served: nothing if only the `from` share of its patience is left, `most` from `full` on.
+ * Late in the game everybody gets fed whoever plays, so this is what makes a quick player earn more.
+ */
+export const TIP = { most: 36, from: 0.55, full: 0.75 }
 /** Dish parts that are not owned from the start. */
 export const PART_PRICE: Partial<Record<MainId | SideId | SeasoningId, number>> = {
   pear: 120, mushroom: 180, beef: 350, salmon: 350, rice: 90, bread: 90, cream: 150, garlic: 90, herbs: 110, honey: 100,
@@ -66,7 +69,7 @@ export const PART_PRICE: Partial<Record<MainId | SideId | SeasoningId, number>> 
 /** The fourth, fifth and sixth place on the menu. */
 export const PLACE_PRICE = [300, 700, 1200]
 
-// ---- Rooms and menus for the trial page and the tests
+// ---- Rooms and menus for the tests
 
 const room = (cols: number, rows: number, edge: number, items: [ItemKind, number, number, (1 | 2)?][]): Room =>
   ({ cols, rows, edge, items: items.map(([kind, x, y, level = 1], i) => ({ id: i + 1, kind, x, y, level })) })

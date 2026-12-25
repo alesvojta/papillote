@@ -44,7 +44,7 @@ export const cs: typeof en = {
   toNext: (n, sum) => `do ${n}. hvězdy ${sum}`, full: 'Lepší už být nemůže.', steady: 'Beze změny',
   newStar: 'Nová hvězda!', newStarTitle: n => (n === 5 ? 'Pět hvězd!' : `${n}. hvězda!`), newStarText: 'O Papillote se povídá, přijde víc hostů. A navíc máš:', fifthText: 'Kritik nemá co vytknout. Víc už nikdo získat nemůže.', goOn: 'Paráda!',
   reach: {
-    flowers: 'Potěší stoly hned vedle sebe.', lamp: 'Potěší stoly do dvou políček.', picture: 'Potěší stoly pod sebou, na každou stranu dvě políčka.', carpet: 'Potěší stoly, které na něm stojí.',
+    flowers: 'Potěší stoly, které stojí hned vedle.', lamp: 'Potěší stoly do dvou políček.', picture: 'Potěší stoly pod obrazem, na každou stranu dvě políčka.', carpet: 'Potěší stoly, které na něm stojí.',
   },
   mark: 'potěší další stůl', tableHas: n => `výzdoba: ${n} ze 3 druhů`,
 }

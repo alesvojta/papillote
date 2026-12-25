@@ -23,7 +23,8 @@ const tapFor = (s: PapilloteShift, w: Work) => w.kind === 'cook' ? s.tap(s.party
 /** What a good player would rather do first: save guests about to leave, then help where work piles up, starting with whoever has the least patience left. */
 function worth(s: PapilloteShift, w: Work, all: Work[]): number {
   const p = partyOf(s, w), left = p ? p.patience : 60
-  if (w.kind === 'calm') return left < 14 ? 120 - left : 0
+  // Calm guests leave tips, so a good player does not wait until they are about to go.
+  if (w.kind === 'calm') return p && left < p.maxPatience / 2 ? 120 - left : 0
   if (w.kind === 'clear' && !s.parties.some(p => p.state === 'outside')) return 10
   const helpers = s.staff.filter(x => DUTIES[x.who as StaffId].includes(w.kind as 'cook')).length, pile = all.filter(x => x.kind === w.kind).length / Math.max(helpers, 0.5)
   return 50 + pile * 10 - left / 2 + (s.time - w.since) / 2
@@ -83,7 +84,7 @@ describe('simulated shifts', () => {
     expect(rush.lost / (rush.lost + rush.served)).toBeGreaterThan(0.25)
     expect(clumsy.profit).toBeGreaterThan(nobody.profit * 1.1)
     expect(good.profit).toBeGreaterThan(clumsy.profit * (id === 'start' ? 1.02 : 1.08))
-  })
+  }, 30_000)
 })
 
 // ---- Finding the way

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { PACE, STATION_SPEED, TRIALS } from '../src/papillote/content'
 import {
   bookShift, grownPapillote, newPapillote, playerSkills, PRACTICE, PRACTICE_KINDS, practiceLevel, practiceState, readPapillote, SASHA_STARS, setupOf, STAFF_IDS, train, trainable, TRAINING_LEVELS,
-  TRAINING_PRICES, trainingPrice, type PapilloteSave, type PracticeKind,
+  TRAINING_PRICES, trainingPrice, type PapilloteSave, type PracticeKind, TRAINING_STEP,
 } from '../src/papillote/save'
 import { PapilloteShift, type Who } from '../src/papillote/shift'
 import { cs, en } from '../src/papillote/staffTexts'
@@ -119,7 +119,7 @@ describe('in a shift of a grown restaurant', () => {
   const none = shifts(untrained())
   for (const [id, k] of [['rene', 'walk'], ['vendy', 'cook'], ['vendy', 'walk'], ['sasha', 'cook'], ['sasha', 'walk']] as const) it(`both levels of training make people faster: ${id}, ${k}`, () => {
     expect(none.pace(id, k)).toBeCloseTo(1 * (k === 'walk' ? PACE.walk : 1), 1)
-    for (const level of [1, 2]) expect(shifts(taught(id, k, level), { count: 4 }).pace(id, k) / none.pace(id, k)).toBeCloseTo(1 + level * (k === 'walk' ? 0.25 : 0.2), 1)
+    for (const level of [1, 2]) expect(shifts(taught(id, k, level), { count: 4 }).pace(id, k) / none.pace(id, k)).toBeCloseTo(1 + level * TRAINING_STEP[k][k as 'walk' & 'cook'], 1)
   }, 60000)
   it('both trainings of René shorten the waiting, level after level', () => {
     for (const k of ['walk', 'hands'] as const) {

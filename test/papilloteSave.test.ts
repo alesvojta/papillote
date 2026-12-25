@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { RECORD_IDS, RECORDS } from '../src/game/content'
+import { FINAL_HATS, RECORD_IDS, RECORDS } from '../src/game/content'
 import { buyRecord, chooseRecord, goTo, newSave, nextRecord, offersRecord, openBistro, openPapillote, openSushi, openVenues, parseSave, seesSushiHouse, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
 import { factsOf, taste } from '../src/papillote/dishes'
 import { cutOff } from '../src/papillote/room'
 import {
-  bookShift, canCook, edgeRange, grownPapillote, menuDishes, missingToOpen, newPapillote, nextId, playerSkills, PRACTICE, practiceLevel, ROOM_SIZES, setupOf, staffOf, staffSkills, type PapilloteSave,
+  bookShift, canCook, edgeRange, grownPapillote, GUIDE_STEPS, menuDishes, missingToOpen, newPapillote, nextId, playerSkills, PRACTICE, practiceLevel, ROOM_SIZES, setupOf, staffOf, staffSkills, type PapilloteSave,
 } from '../src/papillote/save'
 import type { ItemKind, Placed, ShiftResult } from '../src/papillote/types'
 import { grownSushi } from '../src/sushi/save'
@@ -44,6 +44,27 @@ describe('a saved game with Papillote', () => {
     expect(reload(published)).toEqual({ ...published, papillote: null })
     expect(reload({ ...published, venue: 'papillote' })!.venue).toBe('burgers')
   })
+  it.each([['only the burger bar', 0], ['the bistro', 1], ['the sushi bar', 2]] as const)('reads a game with %s from before Papillote and hats without a loss', (_, venues) => {
+    const save = three()
+    if (venues < 2) save.sushi = null
+    if (venues < 1) save.bistro = null
+    save.records = save.records.filter(r => offersRecord(save, r))
+    const { papillote: _p, hats: _h, ...old } = save
+    if (!old.sushi) delete (old as Partial<Save>).sushi
+    if (!old.bistro) delete (old as Partial<Save>).bistro
+    expect(reload(old)).toEqual(save)
+    expect(reload(reload(old))).toEqual(save)
+  })
+  it('reads an unfinished Papillote from before the critic, the finale, tips and hats without a loss', () => {
+    const save = four(), own = save.papillote!
+    Object.assign(own, { reputation: { stars: 3, points: 250 }, menuSize: 4, menu: own.menu.slice(0, 4), guide: ['build', 'first', 'second', 'menu'] })
+    save.venue = 'papillote'
+    const { hats: _, ...old } = structuredClone(save), { invited: _i, finale: _f, ...unfinished } = old.papillote!
+    expect(reload({ ...old, papillote: unfinished })).toEqual(save)
+    // Before the guide there was no list of its steps. Whoever has played is not taught again.
+    const { guide: _g, ...unguided } = unfinished
+    expect(reload({ ...old, papillote: unguided })).toEqual({ ...save, papillote: { ...own, guide: [...GUIDE_STEPS] } })
+  })
   it('opens from scratch, only once and only for somebody with a sushi bar', () => {
     const save = three()
     expect([openVenues(save).length, goTo(save, 'papillote')]).toEqual([3, false])
@@ -65,10 +86,13 @@ describe('a saved game with Papillote', () => {
     expect(reload({ ...four(), papillote: { ...four().papillote, gramophone: 'tango', playing: 'moon' } })!.papillote).toMatchObject({ gramophone: 'round', playing: 'round' })
   })
   it('is not there for two players, whatever their file or the other browser says', () => {
-    const shared = found({ name: 'A', look: newSave().look }), forged = { ...shared, save: { ...four(), venue: 'papillote' } }
-    expect(shared.save.papillote).toBeNull()
+    const shared = found({ name: 'A', look: newSave().look }), whole = four()
+    Object.assign(whole.papillote!, { reputation: { stars: 5, points: 0 }, invited: true, finale: true })
+    const forged = { ...shared, save: { ...whole, hats: [...FINAL_HATS], look: { ...whole.look, hat: 'parcel' }, venue: 'papillote' } }
+    expect(shared.save).toMatchObject({ papillote: null, hats: [] })
     for (const save of [parseShared(JSON.stringify(forged))!.save, readCopy(forged)!.save]) {
-      expect(save).toMatchObject({ papillote: null, venue: 'burgers', records: RECORD_IDS })
+      expect(save).toMatchObject({ papillote: null, venue: 'burgers', records: RECORD_IDS, hats: [] })
+      expect(save.look).not.toHaveProperty('hat')
       expect(seesSushiHouse(save)).toBe(false)
     }
   })
@@ -231,7 +255,7 @@ describe('a shift in Papillote', () => {
     s.reputation.stars = 3
     expect(staffOf(s)).toEqual(['rene', 'vendy', 'sasha'])
     s.training.rene = { walk: 1, hands: 2 }
-    expect(staffSkills(s, 'rene')).toEqual({ walk: 1.25, cook: 1, table: 1.5, hands: 4 })
+    expect(staffSkills(s, 'rene')).toEqual({ walk: 1.15, cook: 1, table: 1.4, hands: 4 })
     s.practice.walk = PRACTICE.goals.walk[0] - 1
     expect(practiceLevel(s, 'walk')).toBe(0)
     s.practice.walk++

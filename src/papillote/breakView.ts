@@ -30,9 +30,7 @@ export interface PartContext {
 }
 /** Draws one part of the break into its place and handles its clicks. What it returns runs when the place goes away. */
 export type Part = (host: HTMLElement, context: PartContext) => (() => void) | void
-export type Parts = Partial<Record<'room' | WindowId, Part>>
-/** The parts there are. A window without one cannot be opened. */
-const PARTS: Parts = { room: roomPart, menu: menuPart, compose: composePart, staff: staffPart }
+const PARTS: Record<'room' | WindowId, Part> = { room: roomPart, menu: menuPart, compose: composePart, staff: staffPart }
 
 export class PapilloteBreakView {
   readonly root = el('break papillote-break', '<header></header><section class="room"></section><footer><div class="goods"></div><nav></nav></footer>')
@@ -43,10 +41,9 @@ export class PapilloteBreakView {
   private closeWindow: (() => void) | null = null
   private guide: BreakGuide
 
-  /** Without `onOpen` the shift cannot be started. */
   constructor(
-    private player: Save, private onChange: () => void, private onOpen: (() => void) | null, private onTitle: () => void,
-    private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void, private parts: Parts = PARTS,
+    private player: Save, private onChange: () => void, private onOpen: () => void, private onTitle: () => void,
+    private onShop: (which: 'shop' | 'street', over: HTMLElement, redraw: () => void) => void,
   ) {
     this.save = player.papillote!
     this.root.addEventListener('click', e => this.act(e.target as HTMLElement))
@@ -75,7 +72,7 @@ export class PapilloteBreakView {
       case 'fix': sound.page(); return this.fix(missing as Missing)
       case 'open': {
         const [missing] = missingToOpen(this.save)
-        if (!missing) { sound.page(); return this.onOpen!() }
+        if (!missing) { sound.page(); return this.onOpen() }
         sound.refused()
         this.say(`${t.papillote.break.missing[missing]}<button data-do="fix" data-missing="${missing}">${t.papillote.break.build.fix}</button>`)
       }
@@ -109,7 +106,7 @@ export class PapilloteBreakView {
     })
     this.notice = ''
     this.renderHeader()
-    leave = this.parts[id]!(this.root.querySelector('.papillote-window .content')!, this.context())
+    leave = PARTS[id](this.root.querySelector('.papillote-window .content')!, this.context())
   }
 
   /** Everything anew, the room included. */
@@ -119,14 +116,14 @@ export class PapilloteBreakView {
     room.innerHTML = ''
     room.ariaLabel = t.papillote.break.room
     this.root.querySelector('nav')!.innerHTML = WINDOWS.map(id =>
-      `<button data-do="window" data-window="${id}" ${this.parts[id] ? '' : 'disabled'}>${t.papillote.break.windows[id]}${id === 'menu' ? comingHtml(this.save) : ''}</button>`).join('')
+      `<button data-do="window" data-window="${id}">${t.papillote.break.windows[id]}${id === 'menu' ? comingHtml(this.save) : ''}</button>`).join('')
     this.renderHeader()
-    this.leaveRoom = this.parts.room?.(room, this.context())
+    this.leaveRoom = PARTS.room(room, this.context())
   }
   private renderHeader() {
     const s = this.save, focused = this.header.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : null
     this.header.innerHTML = `<button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.papillote.break.day(s.shifts + 1)}${criticComes(s) ? ` · ${t.papillote.break.critic.due}` : ''}</span></div>
-      <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open" ${this.onOpen ? '' : 'disabled'}>${t.papillote.break.open}</button>`
+      <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open">${t.papillote.break.open}</button>`
     this.root.querySelector('.goods')!.innerHTML = readyHtml(s)
     const menu = this.root.querySelector<HTMLElement>('nav [data-window=menu]'), alert = menuDishes(s).some(d => !canCook(s, d))
     menu?.classList.toggle('alert', alert)

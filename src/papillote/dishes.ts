@@ -26,7 +26,7 @@ const COST: Record<PartId, number> = {
   butter: 1, lemon: 1, garlic: 1, herbs: 1, honey: 2,
 }
 const METHOD: Record<MethodId, { station: StationKind; seconds: number }> = {
-  pan: { station: 'stove', seconds: 8 }, baked: { station: 'oven', seconds: 12 }, grilled: { station: 'grill', seconds: 10 }, cold: { station: 'board', seconds: 6 },
+  pan: { station: 'stove', seconds: 8 }, baked: { station: 'oven', seconds: 10 }, grilled: { station: 'grill', seconds: 9 }, cold: { station: 'board', seconds: 6 },
 }
 /** Meat takes longer. */
 const SLOWER: Partial<Record<MainId, number>> = { beef: 2, chicken: 1 }
@@ -35,6 +35,8 @@ export const PRICING = {
   base: 0,
   /** Paid for each coin of ingredients, and for the time: long cooking has to pay off, because it blocks the station. */
   perCost: 1.45, perSecond: 0.9, perSecondSquared: 0.03,
+  /** On top of that for stations that have to be bought. Guests wait longer for their dishes, which costs tips and tables, so without this they would not be worth buying. */
+  method: { pan: 0, baked: 7, grilled: 6, cold: 0 } satisfies Record<MethodId, number>,
   harmony: { 1: 0.8, 2: 1, 3: 1.25 } satisfies Record<Harmony, number>,
   /** A named combination on top of its harmony. */
   special: 1.15,
@@ -145,8 +147,8 @@ const secondsOf = (p: Parts) => METHOD[p.method].seconds + (SLOWER[p.main] ?? 0)
 export const stationOf = (method: MethodId) => METHOD[method].station
 /** What a guest pays for the dish if it has this harmony. */
 function priceFor(p: Parts, harmony: Harmony, special = false): number {
-  const { base, perCost, perSecond, perSecondSquared } = PRICING, s = secondsOf(p)
-  return Math.round((base + costOf(p) * perCost + s * perSecond + s * s * perSecondSquared) * PRICING.harmony[harmony] * (special ? PRICING.special : 1))
+  const { base, perCost, perSecond, perSecondSquared, method } = PRICING, s = secondsOf(p)
+  return Math.round((base + method[p.method] + costOf(p) * perCost + s * perSecond + s * s * perSecondSquared) * PRICING.harmony[harmony] * (special ? PRICING.special : 1))
 }
 export function factsOf(p: Parts): DishFacts & { special: SpecialId | null } {
   const harmony = harmonyOf(p), special = specialOf(p)

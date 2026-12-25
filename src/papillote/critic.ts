@@ -7,7 +7,7 @@ export const CRITIC = {
   /** Dishes they order, all at once and each a different one. */
   dishes: 3,
   /** How many seconds they put up with waiting, all of it together. */
-  patience: 50,
+  patience: 42,
   /** What a star takes: the share of patience left, hearts of all the dishes together, and kinds of decoration by their table. */
   wait: 0.5, hearts: 8, decor: 2,
 }

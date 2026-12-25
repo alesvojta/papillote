@@ -133,15 +133,6 @@
 .papillote .toasts { top: 14px; width: calc(1280px - var(--panel)); }
 .papillote.stopped .person .body, .papillote.stopped .rush, .papillote.stopped .heart { animation-play-state: paused; }
 
-.papillote-intro { display: grid; place-items: center; background: #2f4f43; }
-.papillote-intro .card { position: relative; width: 980px; padding: 28px 48px; }
-.papillote-intro h1 { font-size: 48px; }
-.papillote-intro ol { text-align: left; font-size: 26px; margin-top: 12px; }
-.papillote-intro li { margin-bottom: 9px; }
-.papillote-intro b { color: var(--red); }
-.papillote-intro .big { margin: 14px 10px 0; }
-.papillote-intro .gear { position: absolute; right: 18px; top: 18px; }
-
 /* The receipt, with what held the shift up most */
 .papillote .receipt { width: 640px; padding-block: 24px; }
 .papillote .receipt .line small { margin-left: 8px; font-size: 20px; color: #7a5a40; }

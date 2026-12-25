@@ -63,6 +63,11 @@ describe('the invitation', () => {
   })
 })
 
+it('the verdict counts hearts in proper Czech', () => {
+  const facts = { fed: 3, dishes: 3, wait: '', decor: 2, weakest: '', needsWait: '', needsHearts: 8, needsDecor: 2 }
+  expect([3, 4, 5, 7].map(hearts => cs.why.harmony({ ...facts, hearts }).match(/srdíč\S+/)![0])).toEqual(['srdíčka', 'srdíčka', 'srdíček', 'srdíček'])
+})
+
 describe('the verdict', () => {
   const cases: [Fault, Partial<CriticVisit>][] = [
     ['table', { seated: false, dishes: [], fed: 0, wait: 0, decor: 0 }], ['hungry', { fed: 2, wait: 0 }], ['hungry', { dishes: [], fed: 0 }], ['wait', { wait: CRITIC.wait - 0.01 }],
@@ -174,8 +179,9 @@ it('a good venue mostly gets the star, a careless one mostly does not', { timeou
   bare.room.items = bare.room.items.filter(i => !['flowers', 'lamp', 'picture', 'carpet'].includes(i.kind))
   const rates = { skilled: rate(s, 'skilled'), beginner: rate(s, 'beginner'), nobody: rate(s, 'nobody'), bare: rate(bare, 'skilled') }
   if (SHOW) console.log(rates)
-  expect(rates.skilled).toBeGreaterThan(0.6)
-  expect(rates.beginner).toBeGreaterThan(0.4)
+  expect(rates.skilled).toBeGreaterThan(0.72)
+  expect(rates.beginner).toBeGreaterThan(0.45)
   expect(rates.nobody).toBeLessThan(0.5)
+  expect(rates.skilled).toBeGreaterThan(rates.nobody + 0.25)
   expect(rates.bare).toBe(0)
 })

@@ -27,7 +27,7 @@ export const en = {
 export const cs: typeof en = {
   how: [
     '<b>Restauraci si stavíš.</b> O přestávce rozmístíš vybavení, výdej a stoly. Kratší cesty znamenají kratší čekání.',
-    '<b>Jídla skládáš</b> ze čtyř dílů. Čím líp k sobě ladí, tím víc host zaplatí. Prozradí ti to ochutnávka.',
+    '<b>Jídla vymýšlíš</b> ze čtyř dílů. Čím líp k sobě ladí, tím víc host zaplatí. Prozradí ti to ochutnávka.',
     '<b>Každý má rád něco jiného.</b> V menu vidíš, kdo příště přijde. Kdo najde svoje, přidá mince a déle počká.',
     '<b>Personál pracuje sám</b>, ale nával nezvládne. Klepni na cokoli zlatého a pomůžeš, na zelené jídlo a doneseš ho. Můžeš si naklepat víc prací za sebou.',
     '<b>Uklidnit hosty umíš jen ty.</b> Když jim dochází trpělivost, klepni na srdce. U každého stolu to jde jednou.',

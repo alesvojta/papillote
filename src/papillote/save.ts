@@ -75,8 +75,8 @@ export const TRAINING_LEVELS = 2
 const COOK_PRICES = { cook: [500, 1400], walk: [200, 400] }
 /** What the first and the second level cost. Cooks have everything close by, so their walking saves the least time and is the cheapest. */
 export const TRAINING_PRICES: Record<StaffId, Partial<Record<keyof Skills, readonly number[]>>> = { rene: { walk: [250, 600], hands: [350, 800] }, vendy: COOK_PRICES, sasha: COOK_PRICES }
-/** What one level of training adds. More hands alone help little, as there are rarely that many plates at once, so whoever carries more is also quicker at tables. */
-export const TRAINING_STEP = { walk: { walk: 0.25 }, cook: { cook: 0.2 }, table: {}, hands: { hands: 1, table: 0.25 } } satisfies Record<keyof Skills, Partial<Skills>>
+/** What one level of training adds. Even a fully trained staff has to leave something for the player to do. More hands alone help little, as there are rarely that many plates at once, so whoever carries more is also quicker at tables. */
+export const TRAINING_STEP = { walk: { walk: 0.15 }, cook: { cook: 0.15 }, table: {}, hands: { hands: 1, table: 0.2 } } satisfies Record<keyof Skills, Partial<Skills>>
 /** What one level of practice adds, and how much doing each level takes in total. An average shift gives about 150 squares, 10 dishes and 7 jobs at tables. */
 export const PRACTICE = { step: 0.08, goals: { walk: [400, 1600, 4500], cook: [30, 100, 250], table: [20, 60, 160] } satisfies Record<PracticeKind, number[]> }
 export const PRACTICE_KINDS = Object.keys(PRACTICE.goals) as PracticeKind[]

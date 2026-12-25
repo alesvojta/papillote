@@ -27,8 +27,11 @@ it.each(['beginner', 'skilled'] as Person[])('a %s gets the stars and builds eve
     if (seed) continue
     const [nobody, beginner, skilled] = (['nobody', 'beginner', 'skilled'] as const).map(p => playMany(s, p, 20))
     if (SHOW) for (const r of [nobody, beginner, skilled]) console.log(r.profit, r.lost, r.mood, r.idle)
-    expect(beginner.profit).toBeGreaterThan(nobody.profit * 1.08)
-    expect(skilled.profit).toBeGreaterThan(beginner.profit * 1.03)
+    // Even with everything built and everybody trained it matters who plays, and a beginner still loses hardly anybody.
+    expect(beginner.profit).toBeGreaterThan(nobody.profit * 1.15)
+    expect(skilled.profit).toBeGreaterThan(beginner.profit * 1.13)
+    expect(beginner.profit).toBeLessThan(3200)
+    expect(beginner.lost).toBeLessThan(4)
   }
 }, 120_000)
 

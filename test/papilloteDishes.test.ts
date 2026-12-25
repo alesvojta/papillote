@@ -77,9 +77,9 @@ describe('harmony', () => {
 })
 
 describe('prices', () => {
-  it('grow with harmony, longer cooking and dearer ingredients', () => {
+  it('grow with harmony, longer cooking and dearer ingredients on the same station', () => {
     const plain = ALL_DISHES.filter(p => !specialOf(p)).map(factsOf)
-    for (const a of plain) for (const b of plain) if (a !== b && a.harmony >= b.harmony && a.seconds >= b.seconds && a.cost >= b.cost) expect(a.price).toBeGreaterThanOrEqual(b.price)
+    for (const a of plain) for (const b of plain) if (a !== b && a.station === b.station && a.harmony >= b.harmony && a.seconds >= b.seconds && a.cost >= b.cost) expect(a.price).toBeGreaterThanOrEqual(b.price)
   })
 })
 
@@ -91,7 +91,7 @@ describe('named combinations', () => {
       const facts = factsOf(SPECIALS[id])
       expect(facts.special).toBe(id)
       expect(facts.harmony, id).toBe(3)
-      for (const p of ALL_DISHES) { const f = factsOf(p); if (!f.special && f.cost === facts.cost && f.seconds === facts.seconds) expect(facts.price).toBeGreaterThan(f.price) }
+      for (const p of ALL_DISHES) { const f = factsOf(p); if (!f.special && f.station === facts.station && f.cost === facts.cost && f.seconds === facts.seconds) expect(facts.price).toBeGreaterThan(f.price) }
     }
   })
   it('every part belongs to at least two of them', () => {

@@ -3,7 +3,7 @@ import { cutOff, isSolid, isTable, squaresOf, type Square } from './room'
 import type { PapilloteSave } from './save'
 import { doorOf, FOOTPRINT, type ItemKind, type Placed, type Room, type StationKind } from './types'
 
-// ---- What there is. An ordinary shift earns 600 to 1,300 in the small room, 1,300 to 1,800 in the middle one and up to 3,000 in the big one.
+// ---- What there is. An ordinary shift earns 600 to 1,300 in the small room, 1,300 to 1,800 in the middle one and up to 3,500 in the big one.
 
 /** From the empty room through two extensions. */
 export const ROOM_SIZES = [{ cols: 10, rows: 7 }, { cols: 13, rows: 8 }, { cols: 16, rows: 9 }] as const

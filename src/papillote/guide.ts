@@ -39,7 +39,7 @@ export function stepOf(s: PapilloteSave): GuideStep | null {
 }
 /** What the guide says on the break, null once it is over. Until the first shift there is always something that leads to it. */
 export function hintOf(s: PapilloteSave): Hint | null {
-  // The trial page starts without the guide.
+  // Whoever is through with the guide, or has turned it off, sees nothing more of it.
   if (s.guide.length === GUIDE_STEPS.length) return null
   const step = stepOf(s)
   if (step === 'second' && !s.dishes.length) return 'first'

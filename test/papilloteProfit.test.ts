@@ -9,7 +9,7 @@ import { line, playMany, playSave, startedPapillote, withNumbers, type Average, 
 /** Set to true to see the numbers and the table of other numbers for the small room; it takes a minute or two on a free machine. */
 const SHOW = false
 const WHO: PlayerId[] = ['nobody', 'beginner', 'skilled']
-/** One of the fixed rooms of the trial page instead of what the save has. */
+/** One of the fixed rooms in `TRIALS` instead of what the save has. */
 const trial = (id: TrialId, change = (s: Setup) => s): Options => ({ change: () => change(TRIALS[id]) })
 
 /**

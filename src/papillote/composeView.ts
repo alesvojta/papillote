@@ -1,6 +1,6 @@
 /**
  * Composing a dish from its four parts and tasting it, and the cookbook of named combinations. The panel fills whatever
- * it is put into (it needs about 1040 × 530), so it does not care whether that is a window, a break or a trial page.
+ * it is put into (it needs about 1040 × 530), so it does not care whether that is a window or something else.
  */
 import { t } from '../i18n'
 import { openCard } from '../ui/dialog'

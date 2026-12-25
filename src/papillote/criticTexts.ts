@@ -43,7 +43,7 @@ export const cs: typeof en = {
     table: () => 'Nenašel volný stůl. Přidej další, nebo stoly dřív uklízej.',
     hungry: f => `${f.fed ? `Dostal jen ${f.fed} ze ${f.dishes} jídel` : 'Nedostal nic k jídlu'} a došla mu trpělivost. Vař a nos nejdřív ke stolu se zlatou bublinou.`,
     wait: f => `Čekal moc dlouho: zbylo mu ${f.wait} trpělivosti a chce aspoň ${f.needsWait}. Obsluž ho jako prvního, a když bude netrpělivý, uklidni ho.`,
-    harmony: f => `Jídla měla dohromady ${f.hearts} srdíček a chce aspoň ${f.needsHearts}. Nejslabší bylo „${f.weakest}“. Slož ho líp, nebo ho vyřaď z menu.`,
+    harmony: f => `Jídla měla dohromady ${f.hearts} ${f.hearts < 5 ? 'srdíčka' : 'srdíček'} a chce aspoň ${f.needsHearts}. Nejslabší bylo „${f.weakest}“. Vylepši ho, nebo ho vyřaď z menu.`,
     decor: f => `U jeho stolu ${f.decor ? 'byl jen jeden druh výzdoby' : 'nebyla žádná výzdoba'} a chce aspoň ${f.needsDecor}. Přidej květiny, lampu, obraz nebo koberec.`,
   },
 }

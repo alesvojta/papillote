@@ -79,17 +79,6 @@ export const en = {
   }, rush: 'Rush!', closingSoon: 'Closing soon. Seated guests can finish their meal', closed: 'We are closed, the last guests are finishing',
   refused: { nothing: 'Nothing to do here right now', taken: 'Somebody is already on it', calmed: 'Words will not help any more, they want their food', plansFull: 'You cannot plan more at once' },
   summary: { served: 'Guests fed', lost: 'Left hungry', tips: (coins: string): string => `with ${coins} in tips for quick service`, spent: 'Ingredients', total: 'Earned' },
-  trial: {
-    title: 'Papillote: trial shift',
-    how: [
-      '<b>René</b> takes orders, serves and clears. <b>Vendy</b> and <b>Sasha</b> cook. They manage quiet moments, but not a rush.',
-      '<b>You can do everything.</b> Tap a notepad to take an order, a dish above a table to cook it, and a pass to serve what stands there.',
-      '<b>Only you can calm guests</b> when their patience runs low, once at each table.',
-      'Tap several places and you do them <b>one after another</b>. Tap again to call one off. Nobody else does what you have planned.',
-      'Gold marks work nobody has taken yet, green a dish ready to be served. A small face shows who is already on it.',
-    ],
-    start: 'Small room', grown: 'Big room',
-  },
 }
 export const cs: typeof en = {
   advice: csAdvice,
@@ -102,15 +91,4 @@ export const cs: typeof en = {
   }, rush: 'Nával!', closingSoon: 'Za chvíli zavíráme. Kdo už sedí, v klidu dojí', closed: 'Zavřeno, poslední hosté dojídají',
   refused: { nothing: 'Tady teď není co dělat', taken: 'Tohle už někdo dělá', calmed: 'Slova už nepomůžou, chtějí jídlo', plansFull: 'Víc si toho najednou nenaplánuješ' },
   summary: { served: 'Najedení hosté', lost: 'Odešli hladoví', tips: coins => `z toho ${coins} spropitné za rychlost`, spent: 'Suroviny', total: 'Výdělek' },
-  trial: {
-    title: 'Papillote: zkušební směna',
-    how: [
-      '<b>René</b> přijímá objednávky, nosí a uklízí. <b>Vendy</b> a <b>Saša</b> vaří. V klidu to zvládnou, v návalu ne.',
-      '<b>Ty umíš všechno.</b> Klepnutím na bloček přijmeš objednávku, na jídlo nad stolem ho uvaříš a na výdej odneseš, co tam stojí.',
-      '<b>Uklidnit hosty umíš jen ty</b>, když jim dochází trpělivost. U každého stolu jednou.',
-      'Klepni na víc míst a uděláš je <b>jedno po druhém</b>. Dalším klepnutím práci zrušíš. Co máš v plánu, to nikdo jiný neudělá.',
-      'Zlatá je práce, kterou zatím nikdo nemá, zelené je jídlo hotové k donesení. Malý obličej ukazuje, kdo už na tom dělá.',
-    ],
-    start: 'Malá místnost', grown: 'Velká místnost',
-  },
 }
