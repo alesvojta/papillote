@@ -16,6 +16,8 @@
 
 .papillote .person, .papillote .spot, .papillote .signs > * { left: 0; top: 0; }
 .papillote .person { will-change: transform; }
+/* A layer for each sign, so that it goes away whole: Safari left behind the badges that stick out of the box. It also keeps people walking behind from regrouping the layers. */
+.papillote .signs > * { will-change: transform; }
 /* Feet stand a little below the middle of the square. */
 .papillote .person .body { position: absolute; left: calc(var(--sq) * -.6); top: calc(var(--sq) * -.69); }
 .papillote .person .body img { width: calc(var(--sq) * 1.2); }
