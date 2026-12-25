@@ -12,7 +12,7 @@ import { BUILD_EVENT, readyHtml, roomPart } from './buildView'
 import { noteSteps } from './guide'
 import { BreakGuide } from './guideView'
 import { comingHtml, composePart, menuPart } from './menuView'
-import { canCook, menuDishes, missingToOpen, type Missing } from './save'
+import { canCook, criticComes, menuDishes, missingToOpen, type Missing } from './save'
 import { staffPart } from './staffView'
 
 export const WINDOWS = ['menu', 'compose', 'staff'] as const
@@ -125,7 +125,7 @@ export class PapilloteBreakView {
   }
   private renderHeader() {
     const s = this.save, focused = this.header.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.do : null
-    this.header.innerHTML = `<button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.papillote.break.day(s.shifts + 1)}</span></div>
+    this.header.innerHTML = `<button class="me" data-do="title" title="${t.break.slots}" aria-label="${t.break.slots}">${img(playerArt(this.player.look))}</button><div><h1>${t.break.title}</h1><span class="day">${t.papillote.break.day(s.shifts + 1)}${criticComes(s) ? ` · ${t.papillote.break.critic.due}` : ''}</span></div>
       <p>${this.notice}</p>${streetButton(this.player)}${shopButton(this.player)}${settingsButton()}<div class="coins">${money(s.coins)}</div><button class="big" data-do="open" ${this.onOpen ? '' : 'disabled'}>${t.papillote.break.open}</button>`
     this.root.querySelector('.goods')!.innerHTML = readyHtml(s)
     const menu = this.root.querySelector<HTMLElement>('nav [data-window=menu]'), alert = menuDishes(s).some(d => !canCook(s, d))

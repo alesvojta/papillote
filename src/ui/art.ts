@@ -9,6 +9,8 @@ export type Layer = [d: string, colour: string, flat?: 1]
 const e = (x: number, y: number, a: number, b = a) =>
   `M${x - a} ${y}A${a} ${b} 0 1 0 ${x + a} ${y}A${a} ${b} 0 1 0 ${x - a} ${y}Z`
 
+export { e as oval }
+
 const plate: Layer[] = [[e(0, 28, 52, 17), '#fffaf0'], [e(0, 26, 38, 10), '#e9dfcf', 1]]
 const domeTop = (y: number): Layer[] => [
   [`M-36 ${y}C-36 ${y - 40} 36 ${y - 40} 36 ${y}Z`, '#f0a94f'],
@@ -107,7 +109,7 @@ const FACES: [body: string, skin: string, hair: string, long: boolean][] = [
   ['#7a5bb0', '#f7cfae', '#e0a03c', true], ['#e0a03c', '#8a5638', '#2b2026', true],
   ['#5c9c6c', '#f3bf95', '#b9b2ac', false], ['#c4688c', '#eab48c', '#a34a2a', true],
 ]
-function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
+export function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
   return [
     ...(long ? [['M-29-8Q-34-40 0-38Q34-40 29-8L31 18H-31Z', hair] as Layer] : []),
     ['M-28 46Q-32 8 0 8Q32 8 28 46Z', body], [e(0, -6, 24, 22), skin],
@@ -136,7 +138,11 @@ function baseballCap(colour: string): Layer[] {
   return [[e(0, -42, 4, 3), dark], ['M-27-12Q-31-42 0-42Q31-42 27-12Q0-24-27-12Z', colour], ['M-14-18Q-15-39 0-40Q15-39 14-18Q0-23-14-18Z', '#fbf5e9', 1],
     ['M-25-17Q0-29 25-17Q36-9 32-5Q0-19-32-5Q-36-9-25-17Z', dark]]
 }
-/** What the player wears on the head. The chosen colour goes to the scarf, baseball cap, beret or pillbox, otherwise to a neckerchief. */
+const star = (x: number, y: number, r: number) => 'M' + Array.from({ length: 10 }, (_, i) => {
+  const a = Math.PI * (i / 5 - 0.5), q = i % 2 ? r * 0.48 : r
+  return `${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`
+}).join('L') + 'Z'
+/** What the player wears on the head. The chosen colour goes to the scarf, baseball cap, beret or pillbox, otherwise to a neckerchief, and to the ribbon of the parcel too. */
 function headwear(hat: Look['hat'], colour: string, hair: string): Layer[] {
   const neck: Layer = ['M-16 12Q0 20 16 12L18 18Q0 27-18 18Z', colour]
   switch (hat) {
@@ -146,6 +152,22 @@ function headwear(hat: Look['hat'], colour: string, hair: string): Layer[] {
     // It is small, so the hair shows around it.
     case 'pillbox': return [['M-25-5Q-30-33 0-32Q30-33 25-5Q14-14 0-13Q-14-14-25-5Z', hair], ['M-18-45H18L20-24Q0-31-20-24Z', colour], ['M-20-30Q0-37 20-30L20-24Q0-31-20-24Z', '#f0b92e', 1]]
     case 'toque': return [neck, ...TOQUE]
+    // Parchment with twisted ends like in the game's icon, tied with a ribbon.
+    case 'parcel': return [neck,
+      ['M-28-30L-45-45L-48-35L-43-29L-48-21L-42-14L-27-19ZM28-30L45-45L48-35L43-29L48-21L42-14L27-19Z', '#e2c791'],
+      ['M-29-34L-43-40L-30-29L-45-29L-30-26L-42-18L-28-22ZM29-34L43-40L30-29L45-29L30-26L42-18L28-22Z', '#c9a566', 1],
+      ['M-31-19Q-37-37-22-46Q-10-56 0-54Q10-56 22-46Q37-37 31-19Q0-31-31-19Z', '#f8e9c8'],
+      ['M-22-41Q-11-49-3-49L-4-46Q-13-46-20-38ZM22-41Q11-49 3-49L4-46Q13-46 20-38Z', '#dcc190', 1],
+      ['M-31-24Q0-37 31-24L31-17Q0-30-31-17Z', colour],
+      ['M0-29Q-16-42-17-31Q-17-23 0-27ZM0-29Q16-42 17-31Q17-23 0-27Z', colour], [e(0, -29, 4), '#f0b92e']]
+    case 'stars': return [neck, ['M-23-30Q-43-35-34-50Q-27-61-12-56Q0-67 12-56Q27-61 34-50Q43-35 23-30Z', '#fffdf6'],
+      ['M-11-52Q-8-42-9-36L-12-36Q-13-44-14-51ZM11-52Q8-42 9-36L12-36Q13-44 14-51Z', '#e4dac6', 1],
+      ['M-24-36Q0-42 24-36L24-15Q0-25-24-15Z', '#2f5d49'],
+      [star(-17, -25, 5) + star(-9, -28.5, 5) + star(0, -30, 6) + star(9, -28.5, 5) + star(17, -25, 5), '#f5c234', 1]]
+    // A dish cover worn as a helmet.
+    case 'cover': return [neck, [e(0, -50, 5), '#dfb04e'], ['M-28-15Q-29-47 0-47Q29-47 28-15Q0-27-28-15Z', '#c3cdd1'],
+      ['M-21-22Q-20-38-7-42L-5-38Q-15-34-16-24Z', '#f4fafa', 1], ['M12-40Q22-35 23-22L20-23Q19-33 11-37Z', '#9fadb3', 1],
+      ['M-33-13Q0-30 33-13L32-7Q0-23-32-7Z', '#dfb04e']]
     default: return [['M-27-12Q-30-40 0-40Q30-40 27-12Q0-26-27-12Z', colour], [e(-12, -24, 3) + e(2, -31, 3) + e(14, -24, 3), '#fbeed6', 1]]
   }
 }

@@ -128,9 +128,14 @@ export const SUSHI_RECORD: RecordId = 'festival'
 export const PAPILLOTE_RECORD: RecordId = 'round'
 
 /** Headwear for the player character. It changes nothing but the look. The dotted scarf everybody starts with is not here. */
-export const HATS = { baseball: 300, cap: 800, beret: 1200, pillbox: 1800, toque: 2500 }
+export const HATS = {
+  baseball: 300, cap: 800, beret: 1200, pillbox: 1800, toque: 2500,
+  // Without a price: never for sale, earned in the finale of Papillote.
+  parcel: null, stars: null, cover: null,
+} satisfies Record<string, number | null>
 export type HatId = keyof typeof HATS
 export const HAT_IDS = Object.keys(HATS) as HatId[]
+export const FINAL_HATS = HAT_IDS.filter(h => HATS[h] === null)
 
 export const PACE = {
   shiftLength: 150,

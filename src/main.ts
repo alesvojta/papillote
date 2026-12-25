@@ -6,6 +6,8 @@ import './sushi/sushi.css'
 import './papillote/break.css'
 import './papillote/build.css'
 import './papillote/compose.css'
+import './papillote/critic.css'
+import './papillote/feast.css'
 import './papillote/menu.css'
 import './papillote/reputation.css'
 import './papillote/shift.css'
@@ -14,7 +16,7 @@ import './papillote/guide.css'
 import { BistroBreakView } from './bistro/breakView'
 import { BistroView } from './bistro/view'
 import { SoloBreak } from './game/break'
-import { nextRecord, type Save } from './game/save'
+import { giveFinalHats, nextRecord, type Save } from './game/save'
 import { t } from './i18n'
 import { music } from './music/player'
 import { Inviter, Joiner, newCode } from './net/pairing'
@@ -24,10 +26,12 @@ import { Session } from './net/session'
 import { secret, type Shared } from './net/shared'
 import { availableIn } from './papillote/advice'
 import { PapilloteBreakView } from './papillote/breakView'
+import { verdictHtml } from './papillote/criticView'
+import { openFeast } from './papillote/feastView'
 import { endStep } from './papillote/guide'
-import { settle } from './papillote/reputation'
+import { MOST_STARS } from './papillote/reputation'
 import { celebrate, changeHtml, starRow } from './papillote/reputationView'
-import { bookShift, setupOf as papilloteSetup } from './papillote/save'
+import { bookShift, settledBy, setupOf as papilloteSetup } from './papillote/save'
 import { practiceHtml } from './papillote/staffView'
 import { PapilloteView } from './papillote/view'
 import { freeSlot, shared as sharedShelf, slotOf, solo, type Slot } from './slots'
@@ -96,9 +100,14 @@ function showBreak(slot: Slot, save: Save, star: number | null = null) {
   }
   if (save.venue === 'papillote') {
     music.play(save.papillote!.playing, 'break')
+    // The finale belongs to the fifth star. The hats are stored before it opens, and only its end stores that it has been seen, so a reload loses nothing.
+    const own = save.papillote!, ending = own.reputation.stars === MOST_STARS && !own.finale
+    if (ending) { giveFinalHats(save); store() }
     const view = new PapilloteBreakView(save, store, () => showPapilloteShift(slot, save), showTitle, shop)
     show(view)
-    if (star) celebrate(view.root, star)
+    const feast = () => { if (ending && current === view) openFeast(view.root, save, () => { own.finale = true; store() }) }
+    if (star) celebrate(view.root, star, feast)
+    else feast()
     return
   }
   prepareKitchen()
@@ -122,7 +131,7 @@ function showPapilloteShift(slot: Slot, save: Save) {
   solo.store(slot, save)
   // The shift knows nothing about the save, so its result is booked here, and only once it is over.
   show(new PapilloteView(setup, save.look, result => { const { star } = bookShift(own, result); solo.store(slot, save); showBreak(slot, save, star) }, {
-    stars: starRow(own.reputation.stars), reputation: ({ visits = [] }) => changeHtml(settle(own.reputation, visits)),
+    stars: starRow(own.reputation.stars), reputation: result => changeHtml(settledBy(own, result)), critic: visit => verdictHtml(visit, own),
     // The first receipt names the most useful purchase, a second stove, before any training.
     available: ({ earned, spent }) => ({ ...availableIn(own, Math.max(0, own.coins + earned - spent)), ...(own.shifts ? {} : { train: [] }) }),
     extra: result => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { HAT_IDS, HATS } from '../src/game/content'
-import { buyHat, newSave, openBistro, parseSave, wearHat } from '../src/game/save'
+import { FINAL_HATS, HAT_IDS, HATS } from '../src/game/content'
+import { buyHat, canBuyHat, giveFinalHats, newSave, openBistro, parseSave, showsHat, wearHat } from '../src/game/save'
 import { DuoBreak } from '../src/net/duoBreak'
 import { found, parseShared, readCopy, readPerson } from '../src/net/shared'
 
@@ -41,10 +41,47 @@ describe('hats', () => {
   it('stay out of a shared restaurant', () => {
     const s = rich()
     buyHat(s, 'toque')
+    giveFinalHats(s)
     expect(readPerson({ name: 'A', look: s.look }).look.hat).toBeUndefined()
     const copy = readCopy({ ...found({ name: 'A', look: s.look }), save: s })!
     expect(copy.save.hats).toEqual([])
     expect(copy.save.look.hat).toBeUndefined()
+  })
+})
+
+describe('hats earned in the finale', () => {
+  it('cannot be bought or worn before', () => {
+    const s = rich()
+    expect(FINAL_HATS).toEqual(['parcel', 'stars', 'cover'])
+    for (const h of FINAL_HATS) expect([buyHat(s, h), wearHat(s, h)]).toEqual([false, false])
+    expect([s.coins, s.hats]).toEqual([9999, []])
+  })
+  it('come all at once, and only the first time one goes on', () => {
+    const s = rich()
+    buyHat(s, 'beret')
+    giveFinalHats(s)
+    expect(s.hats).toEqual(['beret', ...FINAL_HATS])
+    expect(s.look.hat).toBe('parcel')
+    wearHat(s, 'stars')
+    giveFinalHats(s)
+    expect(s.hats).toEqual(['beret', ...FINAL_HATS])
+    expect(s.look.hat).toBe('stars')
+    expect(s.coins).toBe(9999 - HATS.beret)
+  })
+  it('stay in a saved game, also the one being worn', () => {
+    const s = rich()
+    giveFinalHats(s)
+    for (const h of FINAL_HATS) {
+      wearHat(s, h)
+      expect(parseSave(JSON.stringify(s))).toEqual(s)
+    }
+  })
+  it('are a secret in the wardrobe until then, and never news', () => {
+    const s = rich(), shown = () => HAT_IDS.filter(h => showsHat(s, h)), offers = () => HAT_IDS.filter(h => canBuyHat(s, h))
+    const sold = HAT_IDS.filter(h => !FINAL_HATS.includes(h))
+    expect([shown(), offers()]).toEqual([sold, sold])
+    giveFinalHats(s)
+    expect([shown(), offers()]).toEqual([HAT_IDS, sold])
   })
 })
 

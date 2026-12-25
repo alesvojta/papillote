@@ -1,5 +1,7 @@
 /** Texts of Papillote, included in the dictionaries of `src/i18n`. English is the source of truth. */
 import { cs as buildCs, en as buildEn } from './buildTexts'
+import { cs as feastCs, en as feastEn } from './feastTexts'
+import { cs as criticCs, en as criticEn } from './criticTexts'
 import { cs as guideCs, en as guideEn } from './guideTexts'
 import { cs as reputationCs, en as reputationEn } from './reputationTexts'
 import { cs as staffCs, en as staffEn } from './staffTexts'
@@ -16,7 +18,7 @@ export const en = {
   ],
   open: 'Open Papillote', day: (n: number) => `Papillote, shift ${n}`,
   room: 'Your restaurant', build: buildEn, guide: guideEn,
-  windows: { menu: 'Menu', compose: 'Compose', staff: 'Staff' }, staff: staffEn, reputation: reputationEn,
+  windows: { menu: 'Menu', compose: 'Cookbook', staff: 'Staff' }, staff: staffEn, reputation: reputationEn, critic: criticEn, feast: feastEn,
   missing: {
     station: 'You need a station that can cook your dishes.', pass: 'You need a pass, or the plates have nowhere to go.',
     table: 'You need at least one table.', menu: 'There is nothing on the menu yet.',
@@ -34,7 +36,7 @@ export const cs: typeof en = {
   ],
   open: 'Otevřít Papillote', day: (n: number) => `Papillote, ${n}. směna`,
   room: 'Tvoje restaurace', build: buildCs, guide: guideCs,
-  windows: { menu: 'Menu', compose: 'Skládání', staff: 'Personál' }, staff: staffCs, reputation: reputationCs,
+  windows: { menu: 'Menu', compose: 'Kuchařka', staff: 'Personál' }, staff: staffCs, reputation: reputationCs, critic: criticCs, feast: feastCs,
   missing: {
     station: 'Chybí vybavení, na kterém by šla uvařit tvoje jídla.', pass: 'Chybí výdej, talíře není kam dát.',
     table: 'Chybí aspoň jeden stůl.', menu: 'Na menu zatím nic není.',

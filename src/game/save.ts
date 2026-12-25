@@ -1,5 +1,5 @@
 import {
-  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FIRST_RECORD, HAT_IDS, HATS, MENU_SIZE, PACE, PAPILLOTE_HOUSE, PAPILLOTE_RECORD, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, UPGRADE_IDS, UPGRADES,
+  BISTRO_HOUSE, BISTRO_RECORD, COOKS, FINAL_HATS, FIRST_RECORD, HAT_IDS, HATS, MENU_SIZE, PACE, PAPILLOTE_HOUSE, PAPILLOTE_RECORD, portionOf, RECIPE_IDS, RECIPES, RECORD_IDS, RECORDS, STOCK_IDS, STOCK_PRICE, SUSHI_HOUSE, SUSHI_RECORD, UPGRADE_IDS, UPGRADES,
   type HatId, type RecipeId, type RecordId, type StockId, type Tier, type UpgradeId,
 } from './content'
 import { int } from './int'
@@ -14,7 +14,7 @@ export interface RecipeProgress extends Mastery {
   owned: boolean
   onMenu: boolean
 }
-/** How the player character looks: an index into each list of options, and a bought hat, if they wear one. */
+/** How the player character looks: an index into each list of options, and one of their hats, if they wear any. */
 export interface Look { skin: number; hair: number; cut: number; scarf: number; shirt: number; hat?: HatId }
 /** The parts of the look that are free to change. */
 export type LookPart = Exclude<keyof Look, 'hat'>
@@ -48,7 +48,7 @@ export interface Save extends Gramophone {
   upgrades: Record<UpgradeId, number>
   /** Records owned, playable in every venue. A shared restaurant has them all. */
   records: RecordId[]
-  /** Hats bought, worn in every venue. Always empty in a shared restaurant. */
+  /** Hats bought or earned, worn in every venue. Always empty in a shared restaurant. */
   hats: HatId[]
   /** Hired cooks, each with the recipe they cook, or null for a day off. Always empty in a shared restaurant. */
   cooks: (RecipeId | null)[]
@@ -149,6 +149,12 @@ export const sushiHouseBill = (s: Save) => (s.sushi || !seesSushiHouse(s) ? null
 export const papilloteHouseBill = (s: Save) => (s.papillote || !seesPapilloteHouse(s) ? null : split(s, PAPILLOTE_HOUSE.price))
 /** Whether the gramophone shows this record at all. */
 export const offersRecord = (s: Save, r: RecordId) => !!venueOf(s, RECORDS[r].venue ?? 'burgers')
+/** Whether the wardrobe shows this hat at all. Those that are not for sale stay a secret until they are earned. */
+export const showsHat = (s: Save, h: HatId) => HATS[h] !== null || s.hats.includes(h)
+export const canBuyHat = (s: Save, h: HatId, at: { coins: number } = s) => {
+  const price = HATS[h]
+  return price !== null && !s.hats.includes(h) && at.coins >= price
+}
 export const upgradePrice = (s: Save, u: UpgradeId): number | null => UPGRADES[u][s.upgrades[u]] ?? null
 
 // ---- Break actions. Each returns whether it happened.
@@ -204,9 +210,15 @@ export function buyRecord(s: Save, r: RecordId, at: VenueSave = s): boolean {
 }
 /** Paid from the purse of the venue `at` and put on right away. */
 export function buyHat(s: Save, hat: HatId, at: { coins: number } = s): boolean {
-  if (s.hats.includes(hat) || !pay(at, HATS[hat])) return false
+  if (!canBuyHat(s, hat, at) || !pay(at, HATS[hat]!)) return false
   s.hats = [...s.hats, hat]
   return wearHat(s, hat)
+}
+/** The hats earned in the finale. The parcel goes on right away, but only the first time. */
+export function giveFinalHats(s: Save): void {
+  const first = !s.hats.includes('parcel')
+  s.hats = [...s.hats, ...FINAL_HATS.filter(h => !s.hats.includes(h))]
+  if (first) wearHat(s, 'parcel')
 }
 /** Without a hat the player wears the dotted scarf. */
 export function wearHat(s: Save, hat: HatId | null): boolean {

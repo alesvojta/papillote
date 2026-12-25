@@ -350,7 +350,11 @@ export const roomPart: Part = (host, context) => {
     unlock()
     sound.page()
     if (what === 'open') open()
-    else openReputation(host.closest<HTMLElement>('.papillote-break')!, s)
+    else openReputation(host.closest<HTMLElement>('.papillote-break')!, s, () => {
+      context.changed()
+      draw()
+      host.querySelector<HTMLElement>('.fame-sheet')!.focus({ preventScroll: true })
+    })
   }
   const onBuild = (e: Event) => open((e as CustomEvent<Missing | undefined>).detail)
   host.addEventListener('click', onClick)

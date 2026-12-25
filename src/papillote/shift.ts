@@ -2,11 +2,12 @@
 import type { Point } from '../game/movement'
 import { Watch } from './advice'
 import { DUTIES, PACE, PASS_ROOM, RUSH, SIZES, SKILLS, STATION_SPEED, TASTE, TIP, WAVES } from './content'
+import { CRITIC } from './critic'
 import { factsOf } from './dishes'
-import { decorGrade, type Grades } from './reputation'
+import { decorAt, decorGrade, type Grades } from './reputation'
 import { chairsOf, Floor, follow, isTable, type Square } from './room'
 import { drawKind, pick } from './tastes'
-import { SEATS, type GuestKind, type MenuDish, type Placed, type Setup, type ShiftResult, type Skills, type StaffId, type StationKind, type TableKind, type Visit } from './types'
+import { SEATS, type CriticVisit, type GuestKind, type MenuDish, type Placed, type Setup, type ShiftResult, type Skills, type StaffId, type StationKind, type TableKind, type Visit } from './types'
 
 /** One dish somebody ordered. It exists only as long as its guests do, so nothing is ever left over from a table that went away. */
 export interface Wish {
@@ -30,6 +31,8 @@ export interface Party {
   since: number
   patience: number; maxPatience: number; calmed: boolean
   bill: number
+  /** The critic, who comes alone and orders several dishes. */
+  critic?: boolean
 }
 export type Work = { from: number; since: number } & (
   | { kind: 'order' | 'clear' | 'calm'; table: number }
@@ -54,6 +57,8 @@ export type PapilloteEvent =
   | { type: 'lost'; party: Party; at: Point }
   /** `pleased` = how many of them got something they like. */
   | { type: 'paid'; party: Party; at: Point; sum: number; pleased: number }
+  /** The critic is leaving. */
+  | { type: 'judged' }
   | { type: 'cooked' | 'served' | 'cleared'; who: Who }
   | { type: 'planned' | 'cancelled' | 'rush' | 'closed' | 'end' }
   | { type: 'refused'; why: Refusal }
@@ -91,6 +96,8 @@ export class PapilloteShift {
   readonly kinds: NonNullable<ShiftResult['kinds']> = {}
   /** Parties that have left. */
   readonly visits: Visit[] = []
+  /** How the critic fared, once they have left. */
+  critic?: CriticVisit
   readonly practice = { walk: 0, cook: 0, table: 0 }
   readonly waits: Waits = { table: 0, order: 0, station: 0, cook: 0, pass: 0, carry: 0, clear: 0 }
   /** What the advice on the receipt is made of. */
@@ -108,6 +115,7 @@ export class PapilloteShift {
   private blocked: MenuDish | null = null
   private ids = 0
   private nextIn = 0.5
+  private criticCame = false
   /** More guests than usual are coming. */
   rushing = false
   private events: PapilloteEvent[] = []
@@ -232,6 +240,7 @@ export class PapilloteShift {
       this.timeLeft = Math.max(0, this.timeLeft - dt)
       if (this.closed) this.close()
     }
+    if (this.setup.critic && !this.criticCame && this.time >= CRITIC.comes) this.letCriticIn()
     this.tickArrivals(dt)
     this.tickParties(dt)
     this.leavers = this.leavers.filter(({ guest }) => { follow(guest, PACE.guestWalk * dt); return guest.path.length })
@@ -252,7 +261,7 @@ export class PapilloteShift {
     this.nextIn -= dt * this.rate
     if (this.nextIn > 0) return
     // A full queue only lets in those who can sit down at once, so big parties waiting for a big table do not keep the small tables empty.
-    const full = this.parties.filter(p => p.state === 'outside').length >= PACE.outside, seats = Math.max(0, ...(full ? this.freeTables() : this.tables).map(t => SEATS[t.kind as TableKind]))
+    const full = this.parties.filter(p => p.state === 'outside' && !p.critic).length >= PACE.outside, seats = Math.max(0, ...(full ? this.freeTables() : this.tables).map(t => SEATS[t.kind as TableKind]))
     if (!seats) return void (this.nextIn = 0.5)
     const odds = (this.setup.sizes ?? SIZES).slice(0, seats)
     let pick = this.rng() * odds.reduce((a, b) => a + b, 0), size = 1
@@ -264,6 +273,18 @@ export class PapilloteShift {
       guests: this.shuffle([0, 1, 2, 3, 4, 5]).slice(0, size).map((face, i) => ({ id: ++this.ids, face, kind: this.setup.guests ? drawKind(this.setup.guests, this.rng) : null, at: { x: x + 1.7 + i * 0.4, y }, path: [], chair: null, entry: null })),
     }
     this.parties.push(party)
+    this.events.push({ type: 'arrived', party })
+  }
+
+  /** The critic is the first in the queue, however long it is, and does not count in it. */
+  private letCriticIn() {
+    this.criticCame = true
+    const { x, y } = this.floor.door, { patience } = CRITIC
+    const party: Party = {
+      id: ++this.ids, table: null, state: 'outside', wishes: [], since: this.time, patience, maxPatience: patience, calmed: false, bill: 0, critic: true,
+      guests: [{ id: ++this.ids, face: 0, kind: null, at: { x: x + 1.7, y }, path: [], chair: null, entry: null }],
+    }
+    this.parties.unshift(party)
     this.events.push({ type: 'arrived', party })
   }
 
@@ -288,10 +309,11 @@ export class PapilloteShift {
     return [this.player, ...this.staff].some(w => w.step === 'work' && (w.job?.kind === 'order' || w.job?.kind === 'calm') && w.job.table === p.table)
   }
   private freeTables() { return this.tables.filter(t => !this.partyAt(t.id) && !this.used.has(t.id)) }
-  /** Gives the party the smallest free table that is big enough. */
+  /** Gives the party the smallest free table that is big enough, and the critic the nicest one. */
   private seat(p: Party): boolean {
     const free = this.freeTables().filter(t => SEATS[t.kind as TableKind] >= p.guests.length)
-    const table = free.sort((a, b) => SEATS[a.kind as TableKind] - SEATS[b.kind as TableKind])[0]
+    const nice = (t: Placed) => p.critic ? decorAt(this.setup.room, t).length : 0
+    const table = free.sort((a, b) => nice(b) - nice(a) || SEATS[a.kind as TableKind] - SEATS[b.kind as TableKind])[0]
     if (!table) return false
     p.table = table.id
     p.state = 'coming'
@@ -315,17 +337,14 @@ export class PapilloteShift {
   }
   /** Guests pay for what they got, even when they leave cross. The table has to be cleared only if somebody ate. */
   private leave(p: Party) {
+    if (p.critic) return this.leaveCritic(p)
     const got = p.wishes.filter(w => w.place === 'eating' || w.place === 'eaten').length, cross = !p.wishes.length || got < p.guests.length
     const at = p.table === null ? { ...p.guests[0].at } : middleOf(this.thing(p.table))
     this.visits.push({ party: p.id, table: p.table, fed: got, hungry: p.guests.length - got, grades: this.gradesOf(p) })
     this.parties = this.parties.filter(x => x !== p)
     for (const w of p.wishes) if (w.place !== 'wanted' && w.place !== 'eating' && w.place !== 'eaten') this.stats.wasted += w.dish.cost
     if (p.table !== null && got) this.used.set(p.table, this.time)
-    const { x, y } = this.floor.door
-    for (const g of p.guests) {
-      g.path = [...(g.entry && p.state !== 'coming' ? this.floor.path(g.entry, [this.floor.door])! : []), { x: x + 1.2, y }, { x: x + 2, y }]
-      this.leavers.push({ guest: g, cross })
-    }
+    this.walkOut(p, cross)
     if (cross) {
       this.stats.lost += p.guests.length - got
       this.events.push({ type: 'lost', party: p, at })
@@ -339,6 +358,33 @@ export class PapilloteShift {
     if (!p.bill) return
     this.stats.earned += p.bill
     this.events.push({ type: 'paid', party: p, at, sum: p.bill, pleased: p.wishes.filter(w => w.suits && (w.place === 'eating' || w.place === 'eaten')).length })
+  }
+  private walkOut(p: Party, cross: boolean) {
+    const { x, y } = this.floor.door
+    for (const g of p.guests) {
+      g.path = [...(g.entry && p.state !== 'coming' ? this.floor.path(g.entry, [this.floor.door])! : []), { x: x + 1.2, y }, { x: x + 2, y }]
+      this.leavers.push({ guest: g, cross })
+    }
+  }
+  /** The critic pays like anybody else, but a visit that fails costs nothing, not even ingredients, and never touches the reputation. */
+  private leaveCritic(p: Party) {
+    const wasted = p.wishes.filter(w => w.place !== 'wanted' && w.place !== 'eating' && w.place !== 'eaten').reduce((sum, w) => sum + w.dish.cost, 0)
+    const at = p.table === null ? { ...p.guests[0].at } : middleOf(this.thing(p.table)), critic = this.critic = this.criticVisit(p), cross = !critic.fed || critic.fed < critic.dishes.length
+    this.stats.spent -= wasted
+    this.parties = this.parties.filter(x => x !== p)
+    if (p.table !== null && critic.fed) this.used.set(p.table, this.time)
+    this.walkOut(p, cross)
+    this.stats.earned += p.bill
+    if (cross) this.events.push({ type: 'lost', party: p, at })
+    if (p.bill) this.events.push({ type: 'paid', party: p, at, sum: p.bill, pleased: 0 })
+    this.events.push({ type: 'judged' })
+  }
+  private criticVisit(p?: Party): CriticVisit {
+    return {
+      seated: !!p && p.table !== null, dishes: p?.wishes.map(({ dish: { id, parts } }) => ({ id, hearts: factsOf(parts).harmony })) ?? [],
+      fed: p?.wishes.filter(w => w.place === 'eating' || w.place === 'eaten').length ?? 0,
+      wait: p ? Math.max(0, p.patience / p.maxPatience) : 0, decor: p && p.table !== null ? decorAt(this.setup.room, this.thing(p.table)).length : 0,
+    }
   }
   /** How content a party is so far; `satisfactionOf` in `reputation.ts` makes one number of it. Dishes not brought yet do not count. */
   gradesOf(p: Party): Grades {
@@ -463,9 +509,11 @@ export class PapilloteShift {
         party.patience = Math.min(party.maxPatience, party.patience + party.maxPatience * PACE.calmed)
       } else {
         party.state = 'ordered'
-        party.wishes = party.guests.map(({ kind }, seat) => ({
-          ...(kind ? pick(kind, this.menu, this.rng) : { dish: this.menu[Math.floor(this.rng() * this.menu.length)], suits: false }),
-          id: ++this.ids, party: party.id, seat, place: 'wanted', since: this.time, pass: null, eating: 0,
+        const orders = party.critic ? this.shuffle(this.menu).slice(0, CRITIC.dishes).map(dish => ({ dish, suits: false, seat: 0 }))
+          : party.guests.map(({ kind }, seat) => ({ ...(kind ? pick(kind, this.menu, this.rng) : { dish: this.menu[Math.floor(this.rng() * this.menu.length)], suits: false }), seat }))
+        party.wishes = orders.map(order => ({
+          ...order,
+          id: ++this.ids, party: party.id, place: 'wanted', since: this.time, pass: null, eating: 0,
         }))
         const pleased = party.wishes.filter(x => x.suits).length / party.wishes.length
         party.patience = Math.min(party.maxPatience, party.patience + party.maxPatience * TASTE.cheers * pleased)
@@ -515,7 +563,7 @@ export class PapilloteShift {
       this.move(x, 'eating')
       x.eating = PACE.eat
       this.pay(x)
-      this.stats.served++
+      if (!this.partyOf(x)!.critic) this.stats.served++
       w.carried++
     }
     if (here.length) this.events.push({ type: 'served', who: w.who })
@@ -527,6 +575,7 @@ export class PapilloteShift {
   private pay(w: Wish) {
     const party = this.partyOf(w)!, { kind } = party.guests[w.seat], extra = w.suits ? TASTE.extra : 0
     party.bill += w.dish.price + extra
+    if (party.critic) return
     this.taste.extra += extra
     this.taste.hearts += factsOf(w.dish.parts).harmony
     if (w.suits) this.taste.pleased++
@@ -571,13 +620,15 @@ export class PapilloteShift {
   }
   private finish() {
     this.over = true
+    // Nobody ever forgets about them: without a visit it is a failed one.
+    if (this.setup.critic) this.critic ??= this.criticVisit()
     this.plans = []
     this.events.push({ type: 'end' })
   }
   /** To be saved once the shift is over. */
   get result(): ShiftResult {
     const { earned, tips, spent, served, lost, parties, mood } = this.stats, { pleased, hearts } = this.taste, { walk, cook, table } = this.practice
-    return { earned, tips, spent, served, lost, practice: { walk: Math.round(walk), cook, table }, content: { parties, mood, pleased, hearts }, kinds: this.kinds, visits: this.visits }
+    return { earned, tips, spent, served, lost, practice: { walk: Math.round(walk), cook, table }, content: { parties, mood, pleased, hearts }, kinds: this.kinds, visits: this.visits, ...(this.critic && { critic: this.critic }) }
   }
   private refuse(why: Refusal) { this.events.push({ type: 'refused', why }) }
   private shuffle<T>(list: T[]): T[] {

@@ -22,14 +22,16 @@ export interface Habits {
   ahead: number; early: number
   /** Guests get calmed before anything else once their patience is below this share. The game allows it below `PACE.impatient`. */
   calm: number
+  /** Added to the urgency of anything for the critic; most people run to them first. */
+  critic?: number
 }
 /**
  * CALIBRATE HERE. Only `skilled` has been compared with a person, and with a single shift: `REAL_SHIFT` in papilloteProfit.test.ts.
  * With more shifts known, change `glance` and `think` first. `beginner` is a guess.
  */
 export const PLAYERS = {
-  beginner: { glance: 1.5, think: 1.6, notice: 0.6, slip: 0.35, ahead: 0, early: 0, calm: 0.35 },
-  skilled: { glance: 0.6, think: 0.6, notice: 0.9, slip: 0.08, ahead: 1, early: 1.5, calm: 0.5 },
+  beginner: { glance: 1.5, think: 1.6, notice: 0.6, slip: 0.35, ahead: 0, early: 0, calm: 0.35, critic: 15 },
+  skilled: { glance: 0.6, think: 0.6, notice: 0.9, slip: 0.08, ahead: 1, early: 1.5, calm: 0.5, critic: 60 },
 } satisfies Record<string, Habits>
 /** `nobody` leaves everything to the staff. */
 export type PlayerId = keyof typeof PLAYERS | 'nobody'
@@ -57,10 +59,10 @@ function urgency(s: PapilloteShift, w: Work, all: Work[], calm: number): number 
 }
 const stationFree = (s: PapilloteShift, kind: string) =>
   s.setup.room.items.some(i => i.kind === kind && ![s.player, ...s.staff].some(w => w.job?.station === i))
-function lookAround(s: PapilloteShift, { notice, calm }: Habits, rng: () => number): Seen[] {
-  const all = choices(s)
+function lookAround(s: PapilloteShift, { notice, calm, critic = 0 }: Habits, rng: () => number): Seen[] {
+  const all = choices(s), rank = (w: Work) => { const worth = urgency(s, w, all, calm); return worth && worth + (guestsOf(s, w)?.critic ? critic : 0) }
   return all.filter(() => rng() < notice).map(w => ({
-    thing: w.kind === 'cook' ? guestsOf(s, w)!.table! : w.from, wish: w.kind === 'cook' ? w.wish.id : undefined, worth: urgency(s, w, all, calm),
+    thing: w.kind === 'cook' ? guestsOf(s, w)!.table! : w.from, wish: w.kind === 'cook' ? w.wish.id : undefined, worth: rank(w),
   })).filter(x => x.worth > 0)
 }
 /** Whether the person is ready to think about the next job. */

@@ -86,7 +86,7 @@ export const cs: Dictionary = {
   shop: { title: 'Obchod' },
   wardrobe: {
     title: 'Čepice a vzhled', about: 'Čepici koupíš jednou a nosíš ji ve všech svých podnicích.',
-    hat: { dotted: 'Puntíkatý šátek', baseball: 'Kšiltovka', cap: 'Nízká čepice', beret: 'Baret', pillbox: 'Čapka poslíčka', toque: 'Vysoká čepice' }, wear: 'Nasadit', worn: 'na hlavě',
+    hat: { dotted: 'Puntíkatý šátek', baseball: 'Kšiltovka', cap: 'Nízká čepice', beret: 'Baret', pillbox: 'Čapka poslíčka', toque: 'Vysoká čepice', parcel: 'Papilota', stars: 'Pětihvězdičková', cover: 'Stříbrný poklop' }, wear: 'Nasadit', worn: 'na hlavě',
   },
   cooks: {
     title: 'Kuchaři', names: ['Vendy', 'Saša'], hire: 'Najmout',

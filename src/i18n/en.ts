@@ -87,7 +87,7 @@ export const en = {
   shop: { title: 'Shop' },
   wardrobe: {
     title: 'Hats and looks', about: 'Buy a hat once and wear it in all your venues.',
-    hat: { dotted: 'Dotted scarf', baseball: 'Baseball cap', cap: 'Low cap', beret: 'Beret', pillbox: 'Bellhop cap', toque: 'Tall hat' }, wear: 'Wear', worn: 'wearing',
+    hat: { dotted: 'Dotted scarf', baseball: 'Baseball cap', cap: 'Low cap', beret: 'Beret', pillbox: 'Bellhop cap', toque: 'Tall hat', parcel: 'Paper parcel', stars: 'Five-star hat', cover: 'Silver cloche' }, wear: 'Wear', worn: 'wearing',
   },
   cooks: {
     title: 'Cooks', names: ['Vendy', 'Sasha'], hire: 'Hire',

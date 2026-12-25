@@ -88,16 +88,18 @@ export interface Settled {
   /** The number of stars if there is a new one. */
   star: number | null
 }
-/** How a finished shift changes the reputation. A star, once earned, stays; a bad shift only takes points on the way to the next one. */
-export function settle(before: Reputation, visits: readonly Visit[]): Settled {
+/** How a finished shift changes the reputation. A star, once earned, stays; a bad shift only takes points on the way to the next one. `fifth` = the critic was content. */
+export function settle(before: Reputation, visits: readonly Visit[], fifth = false): Settled {
   const by: Record<Reason, number> = { wait: 0, harmony: 0, taste: 0, decor: 0, hungry: 0, queue: 0 }
   for (const v of visits) for (const [k, n] of Object.entries(effectOf(v))) by[k as Reason] += n
   const sorted = (Object.entries(by) as [Reason, number][]).sort((a, b) => b[1] - a[1]), best = sorted[0], worst = sorted[sorted.length - 1]
   const change = Math.round(sorted.reduce((sum, [, n]) => sum + n, 0)), need = REPUTATION.need[before.stars], points = Math.max(0, before.points + change)
+  const main = { up: best[1] >= 1 ? best[0] as Pleasure : null, down: worst[1] <= -1 ? worst[0] : null }
+  if (fifth && before.stars === GROWN_STARS) return { before: { ...before }, after: { stars: MOST_STARS, points: Math.min(points, REPUTATION.need[MOST_STARS]) }, change, by, ...main, star: MOST_STARS }
   const star = before.stars < GROWN_STARS && points >= need ? before.stars + 1 : null
   // What is over counts towards the next star, but one shift never brings two.
   const after = star ? { stars: star, points: Math.min(points - need, REPUTATION.need[star] - 1) } : { stars: before.stars, points: Math.min(points, need) }
-  return { before: { ...before }, after, change, by, up: best[1] >= 1 ? best[0] as Pleasure : null, down: worst[1] <= -1 ? worst[0] : null, star }
+  return { before: { ...before }, after, change, by, ...main, star }
 }
 /** How far it is to the next star, 0 to 1. */
 export const progress = ({ stars, points }: Reputation) => Math.min(1, points / REPUTATION.need[stars])

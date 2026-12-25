@@ -74,6 +74,8 @@ export interface Setup {
   patience?: number
   /** How often each kind of guest comes, in any units. Without it guests have no tastes and order anything. */
   guests?: Partial<Record<GuestKind, number>>
+  /** The critic comes too. */
+  critic?: boolean
 }
 /** What a finished shift hands back to be saved. */
 export interface ShiftResult {
@@ -93,6 +95,15 @@ export interface ShiftResult {
   kinds?: Partial<Record<GuestKind, { served: number; pleased: number }>>
   /** Every party that has left, in the order of leaving; the reputation is made of them. */
   visits?: Visit[]
+  /** How the critic fared, if they were invited; `judge` in `critic.ts` makes a verdict of it. They are in none of the numbers about guests. */
+  critic?: CriticVisit
+}
+export interface CriticVisit {
+  seated: boolean
+  /** What they ordered, by the id on the menu, and how many of these dishes they got. */
+  dishes: { id: number; hearts: Harmony }[]; fed: number
+  /** The share of patience left, and kinds of decoration by their table. */
+  wait: number; decor: number
 }
 /** How one party fared. Without a table they left already from the street. */
 export interface Visit {

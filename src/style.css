@@ -477,6 +477,12 @@ coin-icon { display: inline-block; width: .8em; height: .8em; margin-left: .22em
 .shop-page > p { font-size: 24px; margin: 0 0 12px; text-align: left; }
 .hats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .hat { display: flex; flex-direction: column; align-items: center; padding: 8px 8px 14px; background: #f3e4c6; border-radius: 10px; }
+/* The earned hats make nine cards; the pictures have empty edges, so they may reach over the padding. */
+.hats:has(> :nth-child(7)) { grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; }
+.hats:has(> :nth-child(7)) .hat { padding: 8px 2px 14px; }
+.hats:has(> :nth-child(7)) .hat img { width: 136px; margin: 0 -8px; }
+.hats:has(> :nth-child(7)) .hat b { font-size: 19px; }
+.hats:has(> :nth-child(7)) .hat button { padding: 4px 6px; font-size: 20px; white-space: nowrap; }
 .hat.chosen { background: #cfe0b8; }
 .hat img { width: 160px; }
 .hat b { font-size: 23px; white-space: nowrap; line-height: 1.1; color: var(--brown); margin: 2px 0 8px; }

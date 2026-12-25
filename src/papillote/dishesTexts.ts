@@ -41,8 +41,8 @@ export const en = {
   heartsLabel: (n: number) => `Harmony: ${n} of 3`, heartsRange: (from: number, to: number) => `Harmony: from ${from} to ${to}`,
   fits: 'fits', neutral: 'doesn’t matter', clashes: 'clashes', untasted: 'not tasted yet', pair: (a: string, b: string) => `${a} and ${b}`,
   taste: 'Taste', tasted: 'You know this one', noMoney: 'You don’t have enough coins for that',
-  found: 'New in the cookbook!',
-  book: 'Cookbook', bookCount: (n: number, all: number) => `${n} of ${all}`, bookAbout: 'Some combinations have a name of their own and earn more. Tasting will uncover them.', hidden: 'Not found yet',
+  found: 'A new discovery!',
+  book: 'Discoveries', bookCount: (n: number, all: number) => `${n} of ${all}`, bookAbout: 'Some combinations have a name of their own and earn more. Tasting will uncover them.', hidden: 'Not found yet',
   rename: 'Rename', renameTitle: 'What will you call it?', renameHint: 'Leave it empty to use the original name.', renameDone: 'Done',
   save: 'Save the dish',
 }
@@ -83,8 +83,8 @@ export const cs: typeof en = {
   heartsLabel: n => `Souhra: ${n} ze 3`, heartsRange: (from, to) => `Souhra: od ${from} do ${to}`,
   fits: 'ladí', neutral: 'je to jedno', clashes: 'neladí', untasted: 'ještě neochutnáno', pair: (a, b) => `${a} a ${b}`,
   taste: 'Ochutnat', tasted: 'Tohle už znáš', noMoney: 'Na to nemáš dost mincí',
-  found: 'Novinka v kuchařce!',
-  book: 'Kuchařka', bookCount: (n, all) => `${n} z ${all}`, bookAbout: 'Některé kombinace mají vlastní jméno a vydělají víc. Odhalí je ochutnávka.', hidden: 'Ještě neobjeveno',
+  found: 'Nový objev!',
+  book: 'Objevy', bookCount: (n, all) => `${n} z ${all}`, bookAbout: 'Některé kombinace mají vlastní jméno a vydělají víc. Odhalí je ochutnávka.', hidden: 'Ještě neobjeveno',
   rename: 'Přejmenovat', renameTitle: 'Jak se to bude jmenovat?', renameHint: 'Když nic nenapíšeš, zůstane původní jméno.', renameDone: 'Hotovo',
   save: 'Uložit jídlo',
 }

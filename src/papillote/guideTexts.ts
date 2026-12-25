@@ -7,15 +7,15 @@ export const en = {
   /** Below the room. `more` = some of the things already stand there. */
   strip: {
     build: (more: boolean): string => more ? 'Not everything from the house is in place yet. Tap <b>Build</b> and put the rest where you like it.' : 'Welcome! The room is still empty. Tap <b>Build</b> and set out what came with the house.',
-    first: 'Now your first dish. In <b>Compose</b> you choose what it is made of and how it is cooked.',
-    second: 'Guests like a choice. Go back to <b>Compose</b> and add one more dish.',
+    first: 'Now your first dish. In the <b>Cookbook</b> you choose what it is made of and how it is cooked.',
+    second: 'Guests like a choice. Go back to the <b>Cookbook</b> and add one more dish.',
     menu: 'Have a look at the <b>Menu</b>. It shows who comes next and what they fancy.',
     open: 'Everything is ready. <b>Open Papillote</b>, and we will show you the rest as you go.',
     place: 'Something is still missing before you can open. Tap <b>Build</b> and add it.',
     offer: 'There is nothing to serve yet. Open the <b>Menu</b> and tap a dish to put it on.',
-    cook: (how: string) => `Your dishes need a station you don’t have. In <b>Compose</b>, make something ${how}.`,
+    cook: (how: string) => `Your dishes need a station you don’t have. In the <b>Cookbook</b>, make something ${how}.`,
     again: (kind: StationKind) => `Your first earnings! A <b>second ${kind === 'board' ? 'chopping board' : 'stove'}</b> helps most now, so that two dishes cook at once. Tap <b>Build</b>.`,
-    taste: 'You can afford a <b>tasting</b> now. In <b>Compose</b> you find out how well a dish goes together. Better ones earn more.',
+    taste: 'You can afford a <b>tasting</b> now. In the <b>Cookbook</b> you find out how well a dish goes together. Better ones earn more.',
   },
   /** In the panel while building: what to take from the shelf, and where to put it. */
   pick: {
@@ -35,7 +35,7 @@ export const en = {
     composed: 'Two dishes are enough to start with. Close the window.',
     taste: 'Tap <b>Taste</b>. More hearts mean guests pay more.',
     menu: 'On the left are your next guests. Those who find their favourite pay more and wait longer.',
-    offer: 'Tap a dish below to put it on the menu.', empty: 'First you need a dish. Tap <b>Compose a new one</b>.',
+    offer: 'Tap a dish below to put it on the menu.', empty: 'First you need a dish. Tap <b>Create a new one</b>.',
   },
   method: { pan: 'in a pan', baked: 'in the oven', grilled: 'on the grill', cold: 'cold' } as Record<MethodId, string>, or: ' or ',
   /** During the first shift. */
@@ -53,15 +53,15 @@ export const cs: typeof en = {
   label: 'Rádce', skip: 'Přeskočit', got: 'Rozumím', off: 'Dál bez rad',
   strip: {
     build: more => more ? 'Ještě nejsou rozmístěné všechny věci z domu. Klepni na <b>Stavět</b> a dej je, kam se ti líbí.' : 'Vítej! Místnost je zatím prázdná. Klepni na <b>Stavět</b> a rozmísti věci, které patří k domu.',
-    first: 'Teď první jídlo. Ve <b>Skládání</b> vybereš, z čeho bude a jak se připraví.',
-    second: 'Hosté si rádi vybírají. Vrať se do <b>Skládání</b> a přidej ještě jedno jídlo.',
+    first: 'Teď první jídlo. V <b>Kuchařce</b> vybereš, z čeho bude a jak se připraví.',
+    second: 'Hosté si rádi vybírají. Vrať se do <b>Kuchařky</b> a přidej ještě jedno jídlo.',
     menu: 'Nahlédni do <b>Menu</b>. Uvidíš, kdo příště přijde a na co má chuť.',
     open: 'Všechno je připravené. Klepni na <b>Otevřít Papillote</b>, zbytek ti ukážeme za provozu.',
     place: 'Než otevřeš, ještě něco chybí. Klepni na <b>Stavět</b> a doplň to.',
     offer: 'Zatím není co podávat. Otevři <b>Menu</b> a klepnutím na něj dej nějaké jídlo.',
-    cook: how => `Na tvoje jídla chybí vybavení. Slož ve <b>Skládání</b> něco ${how}.`,
+    cook: how => `Na tvoje jídla chybí vybavení. Vymysli v <b>Kuchařce</b> něco ${how}.`,
     again: kind => `První výdělek! Teď nejvíc pomůže <b>${kind === 'board' ? 'druhé prkénko' : 'druhý sporák'}</b>, ať se připravují dvě jídla naráz. Klepni na <b>Stavět</b>.`,
-    taste: 'Teď už máš i na <b>ochutnávku</b>. Ve <b>Skládání</b> zjistíš, jak jídlo ladí. Povedená vydělají víc.',
+    taste: 'Teď už máš i na <b>ochutnávku</b>. V <b>Kuchařce</b> zjistíš, jak jídlo ladí. Povedená vydělají víc.',
   },
   pick: {
     stove: 'Začni <b>sporákem</b>. Klepni na něj dole.', board: 'Teď <b>prkénko</b> na studená jídla.',
@@ -79,7 +79,7 @@ export const cs: typeof en = {
     composed: 'Dvě jídla pro začátek stačí. Zavři okno.',
     taste: 'Klepni na <b>Ochutnat</b>. Čím víc srdíček, tím víc host zaplatí.',
     menu: 'Vlevo jsou příští hosté. Kdo najde na menu svoje, zaplatí víc a déle počká.',
-    offer: 'Klepni dole na jídlo a dáš ho na menu.', empty: 'Nejdřív je potřeba jídlo. Klepni na <b>Složit nové</b>.',
+    offer: 'Klepni dole na jídlo a dáš ho na menu.', empty: 'Nejdřív je potřeba jídlo. Klepni na <b>Vymyslet nové</b>.',
   },
   method: { pan: 'na pánvi', baked: 'v troubě', grilled: 'na grilu', cold: 'za studena' }, or: ' nebo ',
   tip: {

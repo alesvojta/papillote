@@ -5,6 +5,7 @@
 import { int } from '../game/int'
 import { edgeRange, hasFast, isStation, nextId, refusal, ROOM_SIZES } from './build'
 import { SKILLS } from './content'
+import { judge } from './critic'
 import { cleanName, factsOf, PAIR_KEYS, PARTS, SPECIAL_IDS, stationOf, type PairKey, type SpecialId } from './dishes'
 import { GROWN_STARS, MOST_STARS, guestsFor, REPUTATION, SASHA_STARS, settle, type Settled } from './reputation'
 import { isTable } from './room'
@@ -39,6 +40,10 @@ export interface PapilloteSave {
   specials: SpecialId[]
   /** Earned stars are never lost, `points` go up and down. */
   reputation: { stars: number; points: number }
+  /** The critic comes to the next shift. */
+  invited: boolean
+  /** The final scene after the fifth star has been seen to its end. */
+  finale: boolean
   /** Levels of the paid training, for each person only what `TRAINED` lists. */
   training: Record<StaffId, Partial<Record<keyof Skills, number>>>
   /** Everything the player has done in person so far. */
@@ -84,7 +89,7 @@ export function newPapillote(): PapilloteSave {
   return {
     coins: 0, shifts: 0, room: { ...ROOM_SIZES[0], edge: 4, items: [] }, boxes: [...START_BOXES], fresh: [],
     dishes: [], menu: [], menuSize: MENU_PLACES.start, coming: [...START_COMING], parts: structuredClone(START_PARTS), tasted: [], specials: [],
-    reputation: { stars: 1, points: 0 }, training: untrained(), practice: { walk: 0, cook: 0, table: 0 }, guide: [],
+    reputation: { stars: 1, points: 0 }, invited: false, finale: false, training: untrained(), practice: { walk: 0, cook: 0, table: 0 }, guide: [],
   }
 }
 
@@ -175,6 +180,17 @@ export function missingForCritic(s: PapilloteSave): ('stars' | 'menu')[] {
   return [...(s.reputation.stars < GROWN_STARS ? ['stars' as const] : []), ...(full ? [] : ['menu' as const])]
 }
 
+/** The critic has one star to give, so afterwards there is nothing to invite them for. */
+export const canInvite = (s: PapilloteSave) => s.reputation.stars === GROWN_STARS && !missingForCritic(s).length
+/** Invites the critic to the next shift, as many times as it takes, or calls it off. Returns whether it worked. */
+export function invite(s: PapilloteSave, on = true): boolean {
+  if (on && !canInvite(s)) return false
+  s.invited = on
+  return true
+}
+/** With a menu that is no longer full, the invitation waits. */
+export const criticComes = (s: PapilloteSave) => s.invited && canInvite(s)
+
 /** Everything the next shift starts from. Dishes without their station stay off the menu. */
 export function setupOf(s: PapilloteSave): Setup {
   return {
@@ -184,13 +200,16 @@ export function setupOf(s: PapilloteSave): Setup {
       return { id, parts, station, price, cost, seconds, special: known(s.specials, [special])[0] ?? null }
     }),
     staff: staffOf(s).map(id => ({ id, skills: staffSkills(s, id) })), player: playerSkills(s),
-    guests: sharesOf(s.coming), ...guestsFor(s.reputation, s.room),
+    guests: sharesOf(s.coming), ...guestsFor(s.reputation, s.room), ...(criticComes(s) && { critic: true }),
   }
 }
 
+/** How a shift would change the reputation, with the star from the critic. */
+export const settledBy = (s: PapilloteSave, { visits = [], critic }: ShiftResult) => settle(s.reputation, visits, !!critic && judge(critic).passed)
 /** Books a finished shift, once, and returns how the reputation changed. Ingredients may cost more than the guests paid, but the purse never goes below zero. */
-export function bookShift(s: PapilloteSave, { earned, spent, practice, visits = [] }: ShiftResult, rng: () => number = Math.random): Settled {
-  const settled = settle(s.reputation, visits)
+export function bookShift(s: PapilloteSave, result: ShiftResult, rng: () => number = Math.random): Settled {
+  const settled = settledBy(s, result), { earned, spent, practice, critic } = result
+  if (critic) s.invited = false
   s.coins = Math.max(0, s.coins + earned - spent)
   s.shifts++
   s.reputation = settled.after
@@ -255,6 +274,8 @@ export function readPapillote(raw: any): PapilloteSave | null {
   s.specials = known(SPECIAL_IDS, raw.specials)
   const stars = int(raw.reputation?.stars, 1, MOST_STARS, 1), need = REPUTATION.need[stars]
   s.reputation = { stars, points: int(raw.reputation?.points, 0, stars < GROWN_STARS ? need - 1 : need) }
+  s.invited = raw.invited === true && stars === GROWN_STARS
+  s.finale = raw.finale === true && stars === MOST_STARS
   for (const id of staffOf(s)) for (const k of TRAINED[id]) s.training[id][k] = int(raw.training?.[id]?.[k], 0, TRAINING_LEVELS)
   for (const k of PRACTICE_KINDS) s.practice[k] = int(raw.practice?.[k], 0)
   // Whoever has already played without the guide does not need it any more.

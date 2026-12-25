@@ -68,13 +68,13 @@ export function streetPage(s: Save): Page | null {
   }
 }
 
-const rect = (x: number, y: number, w: number, h: number, f: string, rx = 0, shadow = true) =>
+export const rect = (x: number, y: number, w: number, h: number, f: string, rx = 0, shadow = true) =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"${shadow ? ' filter="url(#s)"' : ''}/>`
 const awning = (x: number, y: number, colour: string) =>
   `<g filter="url(#s)">${[0, 1, 2, 3, 4].map(i => `<path d="M${x + i * 34} ${y}h34v30a17 15 0 0 1-34 0Z" fill="${i % 2 ? '#fbf3e2' : colour}"/>`).join('')}</g>`
 
-const cut = (d: string, f: string, shadow = true) => `<path d="${d}" fill="${f}"${shadow ? ' filter="url(#s)"' : ''}/>`
-const oval = (x: number, y: number, a: number, b = a) => `M${x - a} ${y}A${a} ${b} 0 1 0 ${x + a} ${y}A${a} ${b} 0 1 0 ${x - a} ${y}Z`
+export const cut = (d: string, f: string, shadow = true) => `<path d="${d}" fill="${f}"${shadow ? ' filter="url(#s)"' : ''}/>`
+export const oval = (x: number, y: number, a: number, b = a) => `M${x - a} ${y}A${a} ${b} 0 1 0 ${x + a} ${y}A${a} ${b} 0 1 0 ${x - a} ${y}Z`
 
 const picture = (width: number, inside: string, height = 400, top = 0) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} ${width} ${height}" width="${width}" height="${height}"><filter id="s" x="-30%" y="-30%" width="170%" height="170%"><feDropShadow dx="2" dy="3.5" stdDeviation="2" flood-color="#2b1a10" flood-opacity=".38"/></filter>${inside}</svg>`)}`
@@ -112,14 +112,14 @@ function fullStreetArt(owned: boolean): string {
   b += r(-10, 340, 1620, 80, '#a08b7a') + r(-10, 340, 1620, 9, '#c9b59c', 0, false)
   return picture(1600, b + at(-40, burgerHouse()) + at(-140, bistroHouse(true)) + sushiHouse(true) + at(-90, lamp()) + at(310, lamp()) + at(710, lamp()) + at(1396, papilloteHouse(owned)), 516, -116)
 }
-function burgerHouse(): string {
+export function burgerHouse(): string {
   const r = rect
   return '<path d="M52 112L76 62H384L408 112Z" fill="#8a4a38" filter="url(#s)"/>' + r(70, 108, 320, 236, '#6f9488', 4) + r(96, 140, 268, 40, '#fbf3e2', 8)
     + r(94, 212, 168, 96, '#efdcb8', 6) + r(102, 220, 152, 80, '#ffd98a', 3, false) + r(175, 220, 6, 80, '#efdcb8', 0, false) + awning(92, 200, '#c9604b')
     + r(286, 214, 78, 130, '#8a4a38', 5) + r(296, 226, 58, 52, '#ffd98a', 4, false) + '<circle cx="352" cy="298" r="5" fill="#dfb04e"/>'
 }
 /** Dark and boarded up until the player buys it. */
-function bistroHouse(owned: boolean): string {
+export function bistroHouse(owned: boolean): string {
   const r = rect, light = owned ? '#ffd98a' : '#2c3040', trim = owned ? '#dfb04e' : '#94836a'
   let b = '<path d="M552 96Q560 40 596 38H864Q900 40 908 96Z" fill="#4d5661" filter="url(#s)"/>'
   for (const x of [628, 796]) b += r(x - 4, 46, 46, 48, '#6a7480', 6) + r(x + 3, 53, 32, 36, light, 3, false)
@@ -135,7 +135,7 @@ function bistroHouse(owned: boolean): string {
   return b + '<path d="M606 214h22l-22 20Z" fill="#e8e0d0" opacity=".6"/>'
 }
 /** The sushi bar, 812 to 1168 across. Dark and boarded up until the player buys it. */
-function sushiHouse(owned: boolean): string {
+export function sushiHouse(owned: boolean): string {
   const r = rect, light = owned ? '#ffd98a' : '#2c3040', wood = owned ? '#dcb27a' : '#8b7f70', edge = owned ? '#c99a63' : '#776c61', dark = owned ? '#222d4e' : '#373c50'
   const flat = (d: string, f: string) => `<path d="${d}" fill="${f}"/>`, cut = (d: string, f: string) => `<path d="${d}" fill="${f}" filter="url(#s)"/>`
   // Walls between two wooden posts, and a roof with turned-up eaves
@@ -174,12 +174,12 @@ const parcel = () => cut('M-30-2L-46-20L-50-9L-44 0L-50 10L-45 20L-30 6ZM30-2L46
   + cut('M-34 0Q-26-26 0-26Q26-26 34 0Q26 26 0 26Q-26 26-34 0Z', '#fbf3e2') + cut('M-25-3Q-14-18 0-18Q14-18 25-3Q12 8 0 8Q-12 8-25-3Z', '#6d3f34', false)
   + cut('M-18-3Q-18-15-6-15Q4-20 11-13Q20-10 18-3Q8 4-18-3Z', '#5cb045', false) + cut('M-19-2Q-6-13 11-4L20-10V6L11 1Q-6 9-19-2Z', '#f0865e', false) + '<circle cx="7" cy="-9" r="6.5" fill="#ffe06a"/>'
   + cut('M-34 0Q-25-5-20 1T-8 4T6 5T18 2T34 0Q26 26 0 26Q-26 26-34 0Z', '#fbf3e2', false) + '<path d="M-22 11Q-12 20-3 21M22 11Q12 20 3 21" fill="none" stroke="#dcc597" stroke-width="2.5" stroke-linecap="round"/>'
-/** Bulbs on a wire hanging across half of the house. */
-function garland(x: number): string {
-  let b = `<path d="M${x} 129Q${x + 80} 155 ${x + 160} 129" fill="none" stroke="#3a4a40" stroke-width="1.5"/>`
-  for (let i = 1; i <= 6; i++) {
-    const at = i / 7, cx = x + 160 * at, cy = 133 + 52 * at * (1 - at)
-    b += `<circle cx="${cx}" cy="${cy}" r="11.7" fill="#ffd968" opacity=".22"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#f0a92e"/>`
+/** Bulbs on a wire hanging between two points, `sag` lower in the middle. */
+export function garland(x1: number, x2: number, y: number, sag: number, bulbs: number, size: number, colour = '#f0a92e'): string {
+  let b = `<path d="M${x1} ${y}Q${(x1 + x2) / 2} ${y + sag * 2} ${x2} ${y}" fill="none" stroke="#3a4a40" stroke-width="${size / 3}"/>`
+  for (let i = 1; i <= bulbs; i++) {
+    const at = i / (bulbs + 1), cx = x1 + (x2 - x1) * at, cy = y + size * .9 + 4 * sag * at * (1 - at)
+    b += `<circle cx="${cx}" cy="${cy}" r="${size * 2.6}" fill="#ffd968" opacity=".22"/><circle cx="${cx}" cy="${cy}" r="${size}" fill="${colour}"/>`
   }
   return b
 }
@@ -218,7 +218,7 @@ function papilloteHouse(owned: boolean): string {
   // A carpet, box trees, and lights along the whole house
   b += cut('M-40 341H40L58 374H-58Z', '#c9604b') + cut('M-33 341H-28L-44 374H-51ZM33 341H28L44 374H51Z', '#dfb04e', false)
   for (const x of [-68, 68]) b += r(x - 3, 296, 6, 28, '#8a5a3c', 0, false) + `<circle cx="${x}" cy="284" r="20" fill="#4f8f4c" filter="url(#s)"/>` + cut(oval(x - 7, 278, 4) + oval(x + 6, 288, 4) + oval(x + 3, 273, 3), '#7fb54a', false) + cut(`M${x - 15} 318H${x + 15}L${x + 11} 346H${x - 11}Z`, '#dfb04e')
-  return b + garland(-160) + garland(0)
+  return b + garland(-160, 0, 129, 13, 6, 4.5) + garland(0, 160, 129, 13, 6, 4.5)
 }
 const lamp = () => '<circle cx="480" cy="206" r="60" fill="#ffd968" opacity=".18"/>'
   + rect(476, 214, 8, 132, '#3b3f52', 3) + rect(466, 190, 28, 30, '#ffe7a0', 6) + rect(462, 184, 36, 8, '#3b3f52', 3)

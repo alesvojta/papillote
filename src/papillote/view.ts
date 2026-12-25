@@ -8,6 +8,7 @@ import { money } from '../ui/money'
 import { openSettings } from '../ui/settings'
 import { isMuted, sound, toggleMute, unlock, type Channel } from '../ui/sound'
 import { PACE } from './content'
+import { criticArt } from './criticArt'
 import { dishArt } from './dishArt'
 import type { SpecialId } from './dishes'
 import { ShiftGuide } from './guideView'
@@ -32,6 +33,7 @@ function pic(key: string, src: () => string): string {
 const dishPic = ({ parts, special }: MenuDish) => pic(`${Object.values(parts).join()} ${special}`, () => dishArt(parts, (special ?? null) as SpecialId | null))
 const signPic = (id: SignId) => pic(id, () => signArt(id))
 const finishedPic = () => pic('finished', finishedArt)
+const criticPic = (onFoot: boolean) => pic(`critic ${onFoot}`, () => criticArt(onFoot))
 const guestPic = (i: number, onFoot: boolean) => pic(`guest${i} ${onFoot}`, () => guestArt(i, onFoot))
 type Spot = { x: number; y: number }
 /** Something to do at a table. */
@@ -46,6 +48,7 @@ export class PapilloteView {
   /** Only in the first shift. */
   private guide?: ShiftGuide
   private ended = false
+  private critic?: Guest
   private lastSecond = -1
   private plan: Plan
   private look: Look
@@ -96,11 +99,13 @@ export class PapilloteView {
     finishedPic()
     for (let i = 0; i < 12; i++) { guestPic(i, true); guestPic(i, false) }
 
-    this.people = new Keyed(people, p => p.guest.id, ({ guest: { kind } }) => el('person guest', `<div class="body"></div>${kind ? `<i class="kind">${img(tasteArt(kind))}</i>` : ''}`), (node, { guest, cross, leaving, pleased }) => {
+    if (setup.critic) { criticPic(true); criticPic(false) }
+
+    this.people = new Keyed(people, p => p.guest.id, ({ guest }) => el(`person guest ${guest === this.critic ? 'critic' : ''}`, `${guest === this.critic ? '<u></u>' : ''}<div class="body"></div>${guest.kind ? `<i class="kind">${img(tasteArt(guest.kind))}</i>` : ''}`), (node, { guest, cross, leaving, pleased }) => {
       const { chair, at } = guest, seated = !!chair && !guest.path.length && !leaving
       // Chairs stand a little farther from the table than the middle of their square.
       this.put(node, seated ? { x: at.x + (this.chairSide(guest) * 0.02), y: at.y } : at)
-      this.html(node.firstElementChild as HTMLElement, guestPic(guest.face + 6 * (guest.id % 2), !seated))
+      this.html(node.querySelector('.body')!, guest === this.critic ? criticPic(!seated) : guestPic(guest.face + 6 * (guest.id % 2), !seated))
       node.classList.toggle('walking', !!guest.path.length)
       node.classList.toggle('cross', cross)
       node.classList.toggle('seated', seated)
@@ -111,7 +116,7 @@ export class PapilloteView {
     this.workers = new Keyed(people, w => w.who, w => el(`person ${w.who}`, `${w.who === 'player' ? '<u></u>' : ''}<div class="body">${this.face(w.who)}</div><div class="tray"></div><div class="bar"><i class="gold"></i></div>`), (node, w) => this.drawWorker(node, w))
     this.plates = new Keyed(this.q('.plates'), p => p.id, () => el('spot'), (node, p) => { this.put(node, p); this.html(node, p.html) })
     this.bubbles = new Keyed(signs, p => p.id, p => {
-      const node = el('bubble', '<div class="paper"><div class="wishes"></div><div class="bar"><i></i></div><div class="heart" hidden></div></div>'), table = this.shift.thing(p.table!)
+      const node = el(`bubble ${p.critic ? 'for-critic' : ''}`, '<div class="paper"><div class="wishes"></div><div class="bar"><i></i></div><div class="heart" hidden></div></div>'), table = this.shift.thing(p.table!)
       Object.assign((node.firstElementChild as HTMLElement).dataset, { do: 'tap', thing: table.id })
       this.put(node, { x: middleOf(table).x, y: table.y - 0.5 })
       return node
@@ -164,6 +169,11 @@ export class PapilloteView {
     node.style.zIndex = String(Math.round(square.y * 20) + 40)
   }
   private chairSide(g: Guest) { return Math.sign(g.chair!.x - middleOf(this.shift.thing(this.shift.parties.find(p => p.guests.includes(g))!.table!)).x) }
+  /** In front of the guest. The critic's dishes stand side by side across the table. */
+  private plateAt(w: Wish, guest: Guest): Spot {
+    const { x, y } = guest.chair!, side = this.chairSide(guest), party = this.shift.partyOf(w)!
+    return { x: x - side * (0.68 + (party.critic ? party.wishes.indexOf(w) * 0.34 : 0)), y: y - 0.1 }
+  }
   private piece({ kind, level }: Placed, busy: boolean) { return pic(`${kind} ${level} ${this.plan.size} ${busy}`, () => pieceArt(kind, this.plan.size, level, busy).src) }
   private face(who: Who) { return pic(who === 'player' ? `player${Object.values(this.look).join()}` : who, () => who === 'player' ? playerArt(this.look) : who === 'rene' ? waiterArt() : cookArt(who === 'vendy' ? 0 : 1)) }
   private thing({ id, kind, level, x, y }: Placed): string {
@@ -191,7 +201,7 @@ export class PapilloteView {
     unlock()
     const { thing, wish, seat, job } = node.dataset
     switch (node.dataset.do) {
-      case 'tap': this.shift.tap(Number(thing), wish ? Number(wish) : seat ? this.shift.partyAt(Number(thing))?.wishes[Number(seat)]?.id : undefined); break
+      case 'tap': this.shift.tap(Number(thing), wish ? Number(wish) : seat ? this.wishAt(Number(thing), Number(seat)) : undefined); break
       case 'cancel': this.shift.cancel(Number(job)); break
       case 'mute': toggleMute(node.dataset.channel as Channel); this.showMute(); break
       case 'pause': this.pause(true); break
@@ -199,6 +209,11 @@ export class PapilloteView {
       case 'resume': this.pause(false); break
       case 'done': this.onDone(this.shift.result); break
     }
+  }
+  /** The dish a tap on a chair is meant for. The critic has several, so it is one nobody has taken yet. */
+  private wishAt(table: number, seat: number) {
+    const own = this.shift.partyAt(table)?.wishes.filter(w => w.seat === seat) ?? []
+    return (own.find(w => (w.place === 'wanted' || w.place === 'pass') && !this.shift.doer(w)) ?? own[0])?.id
   }
   private pause(on: boolean) {
     this.paused = on
@@ -221,7 +236,14 @@ export class PapilloteView {
   private react(e: PapilloteEvent) {
     const s = t.papillote.shift
     switch (e.type) {
-      case 'arrived': sound.orderIn(); break
+      case 'arrived': {
+        if (!e.party.critic) { sound.orderIn(); break }
+        this.critic = e.party.guests[0]
+        sound.bell()
+        this.toast(t.papillote.break.critic.arrived, 'critic')
+        break
+      }
+      case 'judged': this.toast(t.papillote.break.critic.left, 'critic'); break
       case 'ordered': sound.page(); break
       case 'calmed': sound.pick(2); this.float('♥', middleOf(this.shift.thing(e.party.table!))); break
       case 'lost': sound.orderLost(); this.float('✗', e.at, 'bad'); break
@@ -281,7 +303,7 @@ export class PapilloteView {
     ])
     this.workers.sync([...s.staff, s.player])
     this.plates.sync([
-      ...wishes.filter(w => w.place === 'eating' || w.place === 'eaten').map(w => ({ id: `w${w.id}`, html: w.place === 'eaten' ? finishedPic() : dishPic(w.dish), x: chair(w).chair!.x - this.chairSide(chair(w)) * 0.68, y: chair(w).chair!.y - 0.1 })),
+      ...wishes.filter(w => w.place === 'eating' || w.place === 'eaten').map(w => ({ id: `w${w.id}`, html: w.place === 'eaten' ? finishedPic() : dishPic(w.dish), ...this.plateAt(w, chair(w)) })),
       ...[...s.used.keys()].flatMap(id => chairsOf(s.thing(id)).map((c, i) => ({ id: `u${id}-${i}`, html: finishedPic(), x: c.x + (i % 2 ? -0.68 : 0.68), y: c.y - 0.1 }))),
     ])
     this.bubbles.sync(s.parties.filter(p => p.table !== null && s.waiting(p)))

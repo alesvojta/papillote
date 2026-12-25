@@ -89,7 +89,7 @@ Okno se záložkami, které hráč otevře o přestávce ve hře pro jednoho: ku
 _Avoid_: Nastavení, tržiště
 
 **Čepice** (Hat):
-Pokrývka hlavy, kterou si hráč koupí pro svou postavičku. Platí se jednou z kasy podniku, kde zrovna je, a nosí se ve všech. Mění jen vzhled, nikdy pravidla hry. Do hry ve dvou se nepřenáší.
+Pokrývka hlavy pro postavičku hráče, která se nosí ve všech podnicích. Většina se kupuje: platí se jednou z kasy podniku, kde hráč zrovna je. Tři se koupit nedají, hráč je získá v závěru podniku Papillote a do té doby o nich hra mlčí: Papilota, Pětihvězdičková a Stříbrný poklop. Mění jen vzhled, nikdy pravidla hry. Do hry ve dvou se nepřenáší.
 _Avoid_: Vylepšení, skin, kostým
 
 **Podnik** (Venue):
@@ -120,6 +120,10 @@ _Avoid_: Typ zákazníka, chuť (to je přání hosta v sushi baru), role
 Jedna až pět hvězd podniku Papillote podle spokojenosti hostů. Přivádí hosty a odemyká další rozvoj. Jednou získaná hvězda se neztrácí. Nesouvisí s hvězdami, které v ostatních podnicích značí obtížnost receptu.
 _Avoid_: Hodnocení, level
 
+**Kuchařka** (Cookbook):
+V podniku Papillote okno o přestávce, ve kterém hráč skládá a ochutnává jídla. Pojmenované kombinace, které už odhalil, jsou uvnitř pod tlačítkem Objevy (Discoveries).
+_Avoid_: Skládání (plete se se stavěním)
+
 **Spropitné** (Tip):
 Mince, které v podniku Papillote přidá stůl, jehož hosté skoro nečekali. Čím víc trpělivosti jim zbylo, tím je vyšší.
 _Avoid_: Bonus, rychlý bonus (ten je v burgrárně)
@@ -133,8 +137,15 @@ V podniku Papillote zrychlení, které postavička získá zadarmo opakováním 
 _Avoid_: Školení, zkušenosti, level
 
 **Kritik** (Critic):
-Zvláštní host, kterého hráč do podniku Papillote pozve, až má čtyři hvězdy pověsti. Jen on uděluje pátou.
+Zvláštní host, kterého hráč do podniku Papillote pozve, až má čtyři hvězdy pověsti a plné menu. Přijde během běžné směny, sám a přednostně, a objedná si tři různá jídla. Jen on uděluje pátou hvězdu. Nepočítá se mezi hosty ani do pověsti.
 _Avoid_: Inspektor, boss
+
+**Pozvání kritika** (Invitation):
+Platí na jednu směnu, dá se zrušit a po neúspěchu zdarma opakovat.
+
+**Posudek** (Verdict):
+Rozhodnutí kritika ve vyúčtování podle zbylé trpělivosti, srdíček ochutnaných jídel a výzdoby u jeho stolu. Bez hvězdy vždy uvádí jeden důvod, který jde napravit.
+_Avoid_: Recenze, skóre
 
 **Hranice kuchyně** (Kitchen edge):
 V podniku Papillote předěl mezi kuchyní, kam patří vybavení, a sálem, kam patří stoly hostů. Stojí na ní výdej a hráč ji o přestávce posouvá.

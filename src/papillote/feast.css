@@ -1,0 +1,18 @@
+/* The final scene of Papillote: everyone at one long table. */
+.feast { position: absolute; inset: 0; z-index: 50; overflow: hidden; background: #f3e6cb; animation: feast-show .4s ease-out; }
+.feast > * { position: absolute; }
+.feast .whole { left: 0; top: 0; width: 1280px; height: 720px; }
+.feast > span { transform: translate(-50%, -50%); }
+.feast > span img { width: 100%; }
+.feast .left img { transform: scaleX(-1); }
+.feast .sitting { animation: feast-sit .5s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.feast .glass { animation: feast-sit .35s ease-out backwards; }
+.feast .venue { transform: translate(-50%, -50%); font-size: 21px; line-height: 1; white-space: nowrap; }
+.feast .name { transform: translate(-50%, 0); top: 495px; min-width: 74px; max-width: 122px; height: 26px; padding: 0 10px 1px; overflow: hidden; text-overflow: ellipsis; font-size: 21px; line-height: 25px; text-align: center; background: #2f5d49; color: #ffe9b8; border-radius: 4px; box-shadow: var(--lift); white-space: nowrap; animation: feast-show .4s 1.1s backwards; }
+.feast .thanks { left: 140px; width: 1000px; top: 526px; text-align: center; animation: feast-show .4s 1.3s backwards; }
+.feast .thanks h1 { font-size: 40px; line-height: 1.05; color: #2f5d49; }
+.feast .thanks p { font-size: 24px; line-height: 1.12; margin-top: 3px; }
+.feast .thanks button { margin-top: 7px; height: 50px; padding: 0 34px; font-size: 27px; }
+@keyframes feast-show { from { opacity: 0; } }
+@keyframes feast-sit { from { translate: 0 70px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .feast, .feast * { animation: none !important; } }
