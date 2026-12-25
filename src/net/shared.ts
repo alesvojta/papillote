@@ -48,7 +48,7 @@ export function readPerson(x: any): Person {
 }
 export function readCopy(x: any): Copy | null {
   // Without the other venues and hats from the start, so that nothing they bring gets in either.
-  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null, sushi: null, hats: [] }))
+  const save = parseSave(JSON.stringify({ ...x?.save, bistro: null, sushi: null, papillote: null, hats: [] }))
   if (!save) return null
   save.cooks = []
   readSharedRecords(save, x.save)

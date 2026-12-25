@@ -57,11 +57,11 @@ Místo v kuchyni, kde postavička předá talíř a splní tím objednávku.
 _Avoid_: Okénko, pult
 
 **Kuchař** (Cook):
-Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Talíře nosí hráč, který sám kuchařem není.
+Najatý pomocník, který ve hře pro jednoho vaří objednaná jídla podle jednoho přiděleného receptu a přivádí víc zákazníků. Talíře nosí hráč, který sám kuchařem není. V podniku Papillote kuchaři vaří všechno z menu a pracují zadarmo.
 _Avoid_: Zaměstnanec, automatizace, bot
 
 **Menu** (Menu):
-Nejvýš čtyři recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich.
+Nejvýš čtyři recepty, které hráč před směnou vybral k nabídce. Zákazníci si objednávají jen z nich. V podniku Papillote jsou v menu jídla, která hráč sám složil, a místa v něm přibývají.
 _Avoid_: Jídelníček, nabídka
 
 **Zásoby** (Stock):
@@ -93,15 +93,55 @@ Pokrývka hlavy, kterou si hráč koupí pro svou postavičku. Platí se jednou 
 _Avoid_: Vylepšení, skin, kostým
 
 **Podnik** (Venue):
-Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhý bistro U Reného, třetí sushi bar Kolem dokola.
+Samostatná restaurace s vlastní kuchyní, recepty, surovinami, vylepšeními a kasou, kterou hráč na své cestě otevírá a ve které začíná od začátku. První je burgrárna, druhý bistro U Reného, třetí sushi bar Kolem dokola, čtvrtý a poslední Papillote.
 _Avoid_: Level, svět, restaurace
+
+**Papillote** (Papillote):
+Poslední podnik, který si hráč sám staví: rozmisťuje stoly a vybavení a skládá vlastní jídla. Jmenuje se stejně jako celá hra; kde by to mohlo splést, říká se „podnik Papillote“ a „hra Papillote“.
+_Avoid_: Simulátor, čtvrtá restaurace
+
+**Díl jídla** (Dish part):
+V podniku Papillote jedna ze čtyř voleb, ze kterých hráč skládá jídlo: hlavní surovina, příprava, příloha a dochucení. Příprava určuje, na jakém vybavení se jídlo vaří.
+_Avoid_: Krok, komponenta
+
+**Souhra** (Harmony):
+V podniku Papillote to, jak dobře k sobě ladí díly jednoho jídla, vyjádřené jedním až třemi srdíčky.
+_Avoid_: Kvalita, hvězdy, chuť (to je přání hosta v sushi baru)
+
+**Ochutnávka** (Tasting):
+V podniku Papillote placené vyzkoušení složeného jídla o přestávce, které hráči prozradí jeho souhru.
+_Avoid_: Test, degustace
+
+**Druh hosta** (Kind of guest):
+V podniku Papillote skupina hostů se stejnou zálibou: masožrouti, vegetariáni, mlsouni, spěchálkové a labužníci. Kdo na menu najde jídlo podle sebe, zaplatí víc a má víc trpělivosti, jinak si vybere něco jiného. O přestávce je vidět, který druh příště hlavně přijde.
+_Avoid_: Typ zákazníka, chuť (to je přání hosta v sushi baru), role
+
+**Pověst** (Reputation):
+Jedna až pět hvězd podniku Papillote podle spokojenosti hostů. Přivádí hosty a odemyká další rozvoj. Jednou získaná hvězda se neztrácí. Nesouvisí s hvězdami, které v ostatních podnicích značí obtížnost receptu.
+_Avoid_: Hodnocení, level
+
+**Školení** (Training):
+V podniku Papillote placené zlepšení jednoho člena personálu. Hráč se neškolí, získává cvik.
+_Avoid_: Vylepšení, povýšení
+
+**Cvik** (Practice):
+V podniku Papillote zrychlení, které postavička získá zadarmo opakováním jedné činnosti, například chůze.
+_Avoid_: Školení, zkušenosti, level
+
+**Kritik** (Critic):
+Zvláštní host, kterého hráč do podniku Papillote pozve, až má čtyři hvězdy pověsti. Jen on uděluje pátou.
+_Avoid_: Inspektor, boss
+
+**Hranice kuchyně** (Kitchen edge):
+V podniku Papillote předěl mezi kuchyní, kam patří vybavení, a sálem, kam patří stoly hostů. Stojí na ní výdej a hráč ji o přestávce posouvá.
+_Avoid_: Zeď, příčka
 
 **Ulice** (Street):
 Místo, kde stojí všechny podniky. Hráč se na ni dostane z přestávky, kupuje na ní dům na prodej a přechází mezi podniky.
 _Avoid_: Mapa, město
 
 **Dům na prodej** (House for sale):
-Zavřený dům na ulici, který si hráč koupí, aby v něm otevřel další podnik. Platí se z kas podniků, které už má: bistro z kasy burgrárny, sushi bar z obou dohromady. Je to jediný nákup, který může sáhnout do víc než jedné kasy.
+Zavřený dům na ulici, který si hráč koupí, aby v něm otevřel další podnik. Platí se z kas podniků, které už má: bistro z kasy burgrárny, sushi bar z obou dohromady a Papillote ze všech tří. Je to jediný nákup, který může sáhnout do víc než jedné kasy.
 _Avoid_: Odemčení, level
 
 **Stůl hostů** (Dining table):

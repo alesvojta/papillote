@@ -1,0 +1,146 @@
+/* A shift in Papillote; builds on style.css. `--sq` is the size of one square, `--panel` the width of the panel on the right. */
+.papillote { --forest: #2c5243; --night: #2f4a52; --face: #dfe6d6; --wish: max(48px, calc(var(--sq) * .62)); }
+.papillote .hits, .papillote .plates, .papillote .people, .papillote .signs { position: absolute; left: 0; top: 0; }
+.papillote .plates, .papillote .people { isolation: isolate; pointer-events: none; }
+.papillote .signs { isolation: isolate; }
+.papillote .hit:hover { background: #ffffff30; }
+
+/* Furniture that people walk behind */
+.papillote .thing, .papillote .thing .is, .papillote .person, .papillote .spot, .papillote .signs > * { position: absolute; }
+.papillote .thing .is img { width: 100%; }
+.papillote .thing .on { position: absolute; left: calc(var(--sq) * -.1); top: calc(var(--sq) * -.32); width: calc(var(--sq) * 1.2); display: flex; flex-wrap: wrap; justify-content: center; }
+.papillote .thing .on img { width: calc(var(--sq) * .72); }
+.papillote .thing .on img + img, .papillote .thing.many .on img { width: calc(var(--sq) * .62); margin: 0 calc(var(--sq) * -.02); }
+.papillote .thing.many .on { top: calc(var(--sq) * -.46); }
+.papillote .thing.many .on img:nth-child(n + 3) { margin-top: calc(var(--sq) * -.24); }
+
+.papillote .person, .papillote .spot, .papillote .signs > * { left: 0; top: 0; }
+.papillote .person { will-change: transform; }
+/* Feet stand a little below the middle of the square. */
+.papillote .person .body { position: absolute; left: calc(var(--sq) * -.6); top: calc(var(--sq) * -.69); }
+.papillote .person .body img { width: calc(var(--sq) * 1.2); }
+.papillote .guest.seated .body { left: calc(var(--sq) * -.565); top: calc(var(--sq) * -.71); }
+.papillote .guest.seated .body img { width: calc(var(--sq) * 1.13); }
+.papillote .person.walking .body { animation: walk .32s infinite; }
+.papillote .guest.cross:not(.walking) .body { animation: fidget .35s infinite; }
+.papillote .guest { transition: opacity .25s; }
+/* What kind of guest it is, worn like a brooch; with a gold rim and a heart once they have found something they like. */
+.papillote .kind { position: absolute; left: calc(var(--sq) * .1); top: calc(var(--sq) * .08); width: 25px; height: 25px; border-radius: 50%; box-shadow: 0 0 0 2px #fffaf0, 1px 2px 3px 1px #2b1a1066; }
+.papillote .kind img { width: 25px; }
+/* On the outer side of the table, clear of the plate. */
+.papillote .west .kind { left: calc(var(--sq) * -.1 - 25px); }
+.papillote .pleased .kind { box-shadow: 0 0 0 3px #f0b92e, 1px 2px 3px 2px #2b1a1066; animation: pop .4s ease-out; }
+.papillote .pleased .kind::after { content: '♥'; position: absolute; right: -10px; top: -13px; font-size: 21px; line-height: 1; color: var(--red); text-shadow: 0 0 2px #fffaf0, 0 0 2px #fffaf0, 0 0 3px #fffaf0; }
+.papillote .guest.gone { opacity: 0; }
+/* So that the player finds their own character in the crowd at once. */
+.papillote .player u { position: absolute; left: calc(var(--sq) * -.4); top: calc(var(--sq) * .2); width: calc(var(--sq) * .8); height: calc(var(--sq) * .36); border-radius: 50%; background: #ffe08a99; box-shadow: 0 0 0 3px var(--gold); }
+.papillote .tray img { position: absolute; left: calc(var(--sq) * .06); top: calc(var(--sq) * -.12); width: calc(var(--sq) * .64); }
+.papillote .tray img + img { left: calc(var(--sq) * -.7); }
+.papillote .person > .bar { position: absolute; left: calc(var(--sq) * -.4); top: calc(var(--sq) * .1); width: calc(var(--sq) * .8); }
+.papillote .person > .bar, .papillote .outside .bar, .papillote .over .bar { height: 12px; border: 2px solid #fff6da; box-shadow: var(--lift); }
+.papillote .spot img { width: calc(var(--sq) * .6); margin: calc(var(--sq) * -.3); }
+
+/* Work that waits: gold as long as nobody has it. A dark number is a plan of the player, a face whoever is on it. */
+.papillote .todo { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px #fff6da, var(--lift); }
+.papillote .todo > img { width: 41px; }
+.papillote .todo.taken { background: #e4dac4; }
+.papillote .todo.taken > img, .papillote .wish.taken > img { opacity: .5; }
+.papillote em { font-style: normal; pointer-events: none; }
+.papillote .todo em, .papillote .wish em { position: absolute; right: -9px; top: -9px; z-index: 1; }
+.papillote em { display: block; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: var(--face); box-shadow: 0 0 0 2px #fff6da; }
+.papillote em img { width: 42px; margin: -2px 0 0 -7px; }
+.papillote em.number { background: var(--night); color: var(--paper); font-size: 21px; line-height: 27px; text-align: center; }
+
+/* What a table waits for and its patience, in the free row above it */
+.papillote .bubble, .papillote .over, .papillote .clear, .papillote .outside { width: 0; height: 0; }
+.papillote .paper { position: absolute; padding: 3px; border-radius: 12px; background: var(--paper); box-shadow: var(--lift); cursor: pointer; transform: translateX(-50%); animation: bubble .3s ease-out; transition: opacity .2s; }
+.papillote .paper::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
+@keyframes bubble { from { transform: translateX(-50%) scale(.3); opacity: 0; } }
+.papillote .bubble .paper { bottom: 2px; min-width: calc(var(--sq) * 1.2); padding-bottom: 6px; }
+.papillote .bubble.through .paper { opacity: .6; }
+.papillote .bubble .bar { height: 9px; margin: 2px 4px 0; }
+.papillote .bubble.low .paper { background: #ffe0d3; box-shadow: 0 0 0 4px var(--red), var(--lift); }
+.papillote .bubble.low .paper::after { bottom: -12px; border-top-color: var(--red); }
+.papillote .wishes { display: flex; flex-wrap: wrap; justify-content: center; width: max-content; min-width: 100%; max-width: calc(var(--wish) * 4); }
+.papillote .wishes > .todo { margin: 4px 0 3px; }
+/* A dish: gold nobody cooks yet, green nobody carries yet, plain somebody is on it. */
+.papillote .wish { position: relative; width: var(--wish); height: 48px; display: grid; place-items: center; }
+.papillote .wish::before { content: ''; position: absolute; inset: 1px 2px; border-radius: 10px; }
+.papillote .wish.open::before { background: #f2cf72; }
+.papillote .wish.ready::before { background: #a9d08a; box-shadow: inset 0 0 0 2px #5d8543; }
+.papillote .wish.mine::before { background: #f8e8b8; box-shadow: inset 0 0 0 2px var(--night); }
+.papillote .wish > img { position: relative; width: 48px; }
+.papillote .wish > b { position: absolute; left: 0; bottom: -2px; padding: 0 4px; border-radius: 8px; font-size: 20px; line-height: 20px; background: var(--paper); }
+.papillote .wish em { right: -2px; top: -5px; width: 25px; height: 25px; }
+.papillote .wish em img { width: 38px; }
+.papillote .wish em.number { line-height: 24px; }
+.papillote .heart { position: absolute; right: -32px; top: -30px; animation: throb 1s infinite; }
+@keyframes throb { 50% { transform: scale(1.12); } }
+.papillote .bubble.full .heart { right: -4px; top: -46px; }
+.papillote .clear .todo { left: -24px; top: -20px; animation: pop .3s ease-out; }
+.papillote .clear .todo::before { content: ''; position: absolute; inset: -6px; }
+
+/* Over a station: the dish that waits for it and how the cooking goes. */
+.papillote .over .bar { position: absolute; left: calc(var(--sq) * -.4); bottom: calc(var(--sq) * .3); width: calc(var(--sq) * .8); }
+.papillote .over.oven .bar { bottom: calc(var(--sq) * .46); }
+/* Whoever cooks behind the station must stay in sight. */
+.papillote .over.raised .bar { bottom: calc(var(--sq) * -.8); }
+.papillote .next { display: flex; align-items: center; bottom: calc(var(--sq) * .16); min-width: 54px; min-height: 48px; }
+.papillote .next:has(+ .bar:not([hidden])) { bottom: calc(var(--sq) * .3 + 18px); }
+.papillote .oven .next { bottom: calc(var(--sq) * .34); }
+.papillote .oven .next:has(+ .bar:not([hidden])) { bottom: calc(var(--sq) * .46 + 18px); }
+.papillote .over.raised .next, .papillote .over.raised .next:has(+ .bar:not([hidden])) { bottom: calc(var(--sq) * 1.3); }
+.papillote .next > img { width: 48px; }
+.papillote .next b { margin: 14px 4px 0 -2px; font-size: 22px; }
+.papillote .over .todo { width: 38px; height: 38px; }
+.papillote .over .todo > img { width: 33px; }
+.papillote .next .todo { position: absolute; right: -20px; top: -20px; }
+.papillote .next.alone { background: none; box-shadow: none; }
+.papillote .next.alone::after { content: none; }
+.papillote .next.alone .todo { position: relative; right: auto; top: auto; margin: auto; }
+.papillote .over.pass { pointer-events: none; }
+.papillote .over.pass .todo { position: absolute; left: -19px; top: calc(var(--sq) * .5); }
+
+/* Parties outside wait for a table. */
+.papillote .outside { pointer-events: none; }
+.papillote .outside .bar { position: absolute; left: calc(var(--sq) * -.5); width: calc(var(--sq) * 1); }
+
+.papillote .panel { position: absolute; right: 0; top: 0; width: var(--panel); height: 720px; padding: 8px 12px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--forest); color: var(--paper); box-shadow: -3px 0 6px #2b1a1055; }
+.papillote .timing { display: flex; justify-content: space-evenly; align-items: center; height: 48px; }
+.papillote .clock { position: static; font-size: 48px; line-height: 1; }
+.papillote .rush { padding: 3px 9px; border-radius: 14px; background: var(--red); font-size: 23px; animation: beat 1s infinite; }
+.papillote .keys { display: flex; justify-content: space-between; }
+.papillote .keys .round { position: static; width: 50px; height: 50px; display: grid; place-items: center; font-size: 18px; background: #467561; }
+.papillote .sheet { padding: 5px 7px 6px; border-radius: 9px; background: var(--paper); color: var(--ink); box-shadow: var(--lift); }
+.papillote .sheet h2 { margin: 0 2px 3px; padding-bottom: 2px; font-size: 23px; line-height: 1.1; color: var(--forest); border-bottom: 2px dashed #d9c49a; }
+.papillote .sheet p { padding: 5px 2px 6px; font-size: 21px; line-height: 1.1; color: #7a5f46; }
+.papillote .task { display: flex; align-items: center; gap: 8px; width: 100%; height: 48px; padding: 0 5px 0 3px; border-radius: 9px; font-size: 21px; text-align: left; }
+.papillote .task.now { background: #f8dd92; }
+.papillote .task .pic { position: relative; display: flex; justify-content: center; width: 44px; flex: none; }
+.papillote .task .pic img { width: 42px; flex: none; }
+.papillote .task .pic.two img { width: 32px; margin: 0 -5px; }
+.papillote .task em { position: absolute; left: -4px; top: -4px; width: 24px; height: 24px; font-size: 19px; line-height: 23px; }
+.papillote .task i { margin-left: auto; font-style: normal; font-size: 17px; color: #a8452f; }
+.papillote .staff { margin-top: auto; }
+.papillote .helper { display: flex; align-items: center; gap: 7px; height: 45px; font-size: 21px; line-height: 1; white-space: nowrap; }
+.papillote .staff small { display: block; font-size: 18px; color: #7a5f46; }
+.papillote .staff .idle small { color: #5d8543; }
+.papillote .staff .face { width: 40px; height: 40px; border-radius: 50%; background: var(--face); overflow: hidden; flex: none; }
+.papillote .staff .face img { width: 58px; margin: -2px 0 0 -9px; }
+.papillote .coins { position: static; width: auto; height: 48px; flex: none; padding: 5px 0; font-size: 31px; color: var(--ink); }
+.papillote .toasts { top: 14px; width: calc(1280px - var(--panel)); }
+.papillote.stopped .person .body, .papillote.stopped .rush, .papillote.stopped .heart { animation-play-state: paused; }
+
+.papillote-intro { display: grid; place-items: center; background: #2f4f43; }
+.papillote-intro .card { position: relative; width: 980px; padding: 28px 48px; }
+.papillote-intro h1 { font-size: 48px; }
+.papillote-intro ol { text-align: left; font-size: 26px; margin-top: 12px; }
+.papillote-intro li { margin-bottom: 9px; }
+.papillote-intro b { color: var(--red); }
+.papillote-intro .big { margin: 14px 10px 0; }
+.papillote-intro .gear { position: absolute; right: 18px; top: 18px; }
+
+/* The receipt, with what held the shift up most */
+.papillote .receipt { width: 640px; padding-block: 24px; }
+.papillote .receipt aside { margin-top: 14px; padding: 12px 18px; border-radius: 12px; background: #ffe9a6; box-shadow: 0 0 0 3px var(--gold); color: var(--ink); font-size: 26px; line-height: 1.2; text-align: left; text-wrap: pretty; }
+.papillote .receipt aside.praise { background: #dcebcf; box-shadow: 0 0 0 3px #5d8543; }

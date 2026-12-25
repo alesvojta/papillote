@@ -2,7 +2,8 @@
  * Turns the drawings into bitmaps. Browsers draw an SVG image again, paper shadows and all, whenever anything
  * near it moves; that alone was enough to make tablets stutter.
  */
-const vector = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
+/** The address of the drawing itself, for what stands still. */
+export const asDrawing = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`
 
 /** Keyed by the address of the drawing. Holding the image keeps it loaded, so it shows without a blink. */
 const ready = new Map<string, HTMLImageElement>()
@@ -14,7 +15,7 @@ const density = () => Math.min(2.5, Math.max(1, Math.max(screen.width, screen.he
 
 /** The address of a drawing: the drawing itself at first, its bitmap as soon as there is one. */
 export function picture(svg: string): string {
-  const url = vector(svg), done = ready.get(url)
+  const url = asDrawing(svg), done = ready.get(url)
   if (done) return done.src
   if (!asked.has(url)) {
     asked.add(url)

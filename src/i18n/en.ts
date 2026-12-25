@@ -3,6 +3,10 @@ import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
+import { en as breakTexts } from '../papillote/breakTexts'
+import { en as dishesTexts } from '../papillote/dishesTexts'
+import { en as menuTexts } from '../papillote/menuTexts'
+import { en as shiftTexts } from '../papillote/shiftTexts'
 import type { Kind, SushiStockId, SushiUpgradeId } from '../sushi/content'
 
 const item: Record<ItemId, string> = {
@@ -34,6 +38,9 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   festival: ['Festival Next Door', 'a summer festival with a flute and taiko drums'],
   sticks: ['Runaway Chopsticks', 'a koto on the run with a shamisen at its heels'],
   train: ['Last Train from Shibuya', 'Tokyo at night, all neon and funky bass'],
+  round: ['Pass It On', 'a tune on the move, each instrument chasing the last'],
+  secret: ['Secret Ingredient', 'a sly spy tune with snapping fingers'],
+  lanterns: ['Table for Five', 'quiet late-night jazz in five, with a vibraphone'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'The counter is full', handsFull: 'Your hands are full', emptyHands: 'You’re not carrying anything',
@@ -133,7 +140,7 @@ export const en = {
     buyHint: 'Missing? Click to buy at triple price',
   },
   street: {
-    title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sushi: 'Round & Round', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
+    title: 'Street', burgers: 'Burger bar', bistro: 'Chez René', sushi: 'Round & Round', papillote: 'Papillote', sale: 'For sale', house: 'Empty house', here: 'you are here', go: 'Go here', buy: 'Buy',
     about: 'An evening bistro with its own purse. A fresh start.',
     burgerFacts: (shifts: number, known: number, all: number) => `${shiftCount(shifts)}, ${known} of ${all} recipes`,
     purse: (sum: string, shifts: number) => `${sum} in the purse, ${shiftCount(shifts)}`,
@@ -141,7 +148,9 @@ export const en = {
     buyText: (sum: string) => `You pay ${sum} coins from the burger bar’s purse and open an evening bistro, Chez René. It has its own purse and starts from scratch. You can return to the burger bar at any time.`,
     both: 'in both purses', sushiAbout: 'A night sushi bar with its own purse. A fresh start.',
     sushiBuyText: 'You open a night sushi bar, Round & Round. It has its own purse and starts from scratch. You can return to the burger bar and the bistro at any time.',
-    fromBurgers: 'Burger bar’s purse', fromBistro: 'Bistro’s purse', left: (sum: string) => `${sum} left`, total: 'Together',
+    all: 'in all three purses', papilloteAbout: 'Your very own restaurant, built up from an empty room.',
+    papilloteBuyText: 'You open Papillote, a restaurant of your very own. You build it up from an empty room and make up the dishes yourself. It has its own purse, and you can return to the other venues at any time.',
+    fromBurgers: 'Burger bar’s purse', fromBistro: 'Bistro’s purse', fromSushi: 'Sushi bar’s purse', left: (sum: string) => `${sum} left`, total: 'Together',
   },
   bistro: {
     start: 'Open the bistro',
@@ -234,6 +243,7 @@ export const en = {
     deleteTitle: (name: string) => `Delete the restaurant “${name}”?`, deleteText: 'It stays on the other device, and the other player can invite you back.',
     exists: 'This restaurant is already here', existsText: 'To replace it with the file, delete it first.',
   },
+  papillote: { shift: shiftTexts, dishes: dishesTexts, menu: menuTexts, break: breakTexts },
   summary: {
     title: 'Closing time!', served: 'Guests served', lost: 'Left hungry', ruined: 'Ruined dishes', waste: 'Fine for unserved dishes',
     earned: 'Takings', bonus: 'quick bonuses in that', emergency: 'Emergency purchases', total: 'Total', next: 'Take a break',

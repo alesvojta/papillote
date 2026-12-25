@@ -87,6 +87,8 @@ export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[]
 export const BISTRO_HOUSE = { price: 5000, recipes: 4 }
 /** The house where the sushi bar opens. It appears once the player knows every dish of the bistro and is paid from both purses. */
 export const SUSHI_HOUSE = { price: 9000 }
+/** The house where Papillote opens. It appears once the player knows every kind of sushi and is paid from all three purses. */
+export const PAPILLOTE_HOUSE = { price: 15000 }
 
 /** Hired cooks, only in the game for one. They are paid once, when hired. */
 export const COOKS = {
@@ -101,9 +103,10 @@ export const COOKS = {
 }
 
 export type SushiRecordId = 'festival' | 'sticks' | 'train'
+export type PapilloteRecordId = 'round' | 'secret' | 'lanterns'
 /** Gramophone records. They only change the music, never the rules. Those of a venue stay out of sight until it opens; the one without a price comes with it. */
-export type RecordId = 'tiptoe' | 'bossa' | 'swing' | 'valse' | 'manouche' | 'tango' | SushiRecordId
-export const RECORDS: Record<RecordId, { price: number | null; venue?: 'bistro' | 'sushi' }> = {
+export type RecordId = 'tiptoe' | 'bossa' | 'swing' | 'valse' | 'manouche' | 'tango' | SushiRecordId | PapilloteRecordId
+export const RECORDS: Record<RecordId, { price: number | null; venue?: 'bistro' | 'sushi' | 'papillote' }> = {
   tiptoe: { price: 0 },
   swing: { price: 100 },
   bossa: { price: 200 },
@@ -113,12 +116,16 @@ export const RECORDS: Record<RecordId, { price: number | null; venue?: 'bistro' 
   festival: { price: null, venue: 'sushi' },
   sticks: { price: 500, venue: 'sushi' },
   train: { price: 600, venue: 'sushi' },
+  round: { price: null, venue: 'papillote' },
+  secret: { price: 700, venue: 'papillote' },
+  lanterns: { price: 800, venue: 'papillote' },
 }
 export const RECORD_IDS = Object.keys(RECORDS) as RecordId[]
 /** Everybody has this one from the start. */
 export const FIRST_RECORD: RecordId = 'tiptoe'
 export const BISTRO_RECORD: RecordId = 'valse'
 export const SUSHI_RECORD: RecordId = 'festival'
+export const PAPILLOTE_RECORD: RecordId = 'round'
 
 /** Headwear for the player character. It changes nothing but the look. The dotted scarf everybody starts with is not here. */
 export const HATS = { baseball: 300, cap: 800, beret: 1200, pillbox: 1800, toque: 2500 }

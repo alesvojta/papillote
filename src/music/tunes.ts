@@ -1,10 +1,11 @@
 /** The tunes as data: chords, melody, tempo and when each instrument joins during a shift. */
-import type { RecordId, SushiRecordId } from '../game/content'
+import { RECORDS, type PapilloteRecordId, type RecordId, type SushiRecordId } from '../game/content'
 
 /** The instrument that takes over the tune from the guitar. */
 export type Lead = 'clarinet' | 'accordion'
 export type Layer = 'bass' | 'guitar' | 'brush' | Lead | 'walk' | 'rim' | 'wood' | 'second' | 'drive' | 'chop'
   | 'belt' | 'sticks' | 'chaser' | 'bell' | 'taiko' | 'octave' | 'riff' | 'fue' | 'kane' | 'shime' | 'pad' | 'koto' | 'beat' | 'hat'
+  | 'marimba' | 'chase' | 'third' | 'vibes' | 'answer' | 'snap'
 /** Root as a pitch class 0-11, tones as semitones above it. */
 export interface Chord { root: number; tones: number[] }
 /** Start and length in beats within the bar. */
@@ -30,7 +31,7 @@ export interface ScaleTune extends Tune { scales: number[][] }
 
 const PITCH: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
 const QUALITY: Record<string, number[]> = {
-  '': [0, 4, 7], 5: [0, 7], m: [0, 3, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6, 9], '7sus': [0, 5, 7, 10],
+  '': [0, 4, 7], 5: [0, 7], m: [0, 3, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], mM7: [0, 3, 7, 11], dim: [0, 3, 6, 9], '7sus': [0, 5, 7, 10],
 }
 const accidental = (s: string) => (s === '#' ? 1 : s === 'b' ? -1 : 0)
 const pitch = (text: string) => (PITCH[text[0]] + accidental(text[1]) + 12) % 12
@@ -56,7 +57,7 @@ const chords = (text: string) => text.split('|').map(b => b.split(' ').map(chord
 const scale = (text: string) => text.split(' ').map(pitch)
 const melody = (beats: number, ...lines: string[]) => lines.join('|').split('|').map(b => bar(b, beats))
 
-export const TUNES: Record<Exclude<RecordId, SushiRecordId>, LedTune> & Record<SushiRecordId, ScaleTune> = {
+export const TUNES: Record<Exclude<RecordId, SushiRecordId | PapilloteRecordId>, LedTune> & Record<SushiRecordId, ScaleTune> & Record<PapilloteRecordId, Tune> = {
   // Mischievous minor polka: speeds up the most and jumps a tone higher before closing.
   tiptoe: {
     beats: 4, lead: 'clarinet', bpm: [100, 178], breakBpm: 72, lift: 2, home: 7,
@@ -187,6 +188,61 @@ export const TUNES: Record<Exclude<RecordId, SushiRecordId>, LedTune> & Record<S
     ),
     layers: { bass: 0, pad: 0, koto: 0, beat: 0.12, chop: 0.28, hat: 0.42, second: 0.6, drive: 0.82 },
   },
+  // The records of Papillote, with arrangements of their own.
+  // A round in 6/8 (a beat is an eighth). Three sections of four phrases; all phrases of a section share one ground
+  // of four bars, so each phrase fits over the one before it and the voices can chase each other.
+  round: {
+    beats: 6, bpm: [252, 366], breakBpm: 192, lift: 2, home: 0,
+    chords: chords(['Em|C|Am|B7', 'Em|C|Am|B7', 'Em|C|Am|B7', 'Em|C|Am|B7', 'G|Em|C|D', 'G|Em|C|D', 'G|Em|C|D', 'G|Em|C|D', 'Em|C|Am|B7', 'Em|C|Am|B7', 'Em|C|Am|B7', 'Em|C|Am|B7'].join('|')),
+    melody: melody(6,
+      'B4:2 E5:1 G5:2 E5:1|G5:1 F#5:1 E5:1 C5:3|A4:2 C5:1 E5:2 C5:1|D#5:1 E5:1 F#5:1 B4:3',
+      'G5:3 B5:3|E5:1 F#5:1 G5:1 E5:3|C6:3 A5:3|B5:1 A5:1 F#5:1 D#5:3',
+      'E5:1 F#5:1 G5:1 B5:1 G5:1 E5:1|C5:1 E5:1 G5:1 E5:3|A4:1 B4:1 C5:1 E5:1 C5:1 A4:1|B4:1 D#5:1 F#5:1 A5:3',
+      'B5:2 G5:2 E5:2|C6:3 G5:3|A5:2 E5:2 C5:2|F#5:3 r:3',
+      'B5:5 A5:1|G5:3 E5:3|E5:2 G5:1 C6:3|A5:3 r:3',
+      'D5:1 G5:1 B5:1 D6:3|B5:1 A5:1 G5:1 E5:3|G5:1 E5:1 C5:1 E5:3|F#5:1 A5:1 F#5:1 D5:3',
+      'B4:2 D5:1 G5:2 D5:1|E5:2 G5:1 B5:2 G5:1|C5:2 E5:1 G5:2 E5:1|A5:1 G5:1 F#5:1 D5:3',
+      'D6:3 B5:3|G5:1 A5:1 B5:1 E5:3|C6:3 G5:3|F#5:2 E5:1 D5:3',
+      'B4:2 E5:1 G5:2 E5:1|G5:1 F#5:1 E5:1 C5:3|A4:2 C5:1 E5:2 C5:1|D#5:1 E5:1 F#5:1 B4:3',
+      'B5:2 G5:1 E5:2 G5:1|E5:1 D5:1 C5:1 G5:3|E5:2 A5:1 C6:2 A5:1|F#5:1 G5:1 A5:1 D#5:3',
+      'E5:3 B4:3|C5:1 E5:1 G5:1 C6:3|A5:1 G5:1 E5:1 C5:3|D#5:1 F#5:1 B5:1 A5:3',
+      'G5:2 F#5:1 E5:2 B4:1|C5:2 D5:1 E5:3|C5:1 B4:1 A4:1 E5:3|D#5:2 F#5:1 B4:3',
+    ),
+    layers: { bass: 0, guitar: 0, marimba: 0.1, chase: 0.22, brush: 0.36, walk: 0.5, third: 0.64, drive: 0.82 },
+  },
+  // Night-time spy groove: straight eighths, finger snaps and a low clarinet over a descending inner line.
+  secret: {
+    beats: 4, bpm: [108, 160], breakBpm: 74, lift: 1, home: 30,
+    chords: chords(['Bm|BmM7|Bm7|Bm6|Em6|Em6|F#7|Bm', 'Bm|BmM7|Bm7|Bm6|G7|F#7|Bm|Bm', 'Em7|A7|D6|D6|C#7|C#7|F#7|F#7', 'Bm|BmM7|Bm7|Bm6|Em6|F#7|Bm|F#7'].join('|')),
+    melody: melody(4,
+      'r:1 F#4:.5 B4:.5 D5:1 C#5:.5 B4:.5|A#4:1.5 B4:.5 F#4:1 r:1|r:1 F#4:.5 A4:.5 D5:1 C#5:.5 A4:.5|G#4:1.5 A4:.5 F#4:1 r:1',
+      'r:.5 G4:.5 B4:.5 C#5:.5 E5:1.5 D5:.5|C#5:.5 B4:.5 G4:1 E4:1 r:1|F#4:.5 G4:.5 A#4:.5 C#5:.5 E5:1 C#5:1|B4:1.5 r:2.5',
+      'r:1 F#4:.5 B4:.5 D5:1 C#5:.5 B4:.5|A#4:1.5 B4:.5 F#4:1 r:1|r:1 B4:.5 D5:.5 F#5:1 E5:.5 D5:.5|G#4:1 B4:.5 D5:.5 F#5:1 r:1',
+      'F5:1.5 D5:.5 B4:1 G4:1|E5:1.5 C#5:.5 A#4:1 F#4:1|B4:.5 r:.5 D5:.5 r:.5 F#5:1 r:1|F#5:.5 F5:.5 E5:.5 D5:.5 B4:1 r:1',
+      'G5:1.5 F#5:.5 E5:1 B4:1|C#5:.5 E5:.5 G5:1 E5:1 r:1|F#5:1.5 E5:.5 D5:1 A4:1|B4:.5 D5:.5 F#5:1 D5:1 r:1',
+      'F5:1.5 F#5:.5 G#5:1 F5:1|B4:.5 C#5:.5 F5:1 C#5:1 r:1|E5:.5 C#5:.5 A#4:.5 C#5:.5 E5:1 F#5:1|F#5:.5 G5:.5 F#5:.5 E5:.5 C#5:1 A#4:1',
+      'r:1 F#4:.5 B4:.5 D5:1 C#5:.5 B4:.5|A#4:1.5 B4:.5 F#4:1 r:1|r:1 F#4:.5 A4:.5 D5:1 F#5:1|G#5:1 F#5:.5 D5:.5 B4:1 r:1',
+      'E5:.5 G5:.5 E5:.5 C#5:.5 B4:1 G4:1|A#4:.5 C#5:.5 E5:1 C#5:.5 A#4:.5 F#4:1|B4:1 D5:.5 F#4:.5 B4:1 r:1|r:2 F#4:.5 G4:.5 A#4:.5 C#5:.5',
+    ),
+    layers: { bass: 0, guitar: 0, snap: 0.1, clarinet: 0.2, walk: 0.42, brush: 0.55, second: 0.68, drive: 0.82 },
+  },
+  // Cool jazz in five (three and two), speeds up the least.
+  lanterns: {
+    beats: 5, bpm: [124, 158], breakBpm: 88, lift: 0, home: 30,
+    chords: chords(['Dmaj7|Gm6|Dmaj7|Gm6|F#m7|B7|Em7|A7', 'Dmaj7|Gm6|Dmaj7|Gm6|Bm7|E7|Em7|A7', 'Bm7|F#7|Bm7|E7|Gmaj7|F#m7|Em7|A7', 'Dmaj7|Gm6|Dmaj7|Gm6|Em7|A7|D6|A7'].join('|')),
+    melody: melody(5,
+      'F#5:1.5 E5:.5 C#5:1 A4:2|Bb4:1.5 D5:.5 E5:1 G5:2|F#5:1.5 A5:.5 C#5:1 F#5:2|E5:1.5 D5:.5 Bb4:1 G4:1 r:1',
+      'A4:.5 C#5:.5 E5:1 G#5:1 E5:2|D#5:1.5 F#5:.5 A5:1 F#5:1 r:1|G5:1.5 F#5:.5 E5:1 B4:2|C#5:1 E5:1 G5:1 r:2',
+      'F#5:1.5 E5:.5 C#5:1 A4:2|Bb4:1.5 D5:.5 E5:1 G5:2|A5:1.5 B5:.5 A5:1 F#5:2|G5:1.5 E5:.5 D5:1 Bb4:1 r:1',
+      'B4:.5 D5:.5 F#5:1 A5:1 F#5:2|G#5:1.5 F#5:.5 E5:1 D5:1 r:1|G4:1 B4:1 D5:1 E5:2|C#5:3 r:2',
+      'r:.5 F#5:.5 B5:1 A5:1 F#5:2|E5:1.5 C#5:.5 A#4:1 F#4:2|r:.5 B4:.5 D5:1 F#5:1 A5:2|G#5:1.5 E5:.5 B4:1 D5:2',
+      'B5:1.5 A5:.5 F#5:1 D5:2|A5:1.5 G#5:.5 E5:1 C#5:2|G5:1.5 F#5:.5 D5:1 B4:2|C#5:.5 E5:.5 G5:1 B5:1 A5:2',
+      'F#5:1.5 E5:.5 C#5:1 A4:2|Bb4:1.5 D5:.5 E5:1 G5:2|F#5:1.5 A5:.5 C#6:1 A5:2|G5:1.5 E5:.5 D5:1 Bb4:1 r:1',
+      'B4:.5 D5:.5 G5:1 F#5:1 E5:2|C#5:1.5 E5:.5 G5:1 C#5:2|D5:4 r:1|r:3 A4:1 C#5:1',
+    ),
+    layers: { bass: 0, guitar: 0, vibes: 0.1, brush: 0.24, answer: 0.4, walk: 0.55, second: 0.68, drive: 0.82 },
+  },
 }
 /** Whether the record comes from the sushi bar. */
 export const isScaleTune = (id: RecordId): id is SushiRecordId => 'scales' in TUNES[id]
+export const isPapilloteTune = (id: RecordId): id is PapilloteRecordId => RECORDS[id].venue === 'papillote'

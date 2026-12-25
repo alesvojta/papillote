@@ -82,6 +82,10 @@ const ART = {
   record_festival: record('#dd7a35', 'M-6-17H6V-13H-6ZM-9-11H9Q14-8 15-4H-15Q-14-8-9-11ZM-15-2H15V3H-15ZM-15 5H15Q14 9 9 12H-9Q-14 9-15 5ZM-6 14H6V18H-6Z'),
   record_sticks: record('#8667a8', 'M-16 6L15-13L17-10L-15 8ZM-13 14L17-2L18 1L-12 16Z'),
   record_train: record('#3d5290', 'M-13-11Q-13-17-7-17H7Q13-17 13-11V-9H-13ZM-13-7H-2V2H-13ZM2-7H13V2H2ZM-13 4H-10V9H-5V4H5V9H10V4H13V8Q13 12 9 12H-9Q-13 12-13 8ZM-10 14H-5L-8 18H-13ZM5 14H10L13 18H8Z'),
+  // Plates going around, a keyhole and a moon with five stars
+  record_round: record('#3f7a52', `${ring(0, -10, 7, 7)}${ring(-9.5, 7, 7, 7)}${ring(9.5, 7, 7, 7)}`),
+  record_secret: record('#6b5640', `${e(0, -5, 8)}M-3.5 0H3.5L7 15H-7Z`),
+  record_lanterns: record('#b5577f', `M-1-16A16 16 0 1 0 14 7A14 14 0 0 1-1-16Z${e(8, -13, 2.4)}${e(15, -5, 1.8)}${e(7, -3, 2)}${e(2, -8, 1.6)}${e(14, 2, 1.6)}`),
   gramophone: [
     ['M-40 24H34V46H-40Z', '#99523a'], ['M-46 42H40V50H-46Z', '#6b3a22'], [e(-3, 24, 34, 7), '#3a2f33'], [e(-3, 23, 11, 2.5), '#c9604b', 1],
     ['M22 24Q34 4 16-6L10 0Q22 8 14 22Z', '#c98f1c'], ['M18 2Q-2 2-16 14Q-42-6-34-44Q2-46 26-10Z', '#f0b92e'],
@@ -111,6 +115,11 @@ function person([body, skin, hair, long]: (typeof FACES)[number]): Layer[] {
     [e(-8, -3, 3, 4) + e(8, -3, 3, 4), '#33202a', 1], [e(-15, 5, 4, 3) + e(15, 5, 4, 3), '#f08a78', 1],
   ]
 }
+/** Guests of Papillote: the six above and six more, because so many of them sit there at once. */
+const GUESTS: typeof FACES = [...FACES,
+  ['#3f7f8a', '#f7cfae', '#2b2026', true], ['#c98a4a', '#d99a6c', '#4a2c20', false], ['#8d4f86', '#f3bf95', '#cfc8c0', true],
+  ['#5b6fa0', '#75482f', '#2b2026', false], ['#d98d9c', '#f9d9bd', '#6b3a26', true], ['#7f9a4e', '#eab48c', '#b5502c', false],
+]
 /** The tall white hat of a cook. */
 const TOQUE: Layer[] = [['M-22-30Q-40-34-31-47Q-24-57-11-52Q0-62 11-52Q24-57 31-47Q40-34 22-30Z', '#fffdf6'], ['M-22-32H22V-16Q0-22-22-16Z', '#f1e8d6']]
 /** Options for dressing the player character. */
@@ -204,6 +213,8 @@ export const gramophoneArt = () => sprite('gramophone', ART.gramophone)
 export const audioIcon = (channel: 'music' | 'effects') => `<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="${channel === 'music'
   ? 'M9 4L20 2V16A3.5 3 0 1 1 18 13.4V7L11 8.3V18.5A3.5 3 0 1 1 9 15.9Z' : 'M3 9H7L13 4V20L7 15H3ZM15.5 8.5Q18 12 15.5 15.5L17 16.7Q20.5 12 17 7.3Z'}"/></svg>`
 export const faceArt = (i: number) => sprite(`face${i}`, person(FACES[i % FACES.length]))
+/** On a chair without shoes, on foot with them. */
+export const guestArt = (i: number, onFoot: boolean) => sprite(`guest${i % GUESTS.length}${onFoot ? '-walks' : ''}`, [...(onFoot ? [[e(-12, 47, 10, 5) + e(12, 47, 10, 5), '#4a3020'] as Layer] : []), ...person(GUESTS[i % GUESTS.length])])
 export const playerArt = (look: Look) => sprite(`player${Object.values(look).join('-')}`, player(look))
 /** A stall with a striped awning. */
 export const shopArt = () => sprite('shop', [

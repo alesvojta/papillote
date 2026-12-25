@@ -2,16 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { RECORD_IDS } from '../src/game/content'
 import { beatLength, layersAt, liftAt, playBeat, playEnding, sampleBeats, type Mood } from '../src/music/arranger'
 import type { Band } from '../src/music/band'
-import { isScaleTune, TUNES } from '../src/music/tunes'
+import { isPapilloteTune, isScaleTune, TUNES } from '../src/music/tunes'
 
 interface Played { who: string; midi: number | null; at: number }
-const DRUMS = ['drum', 'tap', 'sweep', 'hiss', 'knock', 'taiko', 'shime', 'clack', 'kane', 'chime']
+const DRUMS = ['drum', 'tap', 'sweep', 'hiss', 'knock', 'taiko', 'shime', 'clack', 'kane', 'chime', 'snap']
+/** Instruments that can take over the tune in the arrangements of the later venues. */
+const VOICES = ['koto', 'shamisen', 'fue', 'shakuhachi', 'marimba', 'vibes', 'clarinet', 'guitar']
 /** Writes down what the band is asked to play. */
 function listen(play: (band: Band) => void): Played[] {
   const played: Played[] = []
   play(new Proxy({} as Band, {
     get: (_, who: string) => (...a: number[]) => {
-      if (who === 'pluck') played.push({ who: String(a[0]), midi: a[1], at: a[2] })
+      if (who === 'pluck' || who === 'mallet') played.push({ who: String(a[0]), midi: a[1], at: a[2] })
       else played.push(DRUMS.includes(who) ? { who, midi: null, at: a[0] } : { who, midi: a[0], at: a[1] })
     },
   }))
@@ -33,7 +35,8 @@ describe.each(RECORD_IDS)('tune %s', id => {
     const beats = sampleBeats(id)
     let seconds = 0
     for (let i = 0; i < beats; i++) seconds += beatLength(id, 'shift', 0.3 + 0.7 * i / beats)
-    expect(beats / tune.beats % 8).toBe(0)
+    // Whole phrases of four bars.
+    expect(beats / tune.beats % 4).toBe(0)
     expect(seconds).toBeGreaterThan(12)
     expect(seconds).toBeLessThan(18)
   })
@@ -63,8 +66,12 @@ describe.each(RECORD_IDS.filter(isScaleTune))('tune %s of the sushi bar', id => 
     tune.melody.forEach((bar, i) => { for (const n of bar) expect(tune.scales[Math.floor(i / 8)]).toContain(n.midi % 12) })
     for (const x of tune.scales.flat()) expect([4, 4 - tune.lift]).not.toContain(x)
   })
+})
+
+describe.each(RECORD_IDS.filter(r => isScaleTune(r) || isPapilloteTune(r)))('tune %s with an arrangement of its own', id => {
+  const tune = TUNES[id]
   it('swaps instruments every other time around', () => {
-    const voices = (from: number) => perform(id, 'shift', 0.5, 1, from).filter(n => ['koto', 'shamisen', 'fue', 'shakuhachi'].includes(n.who)).map(n => n.who + n.midi)
+    const voices = (from: number) => perform(id, 'shift', 0.5, 1, from).filter(n => VOICES.includes(n.who)).map(n => n.who + n.midi)
     expect(voices(1)).not.toEqual(voices(0))
     expect(voices(2)).toEqual(voices(0))
   })

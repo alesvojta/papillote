@@ -3,12 +3,13 @@ import { BISTRO_UPGRADES, DISH_IDS } from '../src/bistro/content'
 import { buyDishPortions, canOpenBistro, grownBistro, newBistro, rescueBistro } from '../src/bistro/save'
 import { BistroShift } from '../src/bistro/shift'
 import { canOpen, SoloBreak } from '../src/game/break'
-import { BISTRO_HOUSE, RECIPE_IDS, RECORD_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
+import { BISTRO_HOUSE, PAPILLOTE_HOUSE, RECIPE_IDS, RECORD_IDS, RECORDS, SUSHI_HOUSE } from '../src/game/content'
 import { masteryOf } from '../src/game/mastery'
-import { buyBistro, buyRecord, buySushiBar, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, offersRecord, openBistro, openSushi, openVenues, parseSave, seesStreet, seesSushiHouse, sushiHouseBill, type Save } from '../src/game/save'
+import { buyBistro, buyPapillote, buyRecord, buySushiBar, canBuyBistro, chooseRecord, goTo, newSave, nextRecord, offersRecord, openBistro, openSushi, openVenues, papilloteHouseBill, parseSave, seesPapilloteHouse, seesStreet, seesSushiHouse, sushiHouseBill, type Save } from '../src/game/save'
 import { found, parseShared, readCopy } from '../src/net/shared'
 import { KINDS, SUSHI_UPGRADES } from '../src/sushi/content'
-import { grownSushi, newSushi, setupOf } from '../src/sushi/save'
+import { newPapillote } from '../src/papillote/save'
+import { canOpenSushi, grownSushi, newSushi, rescueSushi, setupOf } from '../src/sushi/save'
 import { SushiShift } from '../src/sushi/shift'
 import { seeded } from './seeded'
 
@@ -249,6 +250,87 @@ describe('the third house', () => {
     const shared = found({ name: 'A', look: newSave().look }), save = rich(99999, 99999)
     const read = parseShared(JSON.stringify({ ...shared, save }))!.save
     expect([seesSushiHouse(read), buySushiBar(read), read.sushi]).toEqual([false, false, null])
+  })
+})
+
+describe('the fourth house', () => {
+  const { price } = PAPILLOTE_HOUSE
+  /** Every kind of sushi known, with these coins in the three purses. */
+  const rich = (burgers: number, bistro: number, sushi: number): Save => {
+    const save = three()
+    save.coins = burgers
+    save.bistro!.coins = bistro
+    save.sushi!.coins = sushi
+    return save
+  }
+  const purses = (s: Save) => [s.coins, s.bistro!.coins, s.sushi!.coins]
+
+  it('costs 15,000 and appears once the player knows all five kinds of sushi', () => {
+    expect([price, KINDS.length]).toEqual([15000, 5])
+    for (let n = 2; n <= 5; n++) {
+      const save = rich(99999, 99999, 99999)
+      save.sushi!.kinds = KINDS.slice(0, n)
+      const before = structuredClone(save)
+      expect(seesPapilloteHouse(save)).toBe(n === 5)
+      expect(papilloteHouseBill(save) !== null).toBe(n === 5)
+      if (n === 5) continue
+      expect(buyPapillote(save)).toBe(false)
+      expect(save).toEqual(before)
+    }
+    for (const early of [{ ...newSave(), coins: 99999 }, { ...both(), coins: 99999 }]) expect([seesPapilloteHouse(early), papilloteHouseBill(early), buyPapillote(early), early.papillote]).toEqual([false, null, false, null])
+  })
+  it('takes coins from the purses in the order the venues opened', () => {
+    expect(papilloteHouseBill(rich(6240, 4310, 7155))).toEqual({ burgers: 6240, bistro: 4310, sushi: 4450 })
+    expect(papilloteHouseBill(rich(6240, 9000, 7155))).toEqual({ burgers: 6240, bistro: 8760, sushi: 0 })
+    expect(papilloteHouseBill(rich(price + 5, 4310, 7155))).toEqual({ burgers: price, bistro: 0, sushi: 0 })
+    expect(papilloteHouseBill(rich(0, 0, price))).toEqual({ burgers: 0, bistro: 0, sushi: price })
+  })
+  it('takes the player to a new Papillote with its record and changes nothing else but the three purses', () => {
+    const save = rich(6240, 4310, 7155), before = structuredClone(save)
+    expect(buyPapillote(save)).toBe(true)
+    expect(save.papillote).toEqual({ ...newPapillote(), gramophone: 'round', playing: 'round' })
+    expect({ ...save, papillote: null }).toEqual({
+      ...before, records: [...before.records, 'round'], venue: 'papillote', coins: 0, bistro: { ...before.bistro, coins: 0 }, sushi: { ...before.sushi, coins: 2705 },
+    })
+    expect(reload(save)).toEqual(save)
+  })
+  it('cannot be bought twice', () => {
+    const save = rich(price * 3, price * 3, price * 3)
+    expect(buyPapillote(save)).toBe(true)
+    expect(purses(save)).toEqual([price * 2, price * 3, price * 3])
+    save.papillote!.coins = 77
+    const before = structuredClone(save)
+    expect([seesPapilloteHouse(save), papilloteHouseBill(save), buyPapillote(save)]).toEqual([true, null, false])
+    expect(save).toEqual(before)
+  })
+  it('takes nothing when all three purses together are a coin short', () => {
+    const save = rich(6240, 4310, price - 6240 - 4310 - 1), before = structuredClone(save)
+    expect([seesPapilloteHouse(save), papilloteHouseBill(save), buyPapillote(save)]).toEqual([true, null, false])
+    expect(save).toEqual(before)
+    save.sushi!.coins++
+    expect(buyPapillote(save)).toBe(true)
+    expect(purses(save)).toEqual([0, 0, 0])
+  })
+  it('leaves nobody stuck in the sushi bar with an empty purse and shelves', () => {
+    const save = rich(0, 0, price), sushi = save.sushi!
+    for (const i in sushi.stock) sushi.stock[i as keyof typeof sushi.stock] = 0
+    expect(buyPapillote(save)).toBe(true)
+    expect([canOpenSushi(sushi), rescueSushi(sushi) > 0, sushi.coins > 0]).toEqual([false, true, true])
+  })
+  it('joins all four venues by the street', () => {
+    const save = rich(price, 0, 0)
+    buyPapillote(save)
+    const bought = structuredClone(save)
+    for (const from of openVenues(save)) for (const to of openVenues(save)) {
+      save.venue = from
+      expect(goTo(save, to)).toBe(from !== to)
+      expect(reload(save)).toEqual({ ...bought, venue: to })
+    }
+  })
+  it('is not there for two players, whatever their file says', () => {
+    const shared = found({ name: 'A', look: newSave().look })
+    const read = parseShared(JSON.stringify({ ...shared, save: rich(99999, 99999, 99999) }))!.save
+    expect([seesPapilloteHouse(read), buyPapillote(read), read.papillote]).toEqual([false, false, null])
   })
 })
 

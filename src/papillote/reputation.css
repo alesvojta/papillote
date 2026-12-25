@@ -1,0 +1,115 @@
+/* The reputation of Papillote: stars, the sheet and the window on the break, the line on the receipt, a new star, and decoration while building. */
+.star-row { display: inline-flex; gap: 3px; vertical-align: middle; }
+.star-row svg { width: 26px; height: 26px; overflow: visible; fill: none; stroke: #b08a4a; stroke-width: 1.8; stroke-linejoin: round; }
+.star-row .on { fill: #f2b632; stroke: #a87714; }
+.papillote .panel .star-row { justify-content: space-evenly; gap: 0; margin: 0 4px -3px; }
+.papillote .panel .star-row svg { width: 25px; height: 25px; stroke: #cfe0cd; }
+.papillote .panel .star-row .on { stroke: #7d5a12; }
+
+/* Six jobs, three helpers and the stars fit below each other. */
+.papillote .panel { gap: 8px; padding-bottom: 9px; }
+.papillote .panel .helper { height: 37px; }
+.papillote .panel .staff .face { width: 35px; height: 35px; }
+
+/* On the break */
+.break.papillote-break .beside .fame-sheet { display: block; width: 100%; padding: 9px; color: var(--ink); text-align: left; white-space: normal; }
+.break.papillote-break .beside .fame-sheet:hover { background: #fffaf0; }
+.fame-sheet .star-row { display: flex; justify-content: space-between; }
+.fame-sheet .bar { height: 11px; margin-top: 7px; }
+.fame-sheet h4 { margin: 8px 0 3px; font-size: 20px; font-weight: 400; line-height: 1; color: #2c5243; }
+.fame-sheet p { margin-top: 8px; font-size: 19px; line-height: 1.1; }
+.unlocks { list-style: none; margin: 0; padding: 0; }
+.unlocks li { display: flex; align-items: center; gap: 7px; }
+.unlocks i { flex: none; display: grid; place-items: center; }
+.fame-sheet .unlocks li { min-height: 36px; padding: 2px 0; font-size: 18px; line-height: .95; }
+.fame-sheet .unlocks i { width: 32px; }
+.fame-sheet .unlocks :is(svg, img) { width: 30px; }
+.fame-sheet .unlocks .face { width: 38px; margin: -3px -4px; }
+
+/* The window about reputation */
+.papillote-fame { position: relative; width: 1060px; padding: 22px 34px 26px; display: grid; grid-template-columns: 1fr 380px; gap: 14px 26px; color: var(--ink); text-align: left; }
+.papillote-fame h2 { font-size: 42px; line-height: 1; color: var(--brown); font-weight: 400; }
+.papillote-fame .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; font-size: 23px; }
+.papillote-fame .head .star-row svg { width: 40px; height: 40px; }
+.papillote-fame .head .bar { flex: 1; height: 16px; border-radius: 8px; }
+.ladder { display: grid; gap: 10px; }
+.ladder section { position: relative; display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 8px 12px; border-radius: 12px; background: #f1e2c2; }
+.ladder .next { background: #fdf0bd; box-shadow: 0 0 0 3px var(--gold); }
+.ladder .got { background: #dfe8cf; }
+.ladder section > b { align-items: center; font-weight: 400; font-size: 32px; }
+.ladder section > b svg { width: 32px; height: 32px; }
+.ladder section > p { font-size: 23px; }
+.ladder .unlocks { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 6px 16px; font-size: 20px; line-height: 1; }
+.ladder .unlocks i { width: 36px; }
+.ladder .unlocks :is(svg, img) { width: 34px; }
+.ladder .unlocks .face { width: 44px; margin: -4px; }
+.ladder em { margin-left: auto; font-style: normal; font-size: 30px; color: #4d7436; }
+.papillote-fame .why { padding: 14px 18px; border-radius: 12px; background: #fbf3e2; font-size: 21px; line-height: 1.12; }
+.why h3 { font-size: 27px; font-weight: 400; line-height: 1; margin-bottom: 6px; color: #2c5243; }
+.why ul { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 9px; }
+.why li { display: grid; grid-template-columns: 54px 1fr; column-gap: 10px; align-items: center; line-height: 1; }
+.why li i { grid-row: span 2; height: 14px; border-radius: 7px; background: #5d8543; justify-self: end; }
+.why li b { font-weight: 400; font-size: 23px; }
+.why li small { font-size: 18px; color: #7a5a40; opacity: 1; margin: 0; }
+.why .bad { color: #a8452f; }
+.why .crowd { margin-top: 12px; padding-top: 10px; border-top: 2px dashed #d9c49a; }
+
+/* On the receipt. With the reputation, practice and advice at once every line counts. */
+.papillote .receipt { padding-block: 16px 20px; }
+.papillote .receipt h1 { font-size: 46px; line-height: 1.1; }
+.papillote .receipt > div { padding: 3px 0; }
+.papillote .receipt > .line { margin-top: 5px; padding-top: 7px; }
+.papillote .receipt > .guests { gap: 60px; }
+.papillote .receipt > .guests > span { flex: 1; display: flex; justify-content: space-between; }
+.papillote .receipt .big { margin-top: 16px; }
+.receipt .fame-change { margin-top: 10px; padding: 8px 12px 9px; border-radius: 10px; background: #f1e2c2; box-shadow: none; text-align: left; }
+.receipt .fame-change .sum { display: flex; align-items: center; gap: 11px; padding: 0; font-size: 24px; }
+.fame-change h3 { font-size: 24px; font-weight: 400; line-height: 1; color: var(--brown); white-space: nowrap; }
+.fame-change .star-row { flex: none; gap: 1px; }
+.fame-change .star-row svg { width: 23px; height: 23px; }
+.receipt .fame-change .bar { flex: 1; display: flex; height: 12px; margin: 0; padding: 0; }
+.fame-change .bar i { border-radius: 0; }
+.fame-change .bar .gain { background: #5d8543; }
+.fame-change .bar .loss { background: #d0664f; }
+.fame-change b { font-weight: 400; font-size: 26px; line-height: 1; color: #4d7436; white-space: nowrap; }
+.fame-change.worse b { color: #a8452f; }
+.receipt .fame-change p { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-top: 5px; font-size: 20px; line-height: 1.05; color: var(--ink); }
+.fame-change p span::before { margin-right: 6px; font-size: 16px; }
+.fame-change .up::before { content: '▲'; color: #5d8543; }
+.fame-change .down::before { content: '▼'; color: #d0664f; }
+.receipt .fame-change.star { background: #ffe9a6; box-shadow: 0 0 0 3px var(--gold); }
+.star-row .fresh { animation: star-in .7s .25s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+@keyframes star-in { from { transform: scale(0) rotate(-140deg); } }
+
+/* A new star */
+.papillote-star { position: relative; width: 720px; padding: 38px 48px 32px; overflow: visible; color: var(--ink); }
+.papillote-star > :not(.rays) { position: relative; }
+/* The big button closes it. */
+.papillote-star > .close { display: none; }
+.papillote-star .rays { position: absolute; left: 50%; top: 74px; }
+.papillote-star .rays i { position: absolute; left: -30px; top: -560px; width: 60px; height: 560px; transform-origin: 50% 100%; background: linear-gradient(to top, #ffd86a00 12%, #ffd86a55 40%, #ffd86a00); clip-path: polygon(50% 100%, 0 0, 100% 0); }
+.papillote-star::before { content: ''; position: absolute; inset: 0; border-radius: 10px; background: var(--paper); }
+.papillote-star .star-row { gap: 8px; }
+.papillote-star .star-row svg { width: 74px; height: 74px; stroke-width: 1.4; }
+.papillote-star .star-row .fresh { filter: drop-shadow(0 0 10px #ffc93c); }
+.papillote-star h1 { margin-top: 8px; font-size: 56px; line-height: 1.05; }
+.papillote-star p { font-size: 25px; line-height: 1.15; text-wrap: balance; }
+.papillote-star .unlocks { display: flex; justify-content: center; gap: 14px; margin-top: 18px; }
+.papillote-star .unlocks li { flex: 0 1 132px; min-width: 0; flex-direction: column; gap: 8px; padding: 10px 6px; border-radius: 12px; background: #f1e2c2; font-size: 21px; line-height: 1; animation: pop .35s ease-out backwards; }
+.papillote-star .unlocks i { height: 82px; }
+.papillote-star .unlocks :is(svg, .face, img:not([style])) { width: 78px; }
+.papillote-star .unlocks .face { width: 96px; margin: -6px; }
+
+/* Decoration while building: how far it reaches, what every table has, and where it would please one more. */
+.build .decor { pointer-events: none; }
+.build .decor .reach { position: absolute; border-radius: 14px; background: #ffd86a4d; box-shadow: inset 0 0 0 4px #f2b632, 0 0 0 2px #7d5a12aa; }
+.build .decor b { position: absolute; display: flex; gap: 1px; padding: 3px 6px; border-radius: 14px; background: #fffaf0; box-shadow: 0 0 0 2px #b9a27a, var(--lift); transform: translate(-50%, -50%); }
+.build .decor .near { box-shadow: 0 0 0 4px #f2b632, var(--lift); }
+.build .decor svg { width: 23px; height: 23px; fill: #d9ccb0; }
+.build .decor .eye { fill: #fffaf0; }
+.build .decor .on { fill: #e2705c; }
+.build .decor .on .eye { fill: #ffe08a; }
+.build .marks .gain { display: flex; flex-wrap: wrap; align-content: end; justify-content: center; gap: 3px; padding-bottom: 5px; }
+.build .gain u { width: 12px; height: 12px; border-radius: 50%; background: #e2705c; box-shadow: 0 0 0 2px #fffaf0; }
+.build .key .gain { display: grid; place-items: center; background: #6fb862; }
+.build .sheet .about { font-size: 19px; line-height: 1.05; }

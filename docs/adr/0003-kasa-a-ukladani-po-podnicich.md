@@ -6,6 +6,8 @@ Uložená hra zůstává ve verzi 3. Její nejvyšší úroveň je dál hráč a
 
 Sushi bar je stejným způsobem v poli `sushi`. Otevřít ho může jen hráč, který má bistro, proto se bez bistra při čtení zahodí.
 
+Podnik Papillote je stejným způsobem v poli `papillote` a bez sushi baru se při čtení zahodí. Místnost a složená jídla se ukládají tak, jak je hráč postavil. Čtení vynechá jen to, co by v nich být nemohlo; jestli ke všemu vede cesta, hlídá až stavba.
+
 Pole `venue` říká, ve kterém podniku hráč je, a hra v něm příště pokračuje.
 
 ## Zvažované možnosti
@@ -19,4 +21,4 @@ Pole `venue` říká, ve kterém podniku hráč je, a hra v něm příště pokr
 - Starší uložené hry se načtou beze změny. Když starší verze hry otevře novější pozici, bistro nevidí a při uložení ho zahodí.
 - Společná restaurace používá stejná data jako burgrárna. Ostatní podniky se z ní při čtení vždy odstraní.
 - Další podnik přidá další pole. Koupě placená z více kas je možná, musí ale vzniknout jako výslovná akce nad celou uloženou hrou.
-- Směna v bistru i v sushi baru připíše tržbu do kasy až na konci, takže předčasně opuštěná směna nic nezmění.
+- Směna v bistru, v sushi baru i v podniku Papillote připíše tržbu do kasy až na konci, takže předčasně opuštěná směna nic nezmění.

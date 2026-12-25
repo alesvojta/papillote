@@ -1,8 +1,9 @@
-/** Synthesised acoustic instruments: plucked strings, clarinet, accordion, brushes, wooden knocks and the Japanese instruments of the sushi bar. */
+/** Synthesised acoustic instruments: plucked strings, clarinet, accordion, mallets, brushes, wooden knocks and the Japanese instruments of the sushi bar. */
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12)
 type Plucked = 'bass' | 'guitar'
 type Silk = 'koto' | 'shamisen'
 type Pipe = 'shakuhachi' | 'fue'
+type Mallet = 'marimba' | 'vibes'
 /** `from`: semitones the pitch starts away and slides in. `push`: semitones the left hand briefly presses the string up. */
 export interface SilkOptions { pan?: number; from?: number; push?: number }
 /** `grace`: a pitch touched for a moment before the note. */
@@ -19,6 +20,11 @@ const PIPES = {
   shakuhachi: { waves: [0, 1, 0.24, 0.13, 0.04, 0.02], breath: 0.5, scoop: 1.1, glide: 0.045, attack: 0.055, vibrato: 4.7, depth: 0.011 },
   // Small festival flute: clear and piercing, quick grace notes, faster vibrato.
   fue: { waves: [0, 1, 0.4, 0.16, 0.08, 0.03], breath: 0.22, scoop: 0.35, glide: 0.02, attack: 0.022, vibrato: 5.9, depth: 0.007 },
+}
+// Partials as [multiple of the pitch, strength, seconds to fade at A4]; a bar rings longer the lower it is.
+const MALLETS: Record<Mallet, { partials: number[][]; tremolo: number }> = {
+  marimba: { partials: [[1, 1, 0.34], [3.93, 0.2, 0.09], [9.2, 0.05, 0.03]], tremolo: 0 },
+  vibes: { partials: [[1, 1, 0.95], [4, 0.13, 0.4], [10, 0.025, 0.06]], tremolo: 0.22 },
 }
 /** Always the same "random" numbers, so that a string sounds the same after every start. */
 const dice = (seed: number) => () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 31 - 1
@@ -239,6 +245,36 @@ export class Band {
     this.out(gain, pan)
   }
 
+  /** Bars of wood (marimba) or metal (vibraphone) struck with soft sticks. */
+  mallet(kind: Mallet, midi: number, t: number, length: number, volume: number, pan = 0.22) {
+    const c = this.ctx, f = hz(midi), { partials, tremolo } = MALLETS[kind], slower = (440 / f) ** 0.6
+    // The marimba rings on, the vibraphone is damped by its pedal.
+    const damp = t + (kind === 'vibes' ? Math.max(0.3, length) : 2), stop = Math.min(damp + 0.5, t + 5 * partials[0][2] * slower), out = c.createGain()
+    out.gain.setValueAtTime(1, t)
+    out.gain.setTargetAtTime(0, damp, 0.09)
+    for (const [ratio, strength, fade] of partials) {
+      if (f * ratio > 9000) continue
+      const osc = c.createOscillator(), gain = c.createGain()
+      osc.frequency.value = f * ratio
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.linearRampToValueAtTime(volume * strength, t + 0.004)
+      gain.gain.setTargetAtTime(0, t + 0.004, fade * slower)
+      osc.connect(gain).connect(out)
+      osc.start(t)
+      osc.stop(stop)
+    }
+    if (tremolo) {
+      // The slowly turning discs under the bars.
+      const motor = c.createOscillator(), depth = c.createGain()
+      motor.frequency.value = 4.4
+      depth.gain.value = tremolo
+      motor.connect(depth).connect(out.gain)
+      motor.start(t)
+      motor.stop(stop)
+    }
+    this.out(out, pan)
+  }
+
   /** Filtered noise: brushes, shaker, claps and breath. */
   hiss(t: number, length: number, volume: number, freq: number, { type = 'bandpass' as BiquadFilterType, pan = 0, attack = 0.002 } = {}) {
     const c = this.ctx, src = c.createBufferSource(), filter = c.createBiquadFilter(), gain = c.createGain()
@@ -268,6 +304,11 @@ export class Band {
   }
   drum(t: number, volume: number) { this.knock(t, 95, volume, 0.16, 46, 0) }
   sweep(t: number, length: number, volume: number) { this.hiss(t, length, volume, 3300, { pan: 0.3, attack: length * 0.45 }) }
+  /** Snap of the fingers. */
+  snap(t: number, volume: number) {
+    this.hiss(t, 0.07, volume, 2300, { pan: -0.15 })
+    this.hiss(t + 0.009, 0.04, volume * 0.5, 3600, { pan: -0.15 })
+  }
   tap(t: number, volume: number) { this.hiss(t, 0.11, volume, 4200, { pan: 0.3 }) }
 
   private silk(kind: Silk, midi: number, t: number, length: number, volume: number, { pan = 0, from = 0, push = 0 }: SilkOptions) {

@@ -1,6 +1,6 @@
 /** The gramophone: records, samples and the sound switches. */
 import { RECORD_IDS, RECORDS, type RecordId } from '../game/content'
-import { buyRecord, chooseRecord, offersRecord, venueOf, type Bistro, type Save, type Sushi } from '../game/save'
+import { buyRecord, chooseRecord, offersRecord, venueOf, type Save, type VenueSave } from '../game/save'
 import { t } from '../i18n'
 import { music } from '../music/player'
 import { audioIcon, gramophoneArt, recordArt } from './art'
@@ -13,7 +13,7 @@ export const gramophoneButton = () =>
   `<button class="me" data-do="gramophone" title="${t.gramophone.title}" aria-label="${t.gramophone.title}">${img(gramophoneArt())}</button>`
 
 /** The records and switches. `at` is the venue whose gramophone this is and whose purse pays. */
-function recordsAndSwitches(s: Save, at: Save | Bistro | Sushi, close = ''): string {
+function recordsAndSwitches(s: Save, at: VenueSave, close = ''): string {
   const silent = isMuted('music'), mixing = at.gramophone === 'mix', canMix = s.records.length > 1
   const shown = RECORD_IDS.filter(r => s.records.includes(r) || offersRecord(s, r))
   const card = (r: RecordId) => {
@@ -25,7 +25,8 @@ function recordsAndSwitches(s: Save, at: Save | Bistro | Sushi, close = ''): str
         : `<button data-do="sample" data-record="${r}" ${silent ? 'disabled' : ''}>${sampling ? t.gramophone.stopSample : t.gramophone.sample}</button>
           <button class="buy" data-do="record" data-record="${r}" ${at.coins < price ? 'disabled' : ''}>${t.gramophone.buy} ${money(price)}</button>`}</div></div>`
   }
-  return `<div class="records">${shown.map(card).join('')}</div>
+  // Up to nine records fit in three columns, all twelve only in four.
+  return `<div class="records ${shown.length > 9 ? 'packed' : ''}">${shown.map(card).join('')}</div>
     <div class="switches"><button data-do="play" data-record="mix" aria-pressed="${mixing}" ${canMix ? '' : 'disabled'}>${canMix ? t.gramophone.mix : t.gramophone.mixLocked}</button>
       ${(['music', 'effects'] as const).map(c => `<button class="${isMuted(c) ? 'off' : ''}" data-do="mute" data-channel="${c}">${audioIcon(c)}${t.audio[c][isMuted(c) ? 'off' : 'on']}</button>`).join('')}${close}</div>`
 }

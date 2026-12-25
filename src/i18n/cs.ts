@@ -2,6 +2,10 @@ import type { BistroItem, BistroUpgradeId, DishId } from '../bistro/content'
 import type { Refusal as BistroRefusal } from '../bistro/shift'
 import type { ItemId, RecipeId, RecordId, StockId, UpgradeId } from '../game/content'
 import type { Refusal } from '../game/shift'
+import { cs as breakTexts } from '../papillote/breakTexts'
+import { cs as dishesTexts } from '../papillote/dishesTexts'
+import { cs as menuTexts } from '../papillote/menuTexts'
+import { cs as shiftTexts } from '../papillote/shiftTexts'
 import type { SushiStockId, SushiUpgradeId } from '../sushi/content'
 import type { Dictionary } from './en'
 
@@ -34,6 +38,9 @@ const record: Record<RecordId, [name: string, effect: string]> = {
   festival: ['Slavnost za rohem', 'letní slavnost s flétnou a bubny taiko'],
   sticks: ['Hůlky na útěku', 'koto utíká a šamisen ho honí kolem pultu'],
   train: ['Poslední vlak ze Šibuje', 'noční Tokio, samý neon a funková basa'],
+  round: ['Podej to dál', 'melodie koluje a nástroje se honí dokola'],
+  secret: ['Tajná přísada', 'potutelná špionáž s lusknutím prstů'],
+  lanterns: ['Stůl pro pět', 'tichý noční jazz s vibrafonem, na pět dob'],
 }
 const refused: Record<Refusal, string> = {
   counterFull: 'Linka je plná', handsFull: 'Máš plné ruce', emptyHands: 'Nic neneseš',
@@ -132,7 +139,7 @@ export const cs: Dictionary = {
     buyHint: 'Chybí? Klikni a dokoupíš za trojnásobek',
   },
   street: {
-    title: 'Ulice', burgers: 'Burgrárna', bistro: 'U Reného', sushi: 'Kolem dokola', sale: 'Na prodej', house: 'Zavřený dům', here: 'tady jsi', go: 'Přejít sem', buy: 'Koupit',
+    title: 'Ulice', burgers: 'Burgrárna', bistro: 'U Reného', sushi: 'Kolem dokola', papillote: 'Papillote', sale: 'Na prodej', house: 'Zavřený dům', here: 'tady jsi', go: 'Přejít sem', buy: 'Koupit',
     about: 'Večerní bistro s vlastní kasou. Začneš v něm od začátku.',
     burgerFacts: (shifts: number, known: number, all: number) => `${shiftCount(shifts)}, ${known} z ${all} receptů`,
     purse: (sum: string, shifts: number) => `v kase ${sum}, ${shiftCount(shifts)}`,
@@ -140,7 +147,9 @@ export const cs: Dictionary = {
     buyText: (sum: string) => `Zaplatíš ${sum} mincí z kasy burgrárny a otevřeš večerní bistro U Reného. Má vlastní kasu a začíná se v něm od začátku. Do burgrárny se můžeš kdykoli vrátit.`,
     both: 'v obou kasách', sushiAbout: 'Noční sushi bar s vlastní kasou. Začneš v něm od začátku.',
     sushiBuyText: 'Otevřeš noční sushi bar Kolem dokola. Má vlastní kasu a začíná se v něm od začátku. Do burgrárny i do bistra se můžeš kdykoli vrátit.',
-    fromBurgers: 'Z kasy burgrárny', fromBistro: 'Z kasy bistra', left: (sum: string) => `zbude ${sum}`, total: 'Dohromady',
+    all: 've všech třech kasách', papilloteAbout: 'Tvoje vlastní restaurace. Postavíš ji od prázdné místnosti.',
+    papilloteBuyText: 'Otevřeš svou restauraci Papillote s vlastní kasou. Postavíš ji od prázdné místnosti a jídla si vymyslíš po svém. Do ostatních podniků se můžeš kdykoli vrátit.',
+    fromBurgers: 'Z kasy burgrárny', fromBistro: 'Z kasy bistra', fromSushi: 'Z kasy sushi baru', left: (sum: string) => `zbude ${sum}`, total: 'Dohromady',
   },
   bistro: {
     start: 'Otevřít bistro',
@@ -233,6 +242,7 @@ export const cs: Dictionary = {
     deleteTitle: (name: string) => `Smazat restauraci „${name}“?`, deleteText: 'Na druhém zařízení zůstane a druhý hráč tě do ní může znovu pozvat.',
     exists: 'Tahle restaurace už tu je', existsText: 'Pokud ji chceš nahradit souborem, nejdřív ji smaž.',
   },
+  papillote: { shift: shiftTexts, dishes: dishesTexts, menu: menuTexts, break: breakTexts },
   summary: {
     title: 'Zavíráme!', served: 'Obsloužení hosté', lost: 'Odešli hladoví', ruined: 'Zkažená jídla', waste: 'Postih za nevydaná jídla',
     earned: 'Tržba', bonus: 'z toho za rychlost', emergency: 'Nouzové nákupy', total: 'Celkem', next: 'Na přestávku',

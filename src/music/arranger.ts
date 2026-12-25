@@ -2,8 +2,9 @@
 import type { RecordId } from '../game/content'
 import type { Band } from './band'
 import { above, mix, voicing } from './harmony'
+import { playPapilloteBeat, playPapilloteEnding } from './papilloteArranger'
 import { playSushiBeat, playSushiEnding } from './sushiArranger'
-import { isScaleTune, TUNES, type Layer } from './tunes'
+import { isPapilloteTune, isScaleTune, TUNES, type Layer } from './tunes'
 
 export type Mood = 'break' | 'shift'
 /** Share of the shift after which a tune with a lift moves up. */
@@ -20,8 +21,10 @@ export function layersAt(id: RecordId, progress: number): Set<Layer> {
 }
 export const liftAt = (id: RecordId, mood: Mood, progress: number) => (mood === 'shift' && progress > LIFT_AT ? TUNES[id].lift : 0)
 
+/** Bars in a sample by the beats of a bar, 8 unless said otherwise. The round needs three phrases for all its voices to join. */
+const SAMPLE_BARS: Record<number, number> = { 3: 16, 6: 12 }
 /** Beats in a sample: whole phrases, as many as take about a quarter of a minute in every tune. */
-export const sampleBeats = (id: RecordId) => TUNES[id].beats * (TUNES[id].beats === 3 ? 16 : 8)
+export const sampleBeats = (id: RecordId) => TUNES[id].beats * (SAMPLE_BARS[TUNES[id].beats] ?? 8)
 
 export interface Moment {
   id: RecordId
@@ -40,6 +43,7 @@ export interface Moment {
 export function playBeat(band: Band, m: Moment) {
   const { id, key, layers, length } = m
   if (isScaleTune(id)) return playSushiBeat(band, m, id)
+  if (isPapilloteTune(id)) return playPapilloteBeat(band, m, id)
   const tune = TUNES[id], bars = tune.chords.length, bar = Math.floor(m.beat / tune.beats) % bars, b = m.beat % tune.beats
   const inBar = tune.chords[bar], change = inBar.length > 1 && b === 2
   const c = inBar[inBar.length > 1 && b >= 2 ? 1 : 0]
@@ -175,6 +179,7 @@ export function playBeat(band: Band, m: Moment) {
 /** Closing cadence for the moment the last guest leaves. Returns its length in seconds. */
 export function playEnding(band: Band, id: RecordId, key: number, t: number): number {
   if (isScaleTune(id)) return playSushiEnding(band, id, key, t)
+  if (isPapilloteTune(id)) return playPapilloteEnding(band, id, key, t)
   const { chords, home, lead } = TUNES[id], c = chords[home][0], step = 0.3, last = t + step * 2
   const fifth = above(c.root + 7, 33) + key, top = above(c.root, 72) + key
   band.pluck('bass', fifth, t, step, 0.4)
