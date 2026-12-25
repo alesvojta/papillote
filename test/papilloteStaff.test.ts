@@ -153,7 +153,7 @@ describe('in a shift of a grown restaurant', () => {
 describe('practice on the receipt', () => {
   let html: (a: PapilloteSave['practice'], b: PapilloteSave['practice']) => string
   beforeAll(async () => {
-    vi.stubGlobal('localStorage', { getItem: () => 'cs', setItem: () => {} })
+    vi.stubGlobal('localStorage', { getItem: () => 'cs', setItem: () => {}, removeItem: () => {} })
     vi.stubGlobal('document', { documentElement: {}, images: [] })
     vi.stubGlobal('screen', { width: 1280, height: 720 })
     const { practiceHtml } = await import('../src/papillote/staffView')

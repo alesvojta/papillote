@@ -16,17 +16,22 @@ Free, no account, no download. In English and Czech.
 - **Use the break.** Between shifts there is no clock. Buy ingredients, learn recipes, choose up to four of them for the menu, and pick upgrades.
 - **Hire cooks.** They make their own dish and bring in more guests. You still carry the plates.
 - **Put a record on.** The gramophone plays its tunes live, computed right in your browser.
-- **Save up for more.** Once you know your way around the kitchen, take a look at the street outside.
 
 | Cookbook | Break | Two players |
 |---|---|---|
 | [![The cookbook open at the Farm Burger, with ingredients laid out on the right page](docs/images/cookbook.jpg)](docs/images/cookbook.jpg) | [![The break with the menu, the stock, the upgrades and a picture of the burger bar](docs/images/break.jpg)](docs/images/break.jpg) | [![Alex and Robin cooking in one kitchen](docs/images/two-players.jpg)](docs/images/two-players.jpg) |
 
+## The burger bar is only the beginning
+
+Learn enough recipes and a way out to the street opens. There is an empty house for sale, and it costs a lot more than anything in your kitchen. Keep saving: behind its door the rules change, and what you know about burgers will only get you so far.
+
+It is not the last house on the street, either. What goes on in the others is for you to find out.
+
 ## Two players, one kitchen
 
 Each of you plays on your own device, and you work on the same orders together. One starts a shared restaurant and sends the other a four-letter code or a link. The code is needed only the first time; after that, you both just open the restaurant.
 
-The shared restaurant is separate from your own games and belongs to both of you equally. Each player can use a different language. There are no hired cooks in it: you have each other.
+The shared restaurant is separate from your own games and belongs to both of you equally. Each player can use a different language. There are no hired cooks in it, and no street: you have each other.
 
 ## Good to know
 

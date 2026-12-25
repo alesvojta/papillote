@@ -1,21 +1,23 @@
 /** Small synthesised sounds: wooden knocks, paper rustles and bells. No audio files needed. */
+import { read, write } from '../storage'
+
 type Wave = OscillatorType
 export type Channel = 'music' | 'effects'
 /** Effects keep the key from when one switch covered everything. */
-const KEY: Record<Channel, string> = { effects: 'undercooked.muted', music: 'undercooked.muted.music' }
+const KEY: Record<Channel, string> = { effects: 'muted', music: 'muted.music' }
 let ctx: AudioContext | null = null
-const stored = (c: Channel) => localStorage.getItem(KEY[c])
+const stored = (c: Channel) => read(KEY[c])
 const muted: Record<Channel, boolean> = {
   effects: stored('effects') === '1',
   // Whoever had turned everything off gets no music either.
   music: (stored('music') ?? stored('effects')) === '1',
 }
 
-const VOLUME: Record<Channel, string> = { effects: 'undercooked.volume.effects', music: 'undercooked.volume.music' }
+const VOLUME: Record<Channel, string> = { effects: 'volume.effects', music: 'volume.music' }
 /** Music starts quieter, so that it stays in the background. */
 const DEFAULT: Record<Channel, number> = { effects: 1, music: 0.6 }
 const readVolume = (c: Channel) => {
-  const v = Number(localStorage.getItem(VOLUME[c]))
+  const v = Number(read(VOLUME[c]))
   return v > 0 && v <= 1 ? v : DEFAULT[c]
 }
 /** The chosen volume, kept while muted so that unmuting returns to it. Never zero. */
@@ -29,14 +31,14 @@ export const gainOf = (c: Channel) => volumeOf(c) ** 2
 function mute(c: Channel, on: boolean) {
   muted[c] = on
   // Both are stored, so music stops following the old shared switch.
-  for (const k of ['music', 'effects'] as const) localStorage.setItem(KEY[k], muted[k] ? '1' : '0')
+  for (const k of ['music', 'effects'] as const) write(KEY[k], muted[k] ? '1' : '0')
 }
 export const toggleMute = (c: Channel) => mute(c, !muted[c])
 export function setVolume(c: Channel, v: number) {
   mute(c, v <= 0)
   if (v <= 0) return
   volume[c] = Math.min(1, v)
-  localStorage.setItem(VOLUME[c], String(volume[c]))
+  write(VOLUME[c], String(volume[c]))
 }
 /** The shared audio context; null until the first gesture. */
 export const audio = () => ctx

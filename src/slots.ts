@@ -1,17 +1,17 @@
 /** Three games for one and three shared restaurants in this browser, plus moving them between devices as files. */
 import { parseSave, type Save } from './game/save'
 import { parseShared, type Seat, type Shared } from './net/shared'
+import { read, remove, write } from './storage'
 
 export const SLOTS = [1, 2, 3] as const
 export type Slot = (typeof SLOTS)[number]
 
 function shelf<T>(prefix: string, parse: (json: string | null) => T | null) {
-  // The working title of the game; renaming the key would lose saved games.
-  const key = (slot: Slot) => `undercooked.${prefix}.${slot}`
+  const key = (slot: Slot) => `${prefix}.${slot}`
   return {
-    load: (slot: Slot) => parse(localStorage.getItem(key(slot))),
-    store: (slot: Slot, game: T) => localStorage.setItem(key(slot), JSON.stringify(game)),
-    remove: (slot: Slot) => localStorage.removeItem(key(slot)),
+    load: (slot: Slot) => parse(read(key(slot))),
+    store: (slot: Slot, game: T) => write(key(slot), JSON.stringify(game)),
+    remove: (slot: Slot) => remove(key(slot)),
     parse,
   }
 }
